@@ -23,6 +23,8 @@ checks = {
     "All 37 practice tasks restored": len(course.get("practice", [])) == 37,
     "Practice tasks contain condition, description and Latin prescription": all(str(x.get("q", "")).strip() and str(x.get("a", "")).strip() and str(x.get("rx", "")).strip() for x in course.get("practice", [])),
     "Practice is a separate study mode": '"Практика" to "Практика"' in main and '"Практика" -> LazyColumn' in main,
+    "Duplicate Courses tab and screen removed": "COURSES(" not in main and "Page.COURSES" not in main and "CoursesScreen(" not in main and "Курсы" not in main,
+    "Practice task title is not repeated as question text": "Text(task.question" not in main and "Практическое задание №${task.number}" in main,
     "All practice tasks are rendered with their Latin prescriptions": "items(material.practice, key = { it.id })" in main and "task.recipe" in main,
     "Every practice task has a Latin prescription": all(str(x.get("rx", "")).strip() for x in course.get("practice", [])),
     "Latin tachycardia typo corrected": "тахикардия" in glossary and "tахикардия" not in glossary,
