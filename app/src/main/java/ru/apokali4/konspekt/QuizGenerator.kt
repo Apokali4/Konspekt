@@ -10,7 +10,7 @@ data class QuizQuestion(
 )
 
 object QuizGenerator {
-    private const val MAX_OPTION_LENGTH = 80
+    private const val MAX_OPTION_LENGTH = 64
 
     private val headingPattern = Regex(
         """^(Классификация(?:\s+.*)?|Виды доз|Показания|Характеристика|Правила выписывания|Основные эффекты|Общее|Механизм действия)[:.]?$""",
