@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -31,7 +32,9 @@ import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -39,17 +42,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
-import io.github.neoruaa.glasmio.core.GlasmioTheme
-import io.github.neoruaa.glasmio.core.GlassAppearance
-import io.github.neoruaa.glasmio.core.defaultGlassColors
-import io.github.neoruaa.glasmio.core.glasmioColorScheme
-import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
-import io.github.neoruaa.glasmio.glass.GlassSurface
-import io.github.neoruaa.glasmio.glass.NavigationGlassMaterial
-import io.github.neoruaa.glasmio.ui.GlasmioButton
-import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
-import io.github.neoruaa.glasmio.ui.GlasmioListRow
-import io.github.neoruaa.glasmio.ui.GlasmioSegmentedControl
+import com.styropyr0.prismal.PrismalBackdrop
+import com.styropyr0.prismal.PrismalGlassSurface
+import com.styropyr0.prismal.shapes.PrismalRoundedRectangle
+import com.styropyr0.prismal.sources.PrismalGlassLayer
+import com.styropyr0.prismal.sources.prismalGlassLayer
+import com.styropyr0.prismal.sources.rememberPrismalGlassLayer
 import ru.apokali4.konspekt.data.LibraryStore
 import ru.apokali4.konspekt.data.Material
 import ru.apokali4.konspekt.data.StudyEntry
@@ -71,6 +69,10 @@ private object IllustrationBitmapCache {
 
     fun get(name: String): Bitmap? = cache.get(name)
     fun put(name: String, bitmap: Bitmap) { cache.put(name, bitmap) }
+}
+
+private val LocalPrismalBackdrop = staticCompositionLocalOf<PrismalBackdrop> {
+    error("Prismal backdrop is not provided")
 }
 
 private enum class Page(val key: String, val title: String) {
@@ -127,130 +129,79 @@ private fun KonspektApp(store: LibraryStore) {
     }
 
     val appAccent = if (darkTheme) Color(0xFFC5A77E) else Color(0xFF8C6D48)
-    val appGlassColors = remember(darkTheme, appAccent) {
-        defaultGlassColors(darkTheme, appAccent).let { palette ->
-            if (darkTheme) palette else palette.copy(
-                container = Color(0xFFE9E0D0).copy(alpha = 0.72f),
-                prominentContainer = Color(0xFF8C6D48).copy(alpha = 0.84f),
-                subtleStroke = Color(0xFFB8A58B).copy(alpha = 0.58f),
-                groupedBackground = Color(0xFFF0E8DA),
-                elevatedBackground = Color(0xFFF7F1E6),
-                separator = Color(0xFFD4C7B4),
-            )
-        }
-    }
     val appColorScheme = remember(darkTheme, appAccent) {
-        glasmioColorScheme(darkTheme, appAccent).let { scheme ->
-            if (darkTheme) scheme else scheme.copy(
-                primary = appAccent,
-                onPrimary = Color.White,
-                background = Color(0xFFF0E8DA),
-                surface = Color(0xFFF7F1E6),
-                surfaceVariant = Color(0xFFE7DDCD),
-                outlineVariant = Color(0xFFD4C7B4),
-            )
-        }
+        if (darkTheme) darkColorScheme(
+            primary = appAccent,
+            onPrimary = Color(0xFF17212D),
+            background = Color(0xFF101923),
+            surface = Color(0xFF263442),
+            onSurface = Color(0xFFF4F6F8),
+            onSurfaceVariant = Color(0xFFB8C2CC),
+            outlineVariant = Color(0xFF637282),
+        ) else lightColorScheme(
+            primary = appAccent,
+            onPrimary = Color.White,
+            background = Color(0xFFF0E8DA),
+            surface = Color(0xFFF7F1E6),
+            onSurface = Color(0xFF302A24),
+            onSurfaceVariant = Color(0xFF756A5D),
+            outlineVariant = Color(0xFFD4C7B4),
+        )
     }
 
-    GlasmioTheme(
-        isDark = darkTheme,
-        colorScheme = appColorScheme,
-        colors = appGlassColors,
-        appearance = GlassAppearance(
-            liquidGlassEnabled = true,
-            reduceTransparency = false,
-            adaptiveColorScheme = true,
-            glassDiffusion = 0.06f,
-        ),
-    ) {
-        val colors = GlasmioTheme.colors
-        val ambientMotion = rememberInfiniteTransition(label = "ambient-glass-motion")
-        val driftX by ambientMotion.animateFloat(
-            initialValue = -96f,
-            targetValue = 112f,
-            animationSpec = infiniteRepeatable(tween(18_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
-            label = "ambient-drift-x"
-        )
-        val driftY by ambientMotion.animateFloat(
-            initialValue = 86f,
-            targetValue = -104f,
-            animationSpec = infiniteRepeatable(tween(23_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
-            label = "ambient-drift-y"
-        )
-        val lightSweep by ambientMotion.animateFloat(
-            initialValue = -22f,
-            targetValue = 22f,
-            animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
-            label = "ambient-light-sweep"
-        )
-        GlasmioBackdropHost(
-            modifier = Modifier.fillMaxSize(),
-            sampledContent = {
-                Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(
-                        if (darkTheme) listOf(
-                            Color(0xFF080D14),
-                            Color(0xFF17212D),
-                            Color(0xFF202C39),
-                            Color(0xFF0A111A)
-                        ) else listOf(
-                            Color(0xFFE9E0D0),
-                            Color(0xFFD8CBB7).copy(alpha = 0.88f),
-                            Color(0xFFF3EBDD).copy(alpha = 0.78f),
-                            Color(0xFFE9E0D0)
+    val backdrop = rememberPrismalGlassLayer()
+    val ambientMotion = rememberInfiniteTransition(label = "ambient-glass-motion")
+    val driftX by ambientMotion.animateFloat(
+        initialValue = -72f,
+        targetValue = 72f,
+        animationSpec = infiniteRepeatable(tween(26_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+        label = "ambient-drift-x"
+    )
+    val driftY by ambientMotion.animateFloat(
+        initialValue = 52f,
+        targetValue = -52f,
+        animationSpec = infiniteRepeatable(tween(32_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+        label = "ambient-drift-y"
+    )
+
+    MaterialTheme(colorScheme = appColorScheme) {
+        Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier.fillMaxSize().prismalGlassLayer(backdrop)
+            ) {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.linearGradient(
+                            if (darkTheme) listOf(
+                                Color(0xFF080D14), Color(0xFF17212D),
+                                Color(0xFF202C39), Color(0xFF0A111A)
+                            ) else listOf(
+                                Color(0xFFE9E0D0), Color(0xFFD8CBB7),
+                                Color(0xFFF3EBDD), Color(0xFFE9E0D0)
+                            )
                         )
-                    )))
-                    // Медленные световые объёмы создают параллакс за стеклянными поверхностями.
-                    val density = androidx.compose.ui.platform.LocalDensity.current.density
-                    Box(Modifier.graphicsLayer {
-                        translationX = (-90f + driftX) * density
-                        translationY = (110f + driftY) * density
-                    }.size(270.dp).background(Brush.radialGradient(listOf(Color(0xFFB9D2E8).copy(alpha = 0.46f), Color.Transparent))))
-                    Box(Modifier.graphicsLayer {
-                        translationX = (205f - driftX * 0.72f) * density
-                        translationY = (370f - driftY * 0.8f) * density
-                    }.size(310.dp).background(Brush.radialGradient(listOf(Color(0xFF6E9DBB).copy(alpha = 0.34f), Color.Transparent))))
-                    Box(Modifier.graphicsLayer {
-                        translationX = (35f + driftX * 0.48f) * density
-                        translationY = (750f - driftY) * density
-                    }.size(280.dp).background(Brush.radialGradient(listOf(Color(0xFFCBD9E5).copy(alpha = 0.28f), Color.Transparent))))
-                    // Transformations run on graphics layers, not through full Compose recomposition.
-                    Box(Modifier.graphicsLayer {
-                        translationX = (250f - driftX * 0.55f) * density
-                        translationY = (170f + driftY * 0.65f) * density
-                        rotationZ = lightSweep
-                    }.size(190.dp).background(
-                        Brush.radialGradient(listOf(Color.Transparent, Color(0x66E5F2FC), Color.Transparent)),
-                        shape = androidx.compose.foundation.shape.CircleShape
-                    ))
-                    Box(Modifier.graphicsLayer {
-                        translationX = (250f + driftX * 0.35f) * density
-                        translationY = (610f - driftY * 0.5f) * density
-                        rotationZ = -lightSweep
-                    }.size(118.dp).background(
-                        Brush.radialGradient(listOf(Color.Transparent, Color(0x44D8E9F7), Color.Transparent)),
-                        shape = androidx.compose.foundation.shape.CircleShape
-                    ))
-                    Box(Modifier.graphicsLayer {
-                        translationX = driftX * 1.4f * density
-                        translationY = (285f + driftY * 0.4f) * density
-                        rotationZ = -18f + lightSweep * 0.25f
-                    }.width(230.dp).height(2.dp)
-                        .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x55FFFFFF), Color(0x22D8E9F7), Color.Transparent))))
-                    Box(Modifier.graphicsLayer {
-                        translationX = (190f - driftX) * density
-                        translationY = (835f + driftY * 0.3f) * density
-                        rotationZ = 14f - lightSweep * 0.2f
-                    }.width(180.dp).height(1.dp)
-                        .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x55E5F2FC), Color.Transparent))))
-                }
-            },
-            overlayContent = {
+                    )
+                )
+                val density = androidx.compose.ui.platform.LocalDensity.current.density
+                Box(Modifier.graphicsLayer {
+                    translationX = (-110f + driftX) * density
+                    translationY = (90f + driftY) * density
+                }.size(300.dp).background(
+                    Brush.radialGradient(listOf(Color(0xFFB9D2E8).copy(alpha = 0.38f), Color.Transparent))
+                ))
+                Box(Modifier.graphicsLayer {
+                    translationX = (190f - driftX * 0.7f) * density
+                    translationY = (420f - driftY * 0.65f) * density
+                }.size(330.dp).background(
+                    Brush.radialGradient(listOf(Color(0xFF6E9DBB).copy(alpha = 0.28f), Color.Transparent))
+                ))
+            }
+            CompositionLocalProvider(LocalPrismalBackdrop provides backdrop) {
                 Scaffold(
-                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    containerColor = Color.Transparent,
                     bottomBar = {
                         Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
-                            GlasmioSegmentedControl(
+                            GlassSegmentedControl(
                                 items = Page.entries.map { it.key to it.title },
                                 selected = page.key,
                                 onSelected = { key -> page = Page.entries.first { it.key == key } },
@@ -284,7 +235,7 @@ private fun KonspektApp(store: LibraryStore) {
                     }
                 }
             }
-        )
+        }
     }
 }
 
@@ -301,20 +252,80 @@ private fun UltraGlassSurfaceFrame(
     modifier: Modifier,
     content: @Composable () -> Unit
 ) {
-    val shape = RoundedCornerShape(28.dp)
-    GlassSurface(
+    val backdrop = LocalPrismalBackdrop.current
+    PrismalGlassSurface(
+        backdrop = backdrop,
         modifier = modifier.fillMaxWidth(),
-        shape = shape,
-        // Let Glasmio use its measured native optical profile. Explicit refraction
-        // dimensions switch away from that profile and made the previous glass look flat.
-        material = NavigationGlassMaterial.Clear,
-        opticalHighlightBoost = 0.34f,
-        preserveBackdropColors = true,
-        frostRadius = 0.75.dp,
-        sampleBackdrop = true,
+        shape = { PrismalRoundedRectangle(28.dp) },
+        blurRadius = 5.dp,
+        tint = MaterialTheme.colorScheme.surface,
+        tintAlpha = 0.10f,
+        refractionHeightPx = 24f,
+        refractionAmountPx = 48f,
+        chromaticAberration = 0.18f,
+        depthEffect = true,
     ) {
-        Box(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth()) { content() }
+    }
+}
+
+@Composable
+private fun GlassActionButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val backdrop = LocalPrismalBackdrop.current
+    PrismalGlassSurface(
+        backdrop = backdrop,
+        modifier = modifier,
+        shape = { PrismalRoundedRectangle(999.dp) },
+        onClick = onClick,
+        blurRadius = 4.dp,
+        tint = MaterialTheme.colorScheme.surface,
+        tintAlpha = 0.08f,
+        refractionHeightPx = 14f,
+        refractionAmountPx = 28f,
+        chromaticAberration = 0.12f,
+    ) {
+        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
             content()
+        }
+    }
+}
+
+@Composable
+private fun GlassSegmentedControl(
+    items: List<Pair<String, String>>,
+    selected: String,
+    onSelected: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    height: androidx.compose.ui.unit.Dp = 48.dp
+) {
+    val backdrop = LocalPrismalBackdrop.current
+    PrismalGlassSurface(
+        backdrop = backdrop,
+        modifier = modifier,
+        shape = { PrismalRoundedRectangle(999.dp) },
+        blurRadius = 4.dp,
+        tint = MaterialTheme.colorScheme.surface,
+        tintAlpha = 0.08f,
+        refractionHeightPx = 12f,
+        refractionAmountPx = 24f,
+        chromaticAberration = 0.12f,
+    ) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            items.forEach { (key, label) ->
+                Box(
+                    Modifier.weight(1f).height(height - 8.dp)
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(if (selected == key) Color.White.copy(alpha = 0.20f) else Color.Transparent)
+                        .clickable { onSelected(key) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(label, color = MaterialTheme.colorScheme.onSurface, fontWeight = if (selected == key) FontWeight.SemiBold else FontWeight.Normal)
+                }
+            }
         }
     }
 }
@@ -364,7 +375,7 @@ private fun MaterialTile(material: Material, onOpen: (Material) -> Unit) {
                 Text("${material.questions.size} вопросов · ${material.practice.size} заданий · ${material.glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        GlasmioButton(onClick = { onOpen(material) }, modifier = Modifier.fillMaxWidth()) { Text("Открыть материал") }
+        GlassActionButton(onClick = { onOpen(material) }, modifier = Modifier.fillMaxWidth()) { Text("Открыть материал") }
     }
 }
 
@@ -389,7 +400,7 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Text(material.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
-        GlasmioSegmentedControl(items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Тест" to "Тест", "Словарь" to "Словарь"), selected = kind, onSelected = { kind = it; search = ""; expandedQuestion = null; quizIndex = 0; quizSelected = null; quizCorrect = 0; quizSeed++ }, modifier = Modifier.fillMaxWidth(), height = 46.dp)
+        GlassSegmentedControl(items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Тест" to "Тест", "Словарь" to "Словарь"), selected = kind, onSelected = { kind = it; search = ""; expandedQuestion = null; quizIndex = 0; quizSelected = null; quizCorrect = 0; quizSeed++ }, modifier = Modifier.fillMaxWidth(), height = 46.dp)
         when (kind) {
             "Практика" -> LazyColumn(
                 Modifier.weight(1f),
