@@ -28,7 +28,7 @@ checks = {
     "Quiz question and answer order is shuffled": ".shuffled(random)" in quiz,
     "Quiz automatically advances after an answer": "delay(700)" in main and "LaunchedEffect(selected, index)" in main,
     "Settings omit the supported-format list": "Поддерживаются PDF" not in main,
-    "Four-choice quiz mode rendered": '"Тест" -> QuizScreen' in main and "QuizGenerator.create(entries, selectedQuizNumbers, Random(quizSeed))" in main and "Пояснение из конспекта" in main,
+    "Four-choice quiz mode rendered": '"Тест" -> QuizScreen' in main and "QuizGenerator.create(entries, selectedQuizNumbers, Random(quizSeed))" in main and "item.options.forEachIndexed" in main,
     "Original course glossary restored": len(glossary) >= 100 and all(str(k).strip() and str(v).strip() for k, v in glossary.items()),
     "Existing installs receive glossary migration": "UPDATE materials SET content_json = ? WHERE id = ?" in store,
     "Every bundled question has a non-empty answer": all(str(x.get("q", "")).strip() and str(x.get("a", "")).strip() for x in questions),
