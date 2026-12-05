@@ -23,10 +23,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -228,22 +229,32 @@ private fun UltraGlassSurfaceFrame(
     modifier: Modifier,
     content: @Composable () -> Unit
 ) {
-    GlassSurface(modifier = modifier) {
-        Box(Modifier.fillMaxWidth()) {
-            content()
-            // Узкий верхний спекулярный блик и мягкая внутренняя засветка.
-            Box(
-                Modifier.fillMaxWidth().height(1.dp)
-                    .background(Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color(0x99F4FAFF), Color(0x55C5DCEE), Color.Transparent)
-                    ))
+    val shape = RoundedCornerShape(28.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0x38F2F8FC), Color(0x1A9CB7CC), Color(0x2698B5CF), Color(0x12FFFFFF))
+                )
             )
-            Box(
-                Modifier.fillMaxWidth().height(30.dp)
-                    .background(Brush.verticalGradient(
-                        listOf(Color(0x18FFFFFF), Color.Transparent)
-                    ))
-            )
+            .border(1.dp, Brush.linearGradient(
+                listOf(Color(0xA6F5FBFF), Color(0x448CA9C2), Color(0x665D7890), Color(0x99EAF5FF))
+            ), shape)
+    ) {
+        GlassSurface(modifier = Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth()) {
+                content()
+                Box(Modifier.fillMaxWidth().height(2.dp).background(
+                    Brush.horizontalGradient(listOf(Color.Transparent, Color(0xCCFFFFFF), Color(0x66D9EAF7), Color.Transparent))
+                ))
+                Box(Modifier.fillMaxWidth().height(54.dp).background(
+                    Brush.verticalGradient(listOf(Color(0x28FFFFFF), Color(0x0CFFFFFF), Color.Transparent))
+                ))
+                Box(Modifier.fillMaxWidth().height(1.dp).align(androidx.compose.ui.Alignment.BottomCenter).background(
+                    Brush.horizontalGradient(listOf(Color.Transparent, Color(0x559BB9D2), Color(0x77FFFFFF), Color.Transparent))
+                ))
+            }
         }
     }
 }
@@ -264,7 +275,7 @@ private fun HomeScreen(materials: List<Material>, onOpen: (Material) -> Unit) {
 
 @Composable
 private fun SummaryPanel(count: Int) {
-    UltraGlassSurface(modifier = Modifier.fillMaxWidth()) {
+    UltraUltraGlassSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                 Text("Учебные материалы", style = MaterialTheme.typography.titleMedium)
@@ -287,7 +298,7 @@ private fun SummaryPanel(count: Int) {
 @Composable
 private fun MaterialTile(material: Material, onOpen: (Material) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        GlassSurface(modifier = Modifier.fillMaxWidth()) {
+        UltraGlassSurface(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
                 Text(material.title, style = MaterialTheme.typography.titleMedium)
                 Text("${material.questions.size} вопросов · ${material.practice.size} заданий · ${material.glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -333,13 +344,13 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                 }
                 if (material.practice.isEmpty()) {
                     item {
-                        GlassSurface(Modifier.fillMaxWidth()) {
+                        UltraGlassSurface(Modifier.fillMaxWidth()) {
                             Text("Практические задания пока отсутствуют.", Modifier.padding(18.dp))
                         }
                     }
                 }
                 items(material.practice, key = { it.id }) { task ->
-                    GlassSurface(Modifier.fillMaxWidth()) {
+                    UltraGlassSurface(Modifier.fillMaxWidth()) {
                         Column(
                             Modifier.fillMaxWidth().padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -370,9 +381,9 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
             "Словарь" -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск термина") }, singleLine = true) }
                 item { Text("${glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                if (glossary.isEmpty()) item { GlassSurface(Modifier.fillMaxWidth()) { Text("В этом материале пока нет словаря.", Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurface) } }
+                if (glossary.isEmpty()) item { UltraGlassSurface(Modifier.fillMaxWidth()) { Text("В этом материале пока нет словаря.", Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurface) } }
                 items(glossary, key = { it.key }) { (term, definition) ->
-                    GlassSurface(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    UltraGlassSurface(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(term, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                         Text(definition, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                     } }
@@ -392,7 +403,7 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                 item { Text("${entries.size} вопросов · нажми на вопрос, чтобы раскрыть полный ответ", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(entries, key = { it.id }) { question ->
                     val expanded = expandedQuestion == question.id
-                    GlassSurface(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().clickable { expandedQuestion = if (expanded) null else question.id }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    UltraGlassSurface(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().clickable { expandedQuestion = if (expanded) null else question.id }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                             Text("Вопрос ${question.number}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.weight(1f))
@@ -424,11 +435,11 @@ private fun QuizScreen(
     onRestart: () -> Unit
 ) {
     if (questions.isEmpty()) {
-        GlassSurface(Modifier.fillMaxWidth()) { Text("Недостаточно вопросов с вариантами ответов.", Modifier.padding(18.dp)) }
+        UltraGlassSurface(Modifier.fillMaxWidth()) { Text("Недостаточно вопросов с вариантами ответов.", Modifier.padding(18.dp)) }
         return
     }
     if (index >= questions.size) {
-        GlassSurface(Modifier.fillMaxWidth()) {
+        UltraGlassSurface(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Тест завершён", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("Правильных ответов: $correct из ${questions.size}", style = MaterialTheme.typography.titleLarge)
@@ -452,7 +463,7 @@ private fun QuizScreen(
             }
         }
         item {
-            GlassSurface(Modifier.fillMaxWidth()) {
+            UltraGlassSurface(Modifier.fillMaxWidth()) {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -466,7 +477,7 @@ private fun QuizScreen(
                     item.options.forEachIndexed { optionIndex, option ->
                         val isCorrect = option == item.correctAnswer
                         val isSelected = selected == option
-                        GlassSurface(
+                        UltraGlassSurface(
                             Modifier.fillMaxWidth()
                                 .clickable(enabled = selected == null) { onAnswer(option) }
                         ) {
@@ -532,7 +543,7 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         item {
-            GlassSurface(Modifier.fillMaxWidth()) {
+            UltraGlassSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Режим оформления", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text("Выбери оформление приложения", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -552,7 +563,7 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
         if (message.isNotBlank()) item { Text(message, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("О приложении", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         item {
-            GlassSurface(Modifier.fillMaxWidth()) {
+            UltraGlassSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Конспект", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text("Версия приложения: ${ru.apokali4.konspekt.BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
@@ -567,7 +578,7 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
 
 @Composable
 private fun EmptyLibrary() {
-    GlassSurface(modifier = Modifier.fillMaxWidth()) {
+    UltraGlassSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Библиотека пока пуста", style = MaterialTheme.typography.titleMedium)
             Text("Встроенные учебные материалы появятся здесь автоматически.", color = MaterialTheme.colorScheme.onSurfaceVariant)
