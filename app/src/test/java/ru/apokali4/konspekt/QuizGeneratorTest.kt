@@ -36,15 +36,15 @@ class QuizGeneratorTest {
 
         assertTrue(quiz.any { "Доза — это количество лекарственного средства, введенного в организм." in it.options })
         assertTrue(quiz.flatMap { it.options }.all { it.length <= 100 })
-        assertTrue(quiz.flatMap { it.options }.none { '\\n' in it })
+        assertTrue(quiz.flatMap { it.options }.none { '\n' in it })
     }
 
     @Test
     fun skipsCrossReferencesAndHeadingsWhenBuildingCompactOptions() {
         val entriesWithHeadings = listOf(
             StudyEntry("ref_1", "1", "Q1", "(Тема — как в вопросе 1): Фармакология изучает действие лекарств на организм. Подробности далее."),
-            StudyEntry("ref_2", "2", "Q2", "Классификация:\\nАнтисептики уничтожают или подавляют микроорганизмы. Дополнительное описание."),
-            StudyEntry("ref_3", "3", "Q3", "Показания:\\nАнтациды нейтрализуют соляную кислоту в желудке. Подробности."),
+            StudyEntry("ref_2", "2", "Q2", "Классификация:\nАнтисептики уничтожают или подавляют микроорганизмы. Дополнительное описание."),
+            StudyEntry("ref_3", "3", "Q3", "Показания:\nАнтациды нейтрализуют соляную кислоту в желудке. Подробности."),
             StudyEntry("ref_4", "4", "Q4", "Существует четыре типа рецептурных бланков: для разных категорий препаратов. Подробное описание.")
         )
 
