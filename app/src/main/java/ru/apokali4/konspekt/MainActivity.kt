@@ -59,7 +59,7 @@ private fun KonspektApp(store: LibraryStore) {
         GlasmioBackdropHost(
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
-                Box(Modifier.fillMaxSize().background(colors.groupedBackground))
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(colors.groupedBackground, colors.accent.copy(alpha = 0.10f), colors.groupedBackground))))
             },
             overlayContent = {
                 Scaffold(
