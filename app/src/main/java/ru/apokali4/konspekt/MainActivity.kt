@@ -126,7 +126,6 @@ private fun KonspektApp(store: LibraryStore) {
 
     GlasmioTheme(isDark = darkTheme) {
         val glassBackdrop = rememberPrismalGlassLayer()
-        val colors = GlasmioTheme.colors
         val ambientMotion = rememberInfiniteTransition(label = "ambient-glass-motion")
         val driftX by ambientMotion.animateFloat(
             initialValue = -34f,
@@ -190,6 +189,21 @@ private fun KonspektApp(store: LibraryStore) {
                 }
             },
             overlayContent = {
+                MaterialTheme(
+                    colorScheme = if (darkTheme) darkColorScheme(
+                        primary = Color(0xFFB9D2E5), onPrimary = Color(0xFF14212B),
+                        secondary = Color(0xFFA9C0D0), background = Color(0xFF0B1118),
+                        surface = Color(0xFF1C2935), onSurface = Color(0xFFF0F3F5),
+                        onSurfaceVariant = Color(0xFFB5C0C9), outline = Color(0xFF718493),
+                        outlineVariant = Color(0xFF435463)
+                    ) else lightColorScheme(
+                        primary = Color(0xFF78664F), onPrimary = Color(0xFFFFF8EE),
+                        secondary = Color(0xFF8A7760), background = Color(0xFFF2EBDD),
+                        surface = Color(0xFFF5F0E6), onSurface = Color(0xFF302B24),
+                        onSurfaceVariant = Color(0xFF6F665A), outline = Color(0xFFA99C89),
+                        outlineVariant = Color(0xFFD0C5B5)
+                    )
+                ) {
                 CompositionLocalProvider(LocalPrismalBackdrop provides glassBackdrop) {
                 Scaffold(
                     containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -227,6 +241,7 @@ private fun KonspektApp(store: LibraryStore) {
                             )
                         }
                     }
+                }
                 }
                 }
             }
