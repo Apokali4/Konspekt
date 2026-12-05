@@ -23,6 +23,21 @@ class QuizGeneratorTest {
     }
 
     @Test
+    fun usesDifferentDistractorSetsForDifferentQuestions() {
+        val quiz = QuizGenerator.create(entries, random = Random(23))
+
+        val distractorSets = quiz.map { item ->
+            item.options.filterNot { it == item.correctAnswer }.toSet()
+        }
+
+        assertTrue("Distractor sets should vary between questions", distractorSets.distinct().size > 1)
+        quiz.forEach { item ->
+            assertEquals(3, item.options.count { it != item.correctAnswer })
+            assertTrue(item.options.none { it == item.correctAnswer && it.isBlank() })
+        }
+    }
+
+    @Test
     fun keepsQuizOptionsCompactAndReadable() {
         val longAnswer = "Доза — это количество лекарственного средства, введенного в организм. Виды доз: минимальная терапевтическая, средняя терапевтическая и высшая разовая доза. Подробное описание каждой дозы занимает несколько абзацев."
         val longEntries = listOf(
