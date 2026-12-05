@@ -173,7 +173,7 @@ private fun SummaryPanel(count: Int) {
 @Composable
 private fun MaterialTile(material: Material, onOpen: (Material) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        GlassSurface(modifier = Modifier.fillMaxWidth(), material = NavigationGlassMaterial.RegularMedium) {
+        GlassSurface(modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
                 Text(material.title, style = MaterialTheme.typography.titleMedium)
                 Text("${material.questions.size} вопросов · ${material.practice.size} заданий · ${material.glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -244,7 +244,7 @@ private fun SettingsScreen(message: String, onImportStudyApk: () -> Unit, onImpo
 
 @Composable
 private fun EmptyLibrary() {
-    GlassSurface(modifier = Modifier.fillMaxWidth(), material = NavigationGlassMaterial.RegularMedium) {
+    GlassSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Библиотека пока пуста", style = MaterialTheme.typography.titleMedium)
             Text("Импортируй базу из старой версии или добавь учебный файл.", color = MaterialTheme.colorScheme.onSurfaceVariant)
