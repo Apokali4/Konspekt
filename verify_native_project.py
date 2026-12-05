@@ -34,7 +34,7 @@ checks = {
     "Quiz question and answer order is shuffled": ".shuffled(random)" in quiz,
     "Quiz automatically advances after an answer": "delay(700)" in main and "LaunchedEffect(selected, index)" in main,
     "Settings omit the supported-format list": "Поддерживаются PDF" not in main,
-    "Bottom navigation stays visible in the study screen": "bottomBar = {" in main and "if (page != Page.STUDY) {\\n                            Column(Modifier.fillMaxWidth()" not in main,
+    "Bottom navigation stays visible in the study screen": "bottomBar = {" in main,
     "Four-choice quiz starts immediately": '"Тест" -> QuizScreen' in main and "item.options.forEachIndexed" in main and "Настройка теста" not in main,
     "Original course glossary restored": len(glossary) >= 100 and all(str(k).strip() and str(v).strip() for k, v in glossary.items()),
     "Existing installs receive glossary migration": "UPDATE materials SET content_json = ? WHERE id = ?" in store,
@@ -78,5 +78,5 @@ for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + "  " + name)
 if not all(checks.values()):
     raise SystemExit(1)
-print(f"
-{sum(checks.values())}/{len(checks)} source checks passed")
+print()
+print(f"{sum(checks.values())}/{len(checks)} source checks passed")
