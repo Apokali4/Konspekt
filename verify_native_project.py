@@ -34,11 +34,13 @@ checks = {
     "Quiz question and answer order is shuffled": ".shuffled(random)" in quiz,
     "Quiz automatically advances after an answer": "delay(700)" in main and "LaunchedEffect(selected, index)" in main,
     "Settings omit the supported-format list": "Поддерживаются PDF" not in main,
-    "Bottom navigation stays visible in the study screen": "bottomBar = {" in main and "if (page != Page.STUDY) {\n                            Column(Modifier.fillMaxWidth()" not in main,
+    "Bottom navigation stays visible in the study screen": "bottomBar = {" in main and "if (page != Page.STUDY) {
+                            Column(Modifier.fillMaxWidth()" not in main,
     "Four-choice quiz starts immediately": '"Тест" -> QuizScreen' in main and "item.options.forEachIndexed" in main and "Настройка теста" not in main,
     "Original course glossary restored": len(glossary) >= 100 and all(str(k).strip() and str(v).strip() for k, v in glossary.items()),
     "Existing installs receive glossary migration": "UPDATE materials SET content_json = ? WHERE id = ?" in store,
-    "Every bundled question has a non-empty answer": all(str(x.get("q", "")).strip() and str(x.get("a", "")).strip() for x in questions),\n    "Every question has four unique authored options and one correct answer": all(len(x.get("options", [])) == 4 and len(set(x.get("options", []))) == 4 and all(str(v).strip() for v in x.get("options", [])) and x.get("correctAnswer") in x.get("options", []) for x in questions),
+    "Every bundled question has a non-empty answer": all(str(x.get("q", "")).strip() and str(x.get("a", "")).strip() for x in questions),
+    "Every question has four unique authored options and one correct answer": all(len(x.get("options", [])) == 4 and len(set(x.get("options", []))) == 4 and all(str(v).strip() for v in x.get("options", [])) and x.get("correctAnswer") in x.get("options", []) for x in questions),
     "Original question numbering preserved": len({str(x.get("n", "")) for x in questions}) == 70,
     "Bundled material is seeded automatically": "ensureBundledPharmacology()" in store and '"bundled-pharmacology"' in store,
     "Seed does not overwrite existing user material": "INSERT OR IGNORE INTO materials" in store,
@@ -76,4 +78,5 @@ for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + "  " + name)
 if not all(checks.values()):
     raise SystemExit(1)
-print(f"\n{sum(checks.values())}/{len(checks)} source checks passed")
+print(f"
+{sum(checks.values())}/{len(checks)} source checks passed")
