@@ -34,8 +34,8 @@ class QuizGeneratorTest {
 
         val quiz = QuizGenerator.create(longEntries, random = Random(31))
 
-        assertTrue(quiz.any { "Доза — это количество лекарственного средства, введенного в организм." in it.options })
-        assertTrue(quiz.flatMap { it.options }.all { it.length <= 80 })
+        assertTrue(quiz.any { option -> option.options.any { it.startsWith("Доза — это количество") } })
+        assertTrue(quiz.flatMap { it.options }.all { it.length <= 64 })
         assertTrue(quiz.flatMap { it.options }.none { '\n' in it })
     }
 
@@ -67,10 +67,10 @@ class QuizGeneratorTest {
 
         val quiz = QuizGenerator.create(entriesWithHeadings, random = Random(32))
 
-        assertTrue(quiz.any { "Фармакология изучает действие лекарств на организм." in it.options })
-        assertTrue(quiz.any { "Антисептики уничтожают или подавляют микроорганизмы." in it.options })
-        assertTrue(quiz.any { "Антациды нейтрализуют соляную кислоту в желудке." in it.options })
-        assertTrue(quiz.any { "Мази — это мягкая лекарственная форма для наружного применения." in it.options })
+        assertTrue(quiz.any { item -> item.options.any { it.startsWith("Фармакология изучает действие лекарств") } })
+        assertTrue(quiz.any { item -> item.options.any { it.startsWith("Антисептики уничтожают или подавляют") } })
+        assertTrue(quiz.any { item -> item.options.any { it.startsWith("Антациды нейтрализуют соляную кислоту") } })
+        assertTrue(quiz.any { item -> item.options.any { it.startsWith("Мази — это мягкая лекарственная форма") } })
     }
 
     @Test
