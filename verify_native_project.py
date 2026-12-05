@@ -51,7 +51,7 @@ checks = {
     "Three persistent appearance modes are available": all(x in main for x in ('"light" to "Светлая"', '"dark" to "Тёмная"', '"system" to "Системная"', 'getString("theme_mode", "system")')),
     "System appearance follows Android setting": "isSystemInDarkTheme()" in main and 'else -> systemDark' in main,
     "Splash follows selected appearance": "StartupSplashScreen(step = startupStep, isDark = darkTheme)" in main and "if (isDark)" in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text(),
-    "Animated Compose startup screen is implemented": "StartupSplashScreen(step = startupStep)" in main and "rememberInfiniteTransition" in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text(),
+    "Animated Compose startup screen is implemented": "StartupSplashScreen(step = startupStep, isDark = darkTheme)" in main and "rememberInfiniteTransition" in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text(),
     "Library loads off the main thread before the home screen": "withContext(Dispatchers.IO) { store.all() }" in main and "startupComplete = true" in main,
     "Startup animation includes a page turn and glow": all(x in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text() for x in ("pageTurn", "glow-pulse", "Подготавливаем материалы")),
     "Adaptive launcher uses a safe-zone foreground": "ic_launcher_foreground" in (root / "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(),
