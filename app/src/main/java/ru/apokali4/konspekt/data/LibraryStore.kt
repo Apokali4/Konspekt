@@ -64,6 +64,6 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
 
     fun saveSession(materialId: String, mode: String, total: Int, correct: Int) {
         val id = java.util.UUID.randomUUID().toString()
-        writableDatabase.execSQL("INSERT INTO study_sessions VALUES(?,?,?,?,?,?,?,?)", arrayOf(id, materialId, mode, total, correct, 0, "[]", java.time.Instant.now().toString()))
+        writableDatabase.execSQL("INSERT INTO study_sessions VALUES(?,?,?,?,?,?,?,?)", arrayOf<Any?>(id, materialId, mode, total, correct, 0, "[]", java.time.Instant.now().toString()))
     }
 }
