@@ -7,6 +7,7 @@ import android.net.Uri
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.util.zip.ZipFile
 
  data class Material(
     val id: String, val filename: String, val title: String, val course: String,
