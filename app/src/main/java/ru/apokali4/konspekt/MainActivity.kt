@@ -149,7 +149,7 @@ private fun KonspektApp(store: LibraryStore) {
         GlasmioBackdropHost(
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize().prismalGlassLayer(glassBackdrop)) {
                     Box(Modifier.fillMaxSize().background(Brush.linearGradient(
                         if (darkTheme) listOf(
                             Color(0xFF080D14),
@@ -157,10 +157,10 @@ private fun KonspektApp(store: LibraryStore) {
                             Color(0xFF202C39),
                             Color(0xFF0A111A)
                         ) else listOf(
-                            colors.groupedBackground,
-                            Color(0xFFDCE5ED).copy(alpha = 0.88f),
-                            Color(0xFFF1F5F8).copy(alpha = 0.78f),
-                            colors.groupedBackground
+                            Color(0xFFE9E0D0),
+                            Color(0xFFF5F0E6),
+                            Color(0xFFE6DCCB),
+                            Color(0xFFF8F4EB)
                         )
                     )))
                     // Медленные световые объёмы создают параллакс за стеклянными поверхностями.
@@ -190,6 +190,7 @@ private fun KonspektApp(store: LibraryStore) {
                 }
             },
             overlayContent = {
+                CompositionLocalProvider(LocalPrismalBackdrop provides glassBackdrop) {
                 Scaffold(
                     containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     bottomBar = {
@@ -227,6 +228,7 @@ private fun KonspektApp(store: LibraryStore) {
                         }
                     }
                 }
+                }
             }
         )
     }
@@ -237,41 +239,21 @@ private fun UltraGlassSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    UltraGlassSurfaceFrame(modifier = modifier, content = content)
-}
-
-@Composable
-private fun UltraGlassSurfaceFrame(
-    modifier: Modifier,
-    content: @Composable () -> Unit
-) {
-    val shape = RoundedCornerShape(28.dp)
+    val backdrop = requireNotNull(LocalPrismalBackdrop.current) {
+        "Prismal glass surfaces must be rendered inside the app backdrop"
+    }
+    val density = LocalDensity.current
     Box(
-        modifier = modifier
-            .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0x38F2F8FC), Color(0x1A9CB7CC), Color(0x2698B5CF), Color(0x12FFFFFF))
-                )
-            )
-            .border(1.dp, Brush.linearGradient(
-                listOf(Color(0xA6F5FBFF), Color(0x448CA9C2), Color(0x665D7890), Color(0x99EAF5FF))
-            ), shape)
+        modifier = modifier.drawPrismalGlass(
+            backdrop = backdrop,
+            shape = { PrismalRoundedRectangle(26.dp) },
+            effects = prismalGlassEffects(density),
+            specular = { PrismalSpecular.Default },
+            depthShadow = { PrismalDepthShadow.Default },
+            depthInset = { PrismalDepthInset(radius = 8.dp) }
+        )
     ) {
-        GlassSurface(modifier = Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth()) {
-                content()
-                Box(Modifier.fillMaxWidth().height(2.dp).background(
-                    Brush.horizontalGradient(listOf(Color.Transparent, Color(0xCCFFFFFF), Color(0x66D9EAF7), Color.Transparent))
-                ))
-                Box(Modifier.fillMaxWidth().height(54.dp).background(
-                    Brush.verticalGradient(listOf(Color(0x28FFFFFF), Color(0x0CFFFFFF), Color.Transparent))
-                ))
-                Box(Modifier.fillMaxWidth().height(1.dp).align(androidx.compose.ui.Alignment.BottomCenter).background(
-                    Brush.horizontalGradient(listOf(Color.Transparent, Color(0x559BB9D2), Color(0x77FFFFFF), Color.Transparent))
-                ))
-            }
-        }
+        content()
     }
 }
 
