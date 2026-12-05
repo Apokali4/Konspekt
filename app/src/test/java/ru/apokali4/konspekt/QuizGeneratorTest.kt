@@ -24,9 +24,9 @@ class QuizGeneratorTest {
 
     @Test
     fun usesOnlySelectedQuestions() {
-        val selected = setOf("2", "4", "6")
+        val selected = setOf("2", "3", "4", "6")
         val quiz = QuizGenerator.create(entries, selected, Random(17))
-        assertEquals(3, quiz.size)
+        assertEquals(4, quiz.size)
         assertEquals(selected, quiz.map { it.source.number }.toSet())
     }
 
