@@ -20,27 +20,14 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.platform.LocalDensity
-import com.styropyr0.prismal.PrismalBackdrop
-import com.styropyr0.prismal.drawPrismalGlass
-import com.styropyr0.prismal.prismalGlassEffects
-import com.styropyr0.prismal.depth.PrismalDepthInset
-import com.styropyr0.prismal.depth.PrismalDepthShadow
-import com.styropyr0.prismal.shapes.PrismalRoundedRectangle
-import com.styropyr0.prismal.sources.prismalGlassLayer
-import com.styropyr0.prismal.sources.rememberPrismalGlassLayer
-import com.styropyr0.prismal.specular.PrismalSpecular
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
-
-
-
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -52,7 +39,7 @@ import kotlinx.coroutines.withContext
 import kotlin.random.Random
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
-
+import io.github.neoruaa.glasmio.glass.GlassSurface
 import io.github.neoruaa.glasmio.ui.GlasmioButton
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
@@ -68,8 +55,6 @@ class MainActivity : ComponentActivity() {
         setContent { KonspektApp(store) }
     }
 }
-
-private val LocalPrismalBackdrop = staticCompositionLocalOf<PrismalBackdrop?> { null }
 
 private enum class Page(val key: String, val title: String) {
     HOME("home", "Главная"), STUDY("study", "Обучение"), SETTINGS("settings", "Настройки")
@@ -125,7 +110,7 @@ private fun KonspektApp(store: LibraryStore) {
     }
 
     GlasmioTheme(isDark = darkTheme) {
-        val glassBackdrop = rememberPrismalGlassLayer()
+        val colors = GlasmioTheme.colors
         val ambientMotion = rememberInfiniteTransition(label = "ambient-glass-motion")
         val driftX by ambientMotion.animateFloat(
             initialValue = -34f,
@@ -148,7 +133,7 @@ private fun KonspektApp(store: LibraryStore) {
         GlasmioBackdropHost(
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
-                Box(Modifier.fillMaxSize().prismalGlassLayer(glassBackdrop)) {
+                Box(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().background(Brush.linearGradient(
                         if (darkTheme) listOf(
                             Color(0xFF080D14),
@@ -156,10 +141,10 @@ private fun KonspektApp(store: LibraryStore) {
                             Color(0xFF202C39),
                             Color(0xFF0A111A)
                         ) else listOf(
-                            Color(0xFFE9E0D0),
-                            Color(0xFFF5F0E6),
-                            Color(0xFFE6DCCB),
-                            Color(0xFFF8F4EB)
+                            colors.groupedBackground,
+                            Color(0xFFDCE5ED).copy(alpha = 0.88f),
+                            Color(0xFFF1F5F8).copy(alpha = 0.78f),
+                            colors.groupedBackground
                         )
                     )))
                     // Медленные световые объёмы создают параллакс за стеклянными поверхностями.
@@ -189,22 +174,6 @@ private fun KonspektApp(store: LibraryStore) {
                 }
             },
             overlayContent = {
-                MaterialTheme(
-                    colorScheme = if (darkTheme) darkColorScheme(
-                        primary = Color(0xFFB9D2E5), onPrimary = Color(0xFF14212B),
-                        secondary = Color(0xFFA9C0D0), background = Color(0xFF0B1118),
-                        surface = Color(0xFF1C2935), onSurface = Color(0xFFF0F3F5),
-                        onSurfaceVariant = Color(0xFFB5C0C9), outline = Color(0xFF718493),
-                        outlineVariant = Color(0xFF435463)
-                    ) else lightColorScheme(
-                        primary = Color(0xFF78664F), onPrimary = Color(0xFFFFF8EE),
-                        secondary = Color(0xFF8A7760), background = Color(0xFFF2EBDD),
-                        surface = Color(0xFFF5F0E6), onSurface = Color(0xFF302B24),
-                        onSurfaceVariant = Color(0xFF6F665A), outline = Color(0xFFA99C89),
-                        outlineVariant = Color(0xFFD0C5B5)
-                    )
-                ) {
-                CompositionLocalProvider(LocalPrismalBackdrop provides glassBackdrop) {
                 Scaffold(
                     containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     bottomBar = {
@@ -242,8 +211,6 @@ private fun KonspektApp(store: LibraryStore) {
                         }
                     }
                 }
-                }
-                }
             }
         )
     }
@@ -254,21 +221,41 @@ private fun UltraGlassSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val backdrop = requireNotNull(LocalPrismalBackdrop.current) {
-        "Prismal glass surfaces must be rendered inside the app backdrop"
-    }
-    val density = LocalDensity.current
+    UltraGlassSurfaceFrame(modifier = modifier, content = content)
+}
+
+@Composable
+private fun UltraGlassSurfaceFrame(
+    modifier: Modifier,
+    content: @Composable () -> Unit
+) {
+    val shape = RoundedCornerShape(28.dp)
     Box(
-        modifier = modifier.drawPrismalGlass(
-            backdrop = backdrop,
-            shape = { PrismalRoundedRectangle(26.dp) },
-            effects = prismalGlassEffects(density),
-            specular = { PrismalSpecular.Default },
-            depthShadow = { PrismalDepthShadow.Default },
-            depthInset = { PrismalDepthInset(radius = 8.dp) }
-        )
+        modifier = modifier
+            .clip(shape)
+            .background(
+                Brush.linearGradient(
+                    listOf(Color(0x38F2F8FC), Color(0x1A9CB7CC), Color(0x2698B5CF), Color(0x12FFFFFF))
+                )
+            )
+            .border(1.dp, Brush.linearGradient(
+                listOf(Color(0xA6F5FBFF), Color(0x448CA9C2), Color(0x665D7890), Color(0x99EAF5FF))
+            ), shape)
     ) {
-        content()
+        GlassSurface(modifier = Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth()) {
+                content()
+                Box(Modifier.fillMaxWidth().height(2.dp).background(
+                    Brush.horizontalGradient(listOf(Color.Transparent, Color(0xCCFFFFFF), Color(0x66D9EAF7), Color.Transparent))
+                ))
+                Box(Modifier.fillMaxWidth().height(54.dp).background(
+                    Brush.verticalGradient(listOf(Color(0x28FFFFFF), Color(0x0CFFFFFF), Color.Transparent))
+                ))
+                Box(Modifier.fillMaxWidth().height(1.dp).align(androidx.compose.ui.Alignment.BottomCenter).background(
+                    Brush.horizontalGradient(listOf(Color.Transparent, Color(0x559BB9D2), Color(0x77FFFFFF), Color.Transparent))
+                ))
+            }
+        }
     }
 }
 
