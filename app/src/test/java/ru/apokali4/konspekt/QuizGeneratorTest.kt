@@ -35,7 +35,7 @@ class QuizGeneratorTest {
         val quiz = QuizGenerator.create(longEntries, random = Random(31))
 
         assertTrue(quiz.any { "Доза — это количество лекарственного средства, введенного в организм." in it.options })
-        assertTrue(quiz.flatMap { it.options }.all { it.length <= 100 })
+        assertTrue(quiz.flatMap { it.options }.all { it.length <= 80 })
         assertTrue(quiz.flatMap { it.options }.none { '\n' in it })
     }
 
