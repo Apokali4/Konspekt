@@ -16,6 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
+import io.github.neoruaa.glasmio.glass.GlassSurface
+import io.github.neoruaa.glasmio.core.NavigationGlassMaterial
 import io.github.neoruaa.glasmio.ui.GlasmioButton
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
@@ -136,19 +138,37 @@ private fun CoursesScreen(materials: List<Material>, onOpen: (Material) -> Unit)
 
 @Composable
 private fun SummaryPanel(count: Int) {
-    GlasmioGroupedList {
-        GlasmioListRow("Учебные материалы", subtitle = count.toString(), showTopSeparator = false)
-        GlasmioListRow("Режимы", subtitle = "Карточки · Экзамен · Практика")
-        GlasmioListRow("Хранение", subtitle = "Локальная база SQLite")
+    GlassSurface(modifier = Modifier.fillMaxWidth(), material = NavigationGlassMaterial.RegularMedium) {
+        Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                Text("Учебные материалы", style = MaterialTheme.typography.titleMedium)
+                Text(count.toString(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            HorizontalDivider()
+            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                Text("Режимы", style = MaterialTheme.typography.titleMedium)
+                Text("Карточки · Экзамен · Практика", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            HorizontalDivider()
+            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                Text("Хранение", style = MaterialTheme.typography.titleMedium)
+                Text("Локальная база SQLite", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
 @Composable
 private fun MaterialTile(material: Material, onOpen: (Material) -> Unit) {
-    GlasmioGroupedList {
-        GlasmioListRow(material.title, subtitle = "${material.questions.size} вопросов · ${material.practice.size} заданий · ${material.glossary.size} терминов", showTopSeparator = false)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GlassSurface(modifier = Modifier.fillMaxWidth(), material = NavigationGlassMaterial.RegularMedium) {
+            Column(Modifier.padding(18.dp)) {
+                Text(material.title, style = MaterialTheme.typography.titleMedium)
+                Text("${material.questions.size} вопросов · ${material.practice.size} заданий · ${material.glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        GlasmioButton(onClick = { onOpen(material) }, modifier = Modifier.fillMaxWidth()) { Text("Открыть материал") }
     }
-    GlasmioButton(onClick = { onOpen(material) }, modifier = Modifier.fillMaxWidth()) { Text("Открыть материал") }
 }
 
 @Composable
@@ -211,7 +231,10 @@ private fun SettingsScreen(message: String, onImportDb: () -> Unit) {
 
 @Composable
 private fun EmptyLibrary() {
-    GlasmioGroupedList {
-        GlasmioListRow("Библиотека пока пуста", subtitle = "Импортируй базу из старой версии или добавь учебный файл.", showTopSeparator = false)
+    GlassSurface(modifier = Modifier.fillMaxWidth(), material = NavigationGlassMaterial.RegularMedium) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Библиотека пока пуста", style = MaterialTheme.typography.titleMedium)
+            Text("Импортируй базу из старой версии или добавь учебный файл.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
