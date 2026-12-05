@@ -48,10 +48,8 @@ dependencies {
     implementation("org.json:json:20250517")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
-    // Real native Liquid Glass renderer + complete Compose component set.
-    implementation("io.github.neoruaa.glasmio:glasmio-scaffold:0.1.6")
-    implementation("io.github.neoruaa.glasmio:glasmio-preference:0.1.6")
-    implementation("io.github.neoruaa.glasmio:glasmio-icons:0.1.6")
+    // PrismalAGSL: Compose-native backdrop sampling, AGSL lens refraction and dispersion.
+    implementation("com.github.styropyr0:PrismalAGSL:Prismal:v1.0.7")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
