@@ -67,7 +67,7 @@ checks = {
     "Quiz uses available vertical space": 'modifier = Modifier.weight(1f),' in main and 'modifier = modifier.fillMaxWidth(),' in main,
     "Quiz answers use wide tall wrapping glass tiles": all(x in main for x in ("heightIn(min = 76.dp)", "softWrap = true", "MaterialTheme.typography.bodyLarge", "Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)", "Modifier.weight(1f)")),
     "Quiz renders all four answer choices": "item.options.forEachIndexed" in main and 'listOf("А", "Б", "В", "Г")' in main,
-    "Quiz generator produces compact first-sentence options": "MAX_OPTION_LENGTH = 80" in (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text() and "keepsQuizOptionsCompactAndReadable" in (root / "app/src/test/java/ru/apokali4/konspekt/QuizGeneratorTest.kt").read_text(),
+    "Quiz generator produces compact two-line options": "MAX_OPTION_LENGTH = 64" in (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text() and "neverShowsMoreThanTwoLinesWorthOfQuizOptionText" in (root / "app/src/test/java/ru/apokali4/konspekt/QuizGeneratorTest.kt").read_text() and "maxLines = 2" in main and "TextOverflow.Ellipsis" in main,
     "CI builds and verifies the optimized installable release APK": all(x in workflow for x in (":app:assembleRelease", "app-release.apk", '"$APKSIGNER" verify --verbose')) and ":app:assembleDebug" not in workflow,
 }
 for name, ok in checks.items():
