@@ -23,6 +23,22 @@ class QuizGeneratorTest {
     }
 
     @Test
+    fun keepsCompleteLongAnswersInOptionsWithoutEllipsis() {
+        val longAnswer = "Полный ответ содержит больше семидесяти восьми символов и должен отображаться целиком без сокращения или многоточия."
+        val longEntries = listOf(
+            StudyEntry("long_1", "1", "Q1", longAnswer),
+            StudyEntry("long_2", "2", "Q2", "Другой полный ответ номер два"),
+            StudyEntry("long_3", "3", "Q3", "Другой полный ответ номер три"),
+            StudyEntry("long_4", "4", "Q4", "Другой полный ответ номер четыре")
+        )
+
+        val quiz = QuizGenerator.create(longEntries, random = Random(31))
+
+        assertTrue(quiz.any { longAnswer in it.options })
+        assertTrue(quiz.flatMap { it.options }.none { it.endsWith("…") })
+    }
+
+    @Test
     fun usesOnlySelectedQuestions() {
         val selected = setOf("2", "3", "4", "6")
         val quiz = QuizGenerator.create(entries, selected, Random(17))
