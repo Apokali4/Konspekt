@@ -238,7 +238,17 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                     GlassSurface(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Задание ${task.number}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         Text(task.question, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        if (expanded) { HorizontalDivider(); Text("Разбор и ответ", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface); Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) }
+                        if (expanded) {
+                            HorizontalDivider()
+                            Text("Разбор и ответ", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                            Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                            if (task.recipe.isNotBlank()) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Text("Рецепт на латинском языке", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(task.recipe, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurface)
+                                Text("Учебный образец оформления рецепта.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
                     } }
                 }
             }
@@ -253,6 +263,7 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                             Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                         }
                         Text(question.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        if (question.illustration.isNotBlank()) QuestionIllustration(question.illustration)
                         if (expanded) {
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             Text("Ответ и объяснение", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
