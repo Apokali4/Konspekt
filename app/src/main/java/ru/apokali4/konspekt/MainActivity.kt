@@ -54,6 +54,17 @@ private fun KonspektApp(store: LibraryStore) {
                 .onFailure { importMessage = it.message ?: "Ошибка импорта базы" }
         }
     }
+
+    val importStudyApk = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { store.importStudyApk(uri) }
+                .onSuccess { count ->
+                    materials = store.all()
+                    importMessage = "Импортировано вопросов: $count"
+                }
+                .onFailure { importMessage = it.message ?: "Ошибка импорта учебного APK" }
+        }
+    }
     GlasmioTheme {
         val colors = GlasmioTheme.colors
         GlasmioBackdropHost(
@@ -93,6 +104,7 @@ private fun KonspektApp(store: LibraryStore) {
                             )
                             Page.SETTINGS -> SettingsScreen(
                                 message = importMessage,
+                                onImportStudyApk = { importStudyApk.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*")) },
                                 onImportDb = { importDb.launch(arrayOf("application/octet-stream", "application/x-sqlite3", "*/*")) },
                             )
                         }
@@ -218,11 +230,12 @@ private fun StudyScreen(
 }
 
 @Composable
-private fun SettingsScreen(message: String, onImportDb: () -> Unit) {
+private fun SettingsScreen(message: String, onImportStudyApk: () -> Unit, onImportDb: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
         item { Text("Оформление следует системной теме Android.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { Text("Данные и библиотека", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
+        item { GlasmioButton(onClick = onImportStudyApk, modifier = Modifier.fillMaxWidth()) { Text("Импортировать учебный APK") } }
         item { GlasmioButton(onClick = onImportDb, modifier = Modifier.fillMaxWidth()) { Text("Перенести базу из старой версии") } }
         item { Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { Text("Данные остаются на устройстве. Сервер, аккаунт и облачная синхронизация не требуются.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
