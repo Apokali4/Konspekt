@@ -22,7 +22,7 @@ checks = {
     "Every practice task has a Latin prescription": all(str(x.get("rx", "")).strip() for x in course.get("practice", [])),
     "Latin tachycardia typo corrected": "тахикардия" in glossary and "tахикардия" not in glossary,
     "Question illustrations rendered": "QuestionIllustration(question.illustration)" in main,
-    "Practice prescriptions rendered": "task.recipe" in main and "Рецепт на латинском языке" in main,
+    "Four-choice quiz mode rendered": '"Тест" -> QuizScreen' in main and "QuizGenerator.create(entries)" in main and "Пояснение из конспекта" in main,
     "Original course glossary restored": len(glossary) >= 100 and all(str(k).strip() and str(v).strip() for k, v in glossary.items()),
     "Existing installs receive glossary migration": "UPDATE materials SET content_json = ? WHERE id = ?" in store,
     "Every bundled question has a non-empty answer": all(str(x.get("q", "")).strip() and str(x.get("a", "")).strip() for x in questions),
