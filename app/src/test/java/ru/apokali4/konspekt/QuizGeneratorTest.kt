@@ -23,19 +23,36 @@ class QuizGeneratorTest {
     }
 
     @Test
-    fun keepsCompleteLongAnswersInOptionsWithoutEllipsis() {
-        val longAnswer = "Полный ответ содержит больше семидесяти восьми символов и должен отображаться целиком без сокращения или многоточия."
+    fun keepsQuizOptionsCompactAndReadable() {
+        val longAnswer = "Доза — это количество лекарственного средства, введенного в организм. Виды доз: минимальная терапевтическая, средняя терапевтическая и высшая разовая доза. Подробное описание каждой дозы занимает несколько абзацев."
         val longEntries = listOf(
             StudyEntry("long_1", "1", "Q1", longAnswer),
-            StudyEntry("long_2", "2", "Q2", "Другой полный ответ номер два"),
-            StudyEntry("long_3", "3", "Q3", "Другой полный ответ номер три"),
-            StudyEntry("long_4", "4", "Q4", "Другой полный ответ номер четыре")
+            StudyEntry("long_2", "2", "Q2", "Раствор — это жидкая лекарственная форма. Подробное описание растворов и растворителей."),
+            StudyEntry("long_3", "3", "Q3", "Антациды нейтрализуют соляную кислоту в желудке. Дополнительные сведения о препаратах."),
+            StudyEntry("long_4", "4", "Q4", "Муколитики уменьшают вязкость мокроты. Подробности о механизмах и препаратах.")
         )
 
         val quiz = QuizGenerator.create(longEntries, random = Random(31))
 
-        assertTrue(quiz.any { longAnswer in it.options })
-        assertTrue(quiz.flatMap { it.options }.none { it.endsWith("…") })
+        assertTrue(quiz.any { "Доза — это количество лекарственного средства, введенного в организм." in it.options })
+        assertTrue(quiz.flatMap { it.options }.all { it.length <= 100 })
+        assertTrue(quiz.flatMap { it.options }.none { '\\n' in it })
+    }
+
+    @Test
+    fun skipsCrossReferencesAndHeadingsWhenBuildingCompactOptions() {
+        val entriesWithHeadings = listOf(
+            StudyEntry("ref_1", "1", "Q1", "(Тема — как в вопросе 1): Фармакология изучает действие лекарств на организм. Подробности далее."),
+            StudyEntry("ref_2", "2", "Q2", "Классификация:\\nАнтисептики уничтожают или подавляют микроорганизмы. Дополнительное описание."),
+            StudyEntry("ref_3", "3", "Q3", "Показания:\\nАнтациды нейтрализуют соляную кислоту в желудке. Подробности."),
+            StudyEntry("ref_4", "4", "Q4", "Существует четыре типа рецептурных бланков: для разных категорий препаратов. Подробное описание.")
+        )
+
+        val quiz = QuizGenerator.create(entriesWithHeadings, random = Random(32))
+
+        assertTrue(quiz.any { "Фармакология изучает действие лекарств на организм." in it.options })
+        assertTrue(quiz.any { "Антисептики уничтожают или подавляют микроорганизмы." in it.options })
+        assertTrue(quiz.any { "Антациды нейтрализуют соляную кислоту в желудке." in it.options })
     }
 
     @Test
