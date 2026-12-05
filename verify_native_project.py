@@ -12,6 +12,7 @@ manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
 course = json.loads(asset.read_text(encoding="utf-8")) if asset.exists() else {}
 questions = course.get("questions", [])
 glossary = course.get("glossary", {})
+workflow = (root / ".github/workflows/android.yml").read_text()
 checks = {
     "Jetpack Compose activity": "setContent { KonspektApp(store) }" in main,
     "Native Glasmio UI": all(x in main for x in ("GlasmioBackdropHost", "GlassSurface(", "GlasmioButton")),
@@ -50,7 +51,6 @@ checks = {
     "About section shows actual app version and build": "BuildConfig.VERSION_NAME" in main and "BuildConfig.VERSION_CODE" in main and "О приложении" in main,
     "About section shows thanks without donation details": "Спасибо, что используешь" in main and "Реквизиты для поддержки автора" not in main,
     "Launcher artwork uses a transparent adaptive foreground": 'android:pathData="M0,0h108v108h-108z"' not in (root / "app/src/main/res/drawable/ic_splash_book.xml").read_text(),
-
     "Three persistent appearance modes are available": all(x in main for x in ('"light" to "Светлая"', '"dark" to "Тёмная"', '"system" to "Системная"', 'getString("theme_mode", "system")')),
     "System appearance follows Android setting": "isSystemInDarkTheme()" in main and 'else -> systemDark' in main,
     "Splash follows selected appearance": "StartupSplashScreen(step = startupStep, isDark = darkTheme)" in main and "if (isDark)" in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text(),
@@ -65,10 +65,10 @@ checks = {
     "Quiz uses available vertical space": 'modifier = Modifier.weight(1f),' in main and 'modifier = modifier.fillMaxWidth(),' in main,
     "Quiz answers use wide tall wrapping glass tiles": all(x in main for x in ("heightIn(min = 76.dp)", "softWrap = true", "MaterialTheme.typography.bodyLarge", "Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)", "Modifier.weight(1f)")),
     "Quiz renders all four answer choices": "item.options.forEachIndexed" in main and 'listOf("А", "Б", "В", "Г")' in main,
-    "CI builds and verifies the optimized installable release APK": all(x in (root / ".github/workflows/android.yml").read_text() for x in (":app:assembleRelease", "app-release.apk", "apksigner verify")) and ":app:assembleDebug" not in (root / ".github/workflows/android.yml").read_text(),
+    "CI builds and verifies the optimized installable release APK": all(x in workflow for x in (":app:assembleRelease", "app-release.apk", '"$APKSIGNER" verify --verbose')) and ":app:assembleDebug" not in workflow,
 }
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + "  " + name)
 if not all(checks.values()):
     raise SystemExit(1)
-print(f"\\n{sum(checks.values())}/{len(checks)} source checks passed")
+print(f"\n{sum(checks.values())}/{len(checks)} source checks passed")
