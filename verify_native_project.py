@@ -34,8 +34,7 @@ checks = {
     "Quiz question and answer order is shuffled": ".shuffled(random)" in quiz,
     "Quiz automatically advances after an answer": "delay(700)" in main and "LaunchedEffect(selected, index)" in main,
     "Settings omit the supported-format list": "Поддерживаются PDF" not in main,
-    "Bottom navigation stays visible in the study screen": "bottomBar = {" in main and "if (page != Page.STUDY) {
-                            Column(Modifier.fillMaxWidth()" not in main,
+    "Bottom navigation stays visible in the study screen": "bottomBar = {" in main and "if (page != Page.STUDY) {\\n                            Column(Modifier.fillMaxWidth()" not in main,
     "Four-choice quiz starts immediately": '"Тест" -> QuizScreen' in main and "item.options.forEachIndexed" in main and "Настройка теста" not in main,
     "Original course glossary restored": len(glossary) >= 100 and all(str(k).strip() and str(v).strip() for k, v in glossary.items()),
     "Existing installs receive glossary migration": "UPDATE materials SET content_json = ? WHERE id = ?" in store,
@@ -70,6 +69,7 @@ checks = {
     "Liquid Glass runtime and dependencies remain enabled": all(x in main for x in ("GlasmioTheme(", "GlasmioBackdropHost(", "GlassSurface(", "GlasmioButton(", "GlasmioSegmentedControl(")) and all(x in gradle for x in ("glasmio-scaffold:0.1.6", "glasmio-preference:0.1.6", "glasmio-icons:0.1.6")),
     "Quiz uses available vertical space": 'modifier = Modifier.weight(1f),' in main and 'modifier = modifier.fillMaxWidth(),' in main,
     "Quiz answers use wide tall wrapping glass tiles": all(x in main for x in ("heightIn(min = 76.dp)", "softWrap = true", "MaterialTheme.typography.bodyLarge", "Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)", "Modifier.weight(1f)")),
+    "Quiz answers never truncate text and use compact wrapping tiles": all(x in main for x in ("softWrap = true", "MaterialTheme.typography.bodyMedium", "padding(horizontal = 12.dp, vertical = 10.dp)")) and "maxLines = 2" not in main and "overflow = TextOverflow.Clip" not in main,
     "Quiz renders all four answer choices": "item.options.forEachIndexed" in main and 'listOf("А", "Б", "В", "Г")' in main,
     "Quiz uses authored per-question options without generated truncation": "entry.options" in (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text() and "MAX_OPTION_LENGTH" not in (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text() and "correctAnswer" in store,
     "CI builds and verifies the optimized installable release APK": all(x in workflow for x in (":app:assembleRelease", "app-release.apk", '"$APKSIGNER" verify --verbose')) and ":app:assembleDebug" not in workflow,
