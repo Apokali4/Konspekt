@@ -386,9 +386,9 @@ private fun QuizScreen(
                         val isCorrect = option == item.correctAnswer
                         val isSelected = selected == option
                         GlassSurface(Modifier.fillMaxWidth().clickable(enabled = selected == null) { onAnswer(option) }) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 11.dp, vertical = 9.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                                 Text(listOf("А", "Б", "В", "Г")[optionIndex], fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                Text(option, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                                Text(option, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
                             }
                         }
                         if (selected != null && isCorrect) Text("✓ Правильный ответ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
