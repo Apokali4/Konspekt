@@ -45,12 +45,12 @@ object QuizGenerator {
 
         if (sentence.length > MAX_OPTION_LENGTH) {
             val clause = sentence.split(Regex("""[,;:]|\s+и\s+""")).first().trim()
-            sentence = if (clause.length >= 18) clause else sentence.take(MAX_OPTION_LENGTH).substringBeforeLast(' ')
+            sentence = if (clause.length in 18 until MAX_OPTION_LENGTH) clause else (if (clause.length >= MAX_OPTION_LENGTH) clause else sentence).take(MAX_OPTION_LENGTH - 1).substringBeforeLast(' ')
         }
         sentence = sentence.trimEnd(',', ';', ':', '—', '-', ' ')
         if (sentence.isBlank()) return ""
         if (sentence.length > MAX_OPTION_LENGTH) {
-            sentence = sentence.take(MAX_OPTION_LENGTH).substringBeforeLast(' ').trimEnd(',', ';', ':', '—', '-')
+            sentence = sentence.take(MAX_OPTION_LENGTH - 1).substringBeforeLast(' ').trimEnd(',', ';', ':', '—', '-')
         }
         return sentence.removeSuffix(".") + "."
     }
