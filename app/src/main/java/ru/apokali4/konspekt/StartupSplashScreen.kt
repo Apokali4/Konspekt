@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -108,41 +110,18 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            Row(
+            Image(
+                painter = painterResource(id = R.drawable.ic_splash_book),
+                contentDescription = "Открытая книга",
                 modifier = Modifier
-                    .width(190.dp)
-                    .height(126.dp)
-                    .offset(y = floatY.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .graphicsLayer {
-                            rotationY = -7f
-                            transformOrigin = TransformOrigin(1f, 0.5f)
-                        }
-                        .background(
-                            Brush.linearGradient(listOf(Color(0xFFFFF8EE), Color(0xFFB8A58A))),
-                            RoundedCornerShape(topStart = 30.dp, bottomStart = 9.dp)
-                        )
-                )
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .graphicsLayer {
-                            rotationY = pageTurn
-                            transformOrigin = TransformOrigin(0f, 0.5f)
-                            cameraDistance = 18f * density
-                        }
-                        .background(
-                            Brush.linearGradient(listOf(Color(0xFFFFFCF5), Color(0xFFD4C3A8))),
-                            RoundedCornerShape(topEnd = 30.dp, bottomEnd = 9.dp)
-                        )
-                )
-            }
+                    .size(width = 220.dp, height = 190.dp)
+                    .offset(y = floatY.dp)
+                    .graphicsLayer {
+                        rotationY = (pageTurn * 0.035f) - 2.5f
+                        rotationZ = -1.5f
+                        cameraDistance = 22f * density
+                    }
+            )
             Spacer(Modifier.height(38.dp))
             Text(
                 text = "Конспект",
