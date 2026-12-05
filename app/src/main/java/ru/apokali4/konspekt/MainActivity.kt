@@ -394,8 +394,6 @@ private fun SettingsScreen(message: String, darkTheme: Boolean, onDarkThemeChang
                     Text("Номер сборки: ${ru.apokali4.konspekt.BuildConfig.VERSION_CODE}", style = MaterialTheme.typography.bodyMedium)
                     HorizontalDivider()
                     Text("Спасибо, что используешь «Конспект»!", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("Приложение создаётся для удобного обучения и систематизации знаний. Поддержка помогает развивать проект.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Реквизиты для поддержки автора будут добавлены здесь.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
