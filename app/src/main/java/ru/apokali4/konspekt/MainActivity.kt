@@ -197,96 +197,56 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
     if (material == null) { EmptyLibrary(); return }
     var kind by remember(material.id) { mutableStateOf("Конспект") }
     var search by remember(material.id) { mutableStateOf("") }
-    val entries = when (kind) { "Практика" -> material.practice; else -> material.questions }
-    val glossary = material.glossary.entries.filter {
-        search.isBlank() || it.key.contains(search, true) || it.value.contains(search, true)
-    }.sortedBy { it.key.lowercase() }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                GlasmioButton(onClick = onBack) { Text("‹") }
-                Spacer(Modifier.width(12.dp))
-                Text(material.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            }
+    var expandedQuestion by remember(material.id) { mutableStateOf<String?>(null) }
+    val entries = if (kind == "Практика") material.practice else material.questions
+    val glossary = material.glossary.entries.filter { search.isBlank() || it.key.contains(search, true) || it.value.contains(search, true) }.sortedBy { it.key.lowercase() }
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            GlasmioButton(onClick = onBack) { Text("‹  Назад") }
+            Spacer(Modifier.width(12.dp))
+            Text(material.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
-        item {
-            GlasmioSegmentedControl(
-                items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Словарь" to "Словарь"),
-                selected = kind, onSelected = { kind = it; search = "" },
-                modifier = Modifier.fillMaxWidth(), height = 48.dp
-            )
-        }
+        GlasmioSegmentedControl(items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Словарь" to "Словарь"), selected = kind, onSelected = { kind = it; search = ""; expandedQuestion = null }, modifier = Modifier.fillMaxWidth(), height = 46.dp)
         when (kind) {
-            "Словарь" -> {
-                item {
-                    OutlinedTextField(
-                        value = search, onValueChange = { search = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Поиск термина") },
-                        singleLine = true
-                    )
-                }
+            "Словарь" -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск термина") }, singleLine = true) }
                 item { Text("${glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                if (glossary.isEmpty()) item {
-                    GlassSurface(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(18.dp)) {
-                            Text("Словарь не найден", style = MaterialTheme.typography.titleMedium)
-                            Text("Встроенный словарь будет восстановлен из исходного учебного материала.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
+                if (glossary.isEmpty()) item { GlassSurface(Modifier.fillMaxWidth()) { Text("В этом материале пока нет словаря.", Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurface) } }
                 items(glossary, key = { it.key }) { (term, definition) ->
-                    GlassSurface(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(term, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                            Text(definition, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                    GlassSurface(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(term, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        Text(definition, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    } }
                 }
             }
-            "Практика" -> {
+            "Практика" -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { Text("${entries.size} практических заданий", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(entries, key = { it.id }) { task ->
-                    GlassSurface(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Задание ${task.number}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                            Text(task.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                            HorizontalDivider()
-                            Text("Разбор и ответ", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
+                    var expanded by remember(task.id) { mutableStateOf(false) }
+                    GlassSurface(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Задание ${task.number}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        Text(task.question, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        if (expanded) { HorizontalDivider(); Text("Разбор и ответ", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface); Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) }
+                    } }
                 }
             }
-            else -> {
-                item { Text(if (entries.isEmpty()) "Материал" else "${entries.size} вопросов · полный конспект", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                if (entries.isEmpty() && material.sourceText.isNotBlank()) {
-                    item {
-                        GlassSurface(modifier = Modifier.fillMaxWidth()) {
-                            Text(material.sourceText, modifier = Modifier.fillMaxWidth().padding(18.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    }
-                }
+            else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                item { Text("${entries.size} вопросов · нажми на вопрос, чтобы раскрыть полный ответ", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(entries, key = { it.id }) { question ->
-                    GlassSurface(modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("ВОПРОС ${question.number}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                            if (question.illustration.isNotBlank()) QuestionIllustration(question.illustration)
-                            Text(question.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
-                            Text("ОТВЕТ И ОБЪЯСНЕНИЕ", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                            Text(
-                                question.answer + if (question.recipe.isNotBlank()) "\n\nЛатинский рецепт: ${question.recipe}" else "",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                    val expanded = expandedQuestion == question.id
+                    GlassSurface(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().clickable { expandedQuestion = if (expanded) null else question.id }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                            Text("Вопрос ${question.number}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.weight(1f))
+                            Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                         }
-                    }
+                        Text(question.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                        if (expanded) {
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text("Ответ и объяснение", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                            Text(question.answer + if (question.recipe.isNotBlank()) "\n\nЛатинский рецепт: ${question.recipe}" else "", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    } }
                 }
             }
         }
