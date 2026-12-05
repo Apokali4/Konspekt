@@ -182,38 +182,111 @@ private fun StudyScreen(
         EmptyLibrary()
         return
     }
+
     var kind by remember(material.id) { mutableStateOf("Конспект") }
     val entries = when (kind) {
         "Практика" -> material.practice
         else -> material.questions
     }
-    val entry = entries.getOrNull(index.coerceAtMost((entries.size - 1).coerceAtLeast(0)))
-    Column(Modifier.fillMaxSize().padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+
+    Column(
+        Modifier.fillMaxSize().padding(top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         GlasmioButton(onClick = onBack) { Text("← Курсы") }
         Text(material.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         GlasmioSegmentedControl(
             items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Словарь" to "Словарь"),
-            selected = kind, onSelected = { kind = it }, modifier = Modifier.fillMaxWidth(), height = 46.dp,
+            selected = kind,
+            onSelected = { kind = it },
+            modifier = Modifier.fillMaxWidth(),
+            height = 46.dp,
         )
-        if (kind == "Словарь") {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(material.glossary.entries.toList()) { (term, definition) ->
-                    GlasmioGroupedList { GlasmioListRow(term, subtitle = definition, showTopSeparator = false) }
+
+        when (kind) {
+            "Словарь" -> {
+                if (material.glossary.isEmpty()) {
+                    Text("В словаре пока нет терминов.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(bottom = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(material.glossary.entries.toList()) { (term, definition) ->
+                            GlassSurface(modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Text(term, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                    Text(definition, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
                 }
             }
-        } else if (entry == null) {
-            Text("В этом разделе пока нет записей.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            Text("${index + 1} / ${entries.size}", color = MaterialTheme.colorScheme.secondary)
-            GlasmioGroupedList {
-                GlasmioListRow("Вопрос", subtitle = entry.question, showTopSeparator = false)
-                if (answerVisible) GlasmioListRow("Ответ", subtitle = entry.answer + if (entry.recipe.isNotBlank()) "\n\nЛатинский рецепт: ${entry.recipe}" else "")
+            "Практика" -> {
+                if (entries.isEmpty()) {
+                    Text("В этом разделе пока нет заданий.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(bottom = 20.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        items(entries, key = { it.id }) { task ->
+                            GlassSurface(modifier = Modifier.fillMaxWidth()) {
+                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    Text("Задание ${task.number}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                    Text(task.question, style = MaterialTheme.typography.titleMedium)
+                                    HorizontalDivider()
+                                    Text("Разбор и ответ", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            GlasmioButton(onClick = onReveal, modifier = Modifier.fillMaxWidth()) { Text(if (answerVisible) "Скрыть ответ" else "Показать ответ") }
-            GlasmioButton(onClick = {
-                if (index + 1 >= entries.size) onSave(material, kind, entries.size, 0)
-                onNext()
-            }, modifier = Modifier.fillMaxWidth()) { Text("Следующая карточка") }
+            else -> {
+                Text(
+                    "${material.questions.size} вопросов · полный конспект",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (material.questions.isEmpty()) {
+                    Text("В конспекте пока нет вопросов.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(material.questions, key = { it.id }) { question ->
+                            GlassSurface(modifier = Modifier.fillMaxWidth()) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        "Вопрос ${question.number}",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(question.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                                    HorizontalDivider()
+                                    Text("Ответ и объяснение", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        question.answer + if (question.recipe.isNotBlank()) "\n\nЛатинский рецепт: ${question.recipe}" else "",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
