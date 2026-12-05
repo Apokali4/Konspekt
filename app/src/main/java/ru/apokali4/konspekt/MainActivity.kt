@@ -56,13 +56,21 @@ private fun KonspektApp(store: LibraryStore) {
     var materials by remember { mutableStateOf<List<Material>>(emptyList()) }
     var startupStep by remember { mutableIntStateOf(0) }
     var startupComplete by remember { mutableStateOf(false) }
+    val startupStartedAt = remember { android.os.SystemClock.elapsedRealtime() }
 
     LaunchedEffect(store) {
         startupStep = 1
         val loadedMaterials = withContext(Dispatchers.IO) { store.all() }
         materials = loadedMaterials
         startupStep = 2
-        delay(550)
+
+        // Даем пользователю время заметить заставку и этап подготовки материалов.
+        delay(2_500)
+        val splashElapsed = android.os.SystemClock.elapsedRealtime() - startupStartedAt
+        val minimumSplashDuration = 4_000L
+        if (splashElapsed < minimumSplashDuration) {
+            delay(minimumSplashDuration - splashElapsed)
+        }
         startupComplete = true
     }
     var selected by remember { mutableStateOf<Material?>(null) }
