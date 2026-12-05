@@ -180,7 +180,7 @@ private fun SummaryPanel(count: Int) {
             HorizontalDivider()
             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                 Text("Режимы", style = MaterialTheme.typography.titleMedium)
-                Text("Карточки · Экзамен · Практика", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Полный конспект · Тест из 4 вариантов · Словарь", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             HorizontalDivider()
             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
