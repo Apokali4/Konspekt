@@ -130,6 +130,12 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             require(item.optString("q").isNotBlank() && item.optString("a").isNotBlank()) {
                 "Вопрос фармакологии №${item.optString("n", (i + 1).toString())} не содержит вопрос или ответ"
             }
+            val options = item.optJSONArray("options")
+                ?: error("Вопрос фармакологии №${item.optString("n")} не содержит варианты теста")
+            val values = (0 until options.length()).map { options.optString(it).trim() }
+            require(values.size == 4 && values.all { it.isNotBlank() } && values.distinct().size == 4 && values.contains(item.optString("correctAnswer"))) {
+                "Вопрос фармакологии №${item.optString("n")} должен содержать 4 разных варианта и один правильный"
+            }
         }
         db.execSQL(
             "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text) VALUES(?,?,?,?,?,?,?)",
@@ -200,7 +206,9 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             "html", "htm" -> android.text.Html.fromHtml(raw, android.text.Html.FROM_HTML_MODE_COMPACT).toString()
             "json" -> if (hasStudyStructure) "" else runCatching {
                 val json = JSONObject(raw)
-                json.optString("title").takeIf { it.isNotBlank() }?.let { "$it\\n\\n" }.orEmpty() + json.toString(2)
+                json.optString("title").takeIf { it.isNotBlank() }?.let { "$it
+
+" }.orEmpty() + json.toString(2)
             }.getOrElse { raw }
             else -> raw
         }.trim()
