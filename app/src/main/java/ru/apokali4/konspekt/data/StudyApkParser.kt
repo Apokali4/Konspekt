@@ -7,7 +7,7 @@ data class ImportedQuestion(val number: String, val question: String, val answer
 
 object StudyApkParser {
     fun parseHtml(html: String): List<ImportedQuestion> {
-        val match = Regex("""(?:const|let|var)\\s+data\\s*=\\s*(\\[.*?\\])\\s*;""", setOf(RegexOption.DOT_MATCHES_ALL))
+        val match = Regex("""(?:const|let|var)\s+data\s*=\s*(\[.*?\])\s*;""", setOf(RegexOption.DOT_MATCHES_ALL))
             .find(html) ?: throw IllegalArgumentException("В APK не найдена база учебных вопросов")
         val source = JSONArray(match.groupValues[1])
         return buildList {
