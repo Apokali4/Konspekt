@@ -50,11 +50,11 @@ private fun KonspektApp(store: LibraryStore) {
     var selected by remember { mutableStateOf<Material?>(null) }
     var importMessage by remember { mutableStateOf("Библиотека хранится локально на устройстве") }
 
-    val importDb = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            runCatching { store.importDatabase(uri); materials = store.all() }
-                .onSuccess { importMessage = "Импортировано материалов: $it" }
-                .onFailure { importMessage = it.message ?: "Ошибка импорта базы" }
+            runCatching { store.importStudyFile(uri); materials = store.all() }
+                .onSuccess { importMessage = "Файл добавлен в библиотеку. Материалов: $it" }
+                .onFailure { importMessage = it.message ?: "Не удалось добавить файл" }
         }
     }
 
@@ -98,7 +98,7 @@ private fun KonspektApp(store: LibraryStore) {
                     Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 18.dp)) {
                         if (page != Page.STUDY) {
                             Spacer(Modifier.height(12.dp))
-                            Text("КОНСПЕКТ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text("КОНСПЕКТ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         }
                         when (page) {
                             Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
@@ -109,7 +109,7 @@ private fun KonspektApp(store: LibraryStore) {
                             )
                             Page.SETTINGS -> SettingsScreen(
                                 message = importMessage,
-                                onImportDb = { importDb.launch(arrayOf("application/octet-stream", "application/x-sqlite3", "*/*")) },
+                                onAddFile = { importFile.launch(arrayOf("*/*")) },
                             )
                         }
                     }
@@ -237,7 +237,7 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                 items(glossary, key = { it.key }) { (term, definition) ->
                     GlassSurface(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(term, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                            Text(term, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
                             Text(definition, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -301,14 +301,15 @@ private fun QuestionIllustration(assetName: String) {
 }
 
 @Composable
-private fun SettingsScreen(message: String, onImportDb: () -> Unit) {
+private fun SettingsScreen(message: String, onAddFile: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
+        item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Оформление следует системной теме Android.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        item { Text("Данные и библиотека", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
-        item { GlasmioButton(onClick = onImportDb, modifier = Modifier.fillMaxWidth()) { Text("Перенести базу из старой версии") } }
-        item { Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        item { Text("Данные остаются на устройстве. Сервер, аккаунт и облачная синхронизация не требуются.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
+        item { Text("Добавляй конспекты, тесты и учебные файлы. Каждый файл появится отдельным материалом в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { GlasmioButton(onClick = onAddFile, modifier = Modifier.fillMaxWidth()) { Text("＋  Добавить файл") } }
+        item { Text("Поддерживаются TXT, Markdown, CSV, HTML, JSON и XML. Файлы хранятся локально на устройстве.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text(message, color = MaterialTheme.colorScheme.onSurface) }
     }
 }
 
