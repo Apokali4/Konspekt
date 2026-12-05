@@ -7,7 +7,9 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -49,6 +51,10 @@ private fun KonspektApp(store: LibraryStore) {
     var materials by remember { mutableStateOf(store.all()) }
     var selected by remember { mutableStateOf<Material?>(null) }
     var importMessage by remember { mutableStateOf("Библиотека хранится локально на устройстве") }
+    val context = LocalContext.current
+    val preferences = remember { context.getSharedPreferences("konspekt_settings", android.content.Context.MODE_PRIVATE) }
+    var darkTheme by remember { mutableStateOf(preferences.getBoolean("dark_theme", false)) }
+    BackHandler(enabled = page == Page.STUDY) { selected = null; page = Page.COURSES }
 
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -58,7 +64,7 @@ private fun KonspektApp(store: LibraryStore) {
         }
     }
 
-    GlasmioTheme {
+    GlasmioTheme(isDark = darkTheme) {
         val colors = GlasmioTheme.colors
         GlasmioBackdropHost(
             modifier = Modifier.fillMaxSize(),
