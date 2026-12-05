@@ -257,7 +257,7 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                 onClearSelection = { selectedQuizNumbers = emptySet() },
                 onStart = { quizSeed++; quizIndex = 0; quizSelected = null; quizCorrect = 0; quizStarted = true },
                 onAnswer = { answer -> if (quizSelected == null) { quizSelected = answer; if (answer == quiz.getOrNull(quizIndex)?.correctAnswer) quizCorrect++ } },
-                onNext = { if (quizIndex + 1 < quiz.size) { quizIndex++; quizSelected = null } else quizIndex = quiz.size },
+                onNext = { if (quizIndex + 1 < quiz.size) { quizIndex++; quizSelected = null } else { quizIndex = quiz.size; quizSelected = null } },
                 onRestart = { quizSeed++; quizIndex = 0; quizSelected = null; quizCorrect = 0 },
                 onEditSelection = { quizStarted = false; quizIndex = 0; quizSelected = null; quizCorrect = 0 }
             )
@@ -330,7 +330,7 @@ private fun QuizScreen(
                 }
             }
             item {
-                GlasmioButton(onClick = onStart, modifier = Modifier.fillMaxWidth(), enabled = selectedNumbers.size >= 4) {
+                GlasmioButton(onClick = { if (selectedNumbers.size >= 4) onStart() }, modifier = Modifier.fillMaxWidth()) {
                     Text("Начать тест · ${selectedNumbers.size}")
                 }
                 if (selectedNumbers.size < 4) Text("Для теста выбери минимум четыре вопроса.", color = MaterialTheme.colorScheme.error)
