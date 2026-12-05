@@ -5,11 +5,9 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.net.Uri
 import org.json.JSONObject
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
-import java.util.zip.ZipInputStream
 
 data class Material(
     val id: String, val filename: String, val title: String, val course: String,
@@ -22,6 +20,36 @@ data class StudyEntry(val id: String, val number: String, val question: String, 
 class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite3", null, 1) {
     private val app = context.applicationContext
 
+    init {
+        ensureBundledPharmacology()
+    }
+
+    @Synchronized
+    private fun ensureBundledPharmacology() {
+        val db = writableDatabase
+        db.rawQuery("SELECT 1 FROM materials WHERE id = ?", arrayOf("bundled-pharmacology")).use {
+            if (it.moveToFirst()) return
+        }
+        val content = app.assets.open("pharmacology.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val json = JSONObject(content)
+        val questions = json.optJSONArray("questions")
+            ?: error("Встроенная база фармакологии повреждена: нет массива questions")
+        require(questions.length() == 70) {
+            "Встроенная база фармакологии должна содержать 70 вопросов, найдено: ${questions.length()}"
+        }
+        for (i in 0 until questions.length()) {
+            val item = questions.getJSONObject(i)
+            require(item.optString("q").isNotBlank() && item.optString("a").isNotBlank()) {
+                "Вопрос фармакологии №${item.optString("n", (i + 1).toString())} не содержит вопрос или ответ"
+            }
+        }
+        db.execSQL(
+            "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text,source_blob) VALUES(?,?,?,?,?,?,?,NULL)",
+            arrayOf("bundled-pharmacology", "pharmacology.json", "Фармакология", "Фармакология",
+                java.time.Instant.now().toString(), content, "Встроенный учебный материал")
+        )
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE IF NOT EXISTS materials (id TEXT PRIMARY KEY, filename TEXT NOT NULL, title TEXT NOT NULL, course TEXT NOT NULL, created_at TEXT NOT NULL, content_json TEXT NOT NULL, source_text TEXT NOT NULL, source_blob BLOB)")
         db.execSQL("CREATE TABLE IF NOT EXISTS study_sessions (id TEXT PRIMARY KEY, material_id TEXT NOT NULL, mode TEXT NOT NULL, total INTEGER NOT NULL, correct INTEGER NOT NULL, duration_seconds INTEGER NOT NULL, answers_json TEXT NOT NULL, completed_at TEXT NOT NULL)")
@@ -30,49 +58,6 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
-
-    @Synchronized
-    fun importStudyApk(uri: Uri): Int {
-        val html = app.contentResolver.openInputStream(uri).use { input ->
-            requireNotNull(input) { "Не удалось открыть выбранный APK" }
-            val zip = ZipInputStream(input)
-            var found: ByteArray? = null
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                if (!entry.isDirectory && (entry.name == "assets/index.html" || entry.name.endsWith("/index.html"))) {
-                    val output = ByteArrayOutputStream()
-                    val buffer = ByteArray(8192)
-                    var total = 0
-                    while (true) {
-                        val read = zip.read(buffer)
-                        if (read < 0) break
-                        total += read
-                        require(total <= 16 * 1024 * 1024) { "HTML учебного APK слишком большой" }
-                        output.write(buffer, 0, read)
-                    }
-                    found = output.toByteArray()
-                    break
-                }
-                zip.closeEntry()
-            }
-            requireNotNull(found) { "В APK не найден assets/index.html" }.toString(Charsets.UTF_8)
-        }
-        val questions = StudyApkParser.parseHtml(html)
-        val content = StudyApkParser.toContentJson(questions)
-        val materialId = "imported-pharmacology"
-        val now = java.time.Instant.now().toString()
-        writableDatabase.beginTransaction()
-        try {
-            writableDatabase.execSQL(
-                "INSERT OR REPLACE INTO materials(id,filename,title,course,created_at,content_json,source_text,source_blob) VALUES(?,?,?,?,?,?,?,NULL)",
-                arrayOf(materialId, "Фармакология_готово.apk", "Фармакология", "Фармакология", now, content, html)
-            )
-            writableDatabase.setTransactionSuccessful()
-        } finally {
-            writableDatabase.endTransaction()
-        }
-        return questions.size
-    }
 
     @Synchronized
     fun importDatabase(uri: Uri): Int {
