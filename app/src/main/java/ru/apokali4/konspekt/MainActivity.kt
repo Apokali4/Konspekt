@@ -263,6 +263,7 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                 }
             }
             "Тест" -> QuizScreen(
+                modifier = Modifier.weight(1f),
                 questions = quiz,
                 index = quizIndex,
                 selected = quizSelected,
@@ -297,6 +298,7 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
 
 @Composable
 private fun QuizScreen(
+    modifier: Modifier = Modifier,
     questions: List<QuizQuestion>,
     index: Int,
     selected: String?,
@@ -321,7 +323,11 @@ private fun QuizScreen(
     }
     LaunchedEffect(selected, index) { if (selected != null) { delay(700); onNext() } }
     val item = questions[index]
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(top = 14.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text("Вопрос ${index + 1} из ${questions.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -331,26 +337,60 @@ private fun QuizScreen(
         }
         item {
             GlassSurface(Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Text(item.source.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        item.source.question,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
                     item.options.forEachIndexed { optionIndex, option ->
                         val isCorrect = option == item.correctAnswer
                         val isSelected = selected == option
-                        GlassSurface(Modifier.fillMaxWidth().clickable(enabled = selected == null) { onAnswer(option) }) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                                Text(listOf("А", "Б", "В", "Г")[optionIndex], fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                                Text(option, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                        GlassSurface(
+                            Modifier.fillMaxWidth()
+                                .heightIn(min = 76.dp)
+                                .clickable(enabled = selected == null) { onAnswer(option) }
+                        ) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    listOf("А", "Б", "В", "Г")[optionIndex],
+                                    modifier = Modifier.width(28.dp),
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                Text(
+                                    option,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    softWrap = true
+                                )
                             }
                         }
-                        if (selected != null && isCorrect) Text("✓ Правильный ответ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                        else if (selected != null && isSelected && !isCorrect) Text("✕ Неверно", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        if (selected != null && isCorrect) {
+                            Text("✓ Правильный ответ", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                        } else if (selected != null && isSelected && !isCorrect) {
+                            Text("✕ Неверно", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        }
                     }
-                    if (selected != null) Text("Следующий вопрос…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (selected != null) {
+                        Text("Следующий вопрос…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
     }
 }
+
 @Composable
 private fun QuestionIllustration(assetName: String) {
     val context = LocalContext.current
