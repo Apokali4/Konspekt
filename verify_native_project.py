@@ -8,7 +8,9 @@ asset = root / "app/src/main/assets/pharmacology.json"
 gradle = (root / "app/build.gradle.kts").read_text()
 manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
 
-questions = json.loads(asset.read_text(encoding="utf-8"))["questions"] if asset.exists() else []
+course = json.loads(asset.read_text(encoding="utf-8")) if asset.exists() else {}
+questions = course.get("questions", [])
+glossary = course.get("glossary", {})
 checks = {
     "Jetpack Compose activity": "setContent { KonspektApp(store) }" in main,
     "Native Glasmio UI": all(x in main for x in ("GlasmioBackdropHost", "GlassSurface(", "GlasmioButton")),
@@ -16,6 +18,8 @@ checks = {
     "SQLite local materials": "CREATE TABLE IF NOT EXISTS materials" in store,
     "Bundled pharmacology asset exists": asset.is_file(),
     "Exactly 70 bundled questions": len(questions) == 70,
+    "Original course glossary restored": len(glossary) >= 100 and all(str(k).strip() and str(v).strip() for k, v in glossary.items()),
+    "Existing installs receive glossary migration": "UPDATE materials SET content_json = ? WHERE id = ?" in store,
     "Every bundled question has a non-empty answer": all(str(x.get("q", "")).strip() and str(x.get("a", "")).strip() for x in questions),
     "Original question numbering preserved": len({str(x.get("n", "")) for x in questions}) == 70,
     "Bundled material is seeded automatically": "ensureBundledPharmacology()" in store and '"bundled-pharmacology"' in store,
