@@ -10,7 +10,7 @@ data class QuizQuestion(
 )
 
 object QuizGenerator {
-    private const val MAX_OPTION_LENGTH = 64
+    private const val MAX_OPTION_LENGTH = 44
 
     private val headingPattern = Regex(
         """^(Классификация(?:\s+.*)?|Виды доз|Показания|Характеристика|Правила выписывания|Основные эффекты|Общее|Механизм действия)[:.]?$""",
@@ -30,10 +30,29 @@ object QuizGenerator {
 
         val first = candidates.firstOrNull().orEmpty()
         if (first.isBlank()) return ""
-        val sentence = first.split(Regex("""(?<=[.!?])\s+""")).first().trim()
-        if (sentence.length <= MAX_OPTION_LENGTH) return sentence
-        val shortened = sentence.take(MAX_OPTION_LENGTH - 1).substringBeforeLast(' ')
-        return shortened.trimEnd(',', ';', ':', '—', '-') + "…"
+        var sentence = first.split(Regex("""(?<=[.!?])\s+""")).first().trim()
+        sentence = sentence
+            .replace("Фармакология — наука о взаимодействии лекарственных веществ с организмом", "Фармакология изучает действие лекарств на организм")
+            .replace("Фармакология — это наука о взаимодействии лекарственных веществ с организмом", "Фармакология изучает действие лекарств на организм")
+            .replace("лекарственных веществ", "лекарств")
+            .replace(" — это ", " — ")
+            .replace("введенного в организм", "в организме")
+            .replace("введённого в организм", "в организме")
+            .replace("средства, которые повышают", "средства, повышающие")
+            .replace("средства, которые усиливают", "средства, усиливающие")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+
+        if (sentence.length > MAX_OPTION_LENGTH) {
+            val clause = sentence.split(Regex("""[,;:]|\s+и\s+""")).first().trim()
+            sentence = if (clause.length >= 18) clause else sentence.take(MAX_OPTION_LENGTH).substringBeforeLast(' ')
+        }
+        sentence = sentence.trimEnd(',', ';', ':', '—', '-', ' ')
+        if (sentence.isBlank()) return ""
+        if (sentence.length > MAX_OPTION_LENGTH) {
+            sentence = sentence.take(MAX_OPTION_LENGTH).substringBeforeLast(' ').trimEnd(',', ';', ':', '—', '-')
+        }
+        return sentence.removeSuffix(".") + "."
     }
 
     fun create(
