@@ -44,7 +44,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             }
         }
         db.execSQL(
-            "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text,source_blob) VALUES(?,?,?,?,?,?,?,NULL)",
+            "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text) VALUES(?,?,?,?,?,?,?)",
             arrayOf("bundled-pharmacology", "pharmacology.json", "Фармакология", "Фармакология",
                 java.time.Instant.now().toString(), content, "Встроенный учебный материал")
         )
@@ -83,6 +83,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
                 error("Не удалось заменить локальную базу")
             }
             backup.delete()
+            ensureBundledPharmacology()
             return all().size
         } finally {
             temp.delete()
