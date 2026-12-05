@@ -40,6 +40,22 @@ class QuizGeneratorTest {
     }
 
     @Test
+    fun neverShowsMoreThanTwoLinesWorthOfQuizOptionText() {
+        val entriesWithLongSentences = listOf(
+            StudyEntry("compact_1", "1", "Q1", "Фармакология изучает взаимодействие лекарственных веществ с организмом человека и закономерности их действия."),
+            StudyEntry("compact_2", "2", "Q2", "Антисептики уничтожают или подавляют рост болезнетворных микроорганизмов на коже и слизистых оболочках."),
+            StudyEntry("compact_3", "3", "Q3", "Антациды нейтрализуют соляную кислоту желудочного сока и уменьшают кислотность содержимого желудка."),
+            StudyEntry("compact_4", "4", "Q4", "Муколитики разжижают мокроту и облегчают ее выведение из дыхательных путей при кашле.")
+        )
+
+        val quiz = QuizGenerator.create(entriesWithLongSentences, random = Random(33))
+
+        assertTrue(quiz.flatMap { it.options }.all { it.length <= 64 })
+        assertTrue(quiz.flatMap { it.options }.none { it.contains("организм человека и закономерности") })
+        assertTrue(quiz.flatMap { it.options }.none { it.contains("болезнетворных микроорганизмов на коже") })
+    }
+
+    @Test
     fun skipsCrossReferencesAndHeadingsWhenBuildingCompactOptions() {
         val entriesWithHeadings = listOf(
             StudyEntry("ref_1", "1", "Q1", "(Тема — как в вопросе 1): Фармакология изучает действие лекарств на организм. Подробности далее."),
