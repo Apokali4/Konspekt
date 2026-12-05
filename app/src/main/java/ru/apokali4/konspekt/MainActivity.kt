@@ -38,6 +38,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 import io.github.neoruaa.glasmio.core.GlasmioTheme
+import io.github.neoruaa.glasmio.core.defaultGlassColors
+import io.github.neoruaa.glasmio.core.glasmioColorScheme
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
 import io.github.neoruaa.glasmio.glass.GlassSurface
 import io.github.neoruaa.glasmio.ui.GlasmioButton
@@ -109,7 +111,33 @@ private fun KonspektApp(store: LibraryStore) {
         return
     }
 
-    GlasmioTheme(isDark = darkTheme) {
+    val appAccent = if (darkTheme) Color(0xFFC5A77E) else Color(0xFF8C6D48)
+    val appGlassColors = remember(darkTheme, appAccent) {
+        defaultGlassColors(darkTheme, appAccent).let { palette ->
+            if (darkTheme) palette else palette.copy(
+                container = Color(0xFFE9E0D0).copy(alpha = 0.72f),
+                prominentContainer = Color(0xFF8C6D48).copy(alpha = 0.84f),
+                subtleStroke = Color(0xFFB8A58B).copy(alpha = 0.58f),
+                groupedBackground = Color(0xFFF0E8DA),
+                elevatedBackground = Color(0xFFF7F1E6),
+                separator = Color(0xFFD4C7B4),
+            )
+        }
+    }
+    val appColorScheme = remember(darkTheme, appAccent) {
+        glasmioColorScheme(darkTheme, appAccent).let { scheme ->
+            if (darkTheme) scheme else scheme.copy(
+                primary = appAccent,
+                onPrimary = Color.White,
+                background = Color(0xFFF0E8DA),
+                surface = Color(0xFFF7F1E6),
+                surfaceVariant = Color(0xFFE7DDCD),
+                outlineVariant = Color(0xFFD4C7B4),
+            )
+        }
+    }
+
+    GlasmioTheme(isDark = darkTheme, colorScheme = appColorScheme, colors = appGlassColors) {
         val colors = GlasmioTheme.colors
         val ambientMotion = rememberInfiniteTransition(label = "ambient-glass-motion")
         val driftX by ambientMotion.animateFloat(
@@ -141,10 +169,10 @@ private fun KonspektApp(store: LibraryStore) {
                             Color(0xFF202C39),
                             Color(0xFF0A111A)
                         ) else listOf(
-                            colors.groupedBackground,
-                            Color(0xFFDCE5ED).copy(alpha = 0.88f),
-                            Color(0xFFF1F5F8).copy(alpha = 0.78f),
-                            colors.groupedBackground
+                            Color(0xFFE9E0D0),
+                            Color(0xFFD8CBB7).copy(alpha = 0.88f),
+                            Color(0xFFF3EBDD).copy(alpha = 0.78f),
+                            Color(0xFFE9E0D0)
                         )
                     )))
                     // Медленные световые объёмы создают параллакс за стеклянными поверхностями.
