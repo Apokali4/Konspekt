@@ -230,31 +230,17 @@ private fun UltraGlassSurfaceFrame(
     content: @Composable () -> Unit
 ) {
     val shape = RoundedCornerShape(28.dp)
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(Color(0x38F2F8FC), Color(0x1A9CB7CC), Color(0x2698B5CF), Color(0x12FFFFFF))
-                )
-            )
-            .border(1.dp, Brush.linearGradient(
-                listOf(Color(0xA6F5FBFF), Color(0x448CA9C2), Color(0x665D7890), Color(0x99EAF5FF))
-            ), shape)
+    GlassSurface(
+        modifier = modifier.fillMaxWidth(),
+        shape = shape,
+        refractionHeight = 24.dp,
+        refractionAmount = 28.dp,
+        opticalHighlightBoost = 0.16f,
+        frostRadius = 10.dp,
+        sampleBackdrop = true,
     ) {
-        GlassSurface(modifier = Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth()) {
-                content()
-                Box(Modifier.fillMaxWidth().height(2.dp).background(
-                    Brush.horizontalGradient(listOf(Color.Transparent, Color(0xCCFFFFFF), Color(0x66D9EAF7), Color.Transparent))
-                ))
-                Box(Modifier.fillMaxWidth().height(54.dp).background(
-                    Brush.verticalGradient(listOf(Color(0x28FFFFFF), Color(0x0CFFFFFF), Color.Transparent))
-                ))
-                Box(Modifier.fillMaxWidth().height(1.dp).align(androidx.compose.ui.Alignment.BottomCenter).background(
-                    Brush.horizontalGradient(listOf(Color.Transparent, Color(0x559BB9D2), Color(0x77FFFFFF), Color.Transparent))
-                ))
-            }
+        Box(Modifier.fillMaxWidth()) {
+            content()
         }
     }
 }
