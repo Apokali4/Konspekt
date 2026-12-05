@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -253,6 +254,7 @@ private fun UltraGlassSurfaceFrame(
     content: @Composable () -> Unit
 ) {
     val backdrop = LocalPrismalBackdrop.current
+    val density = LocalDensity.current
     PrismalGlassSurface(
         backdrop = backdrop,
         modifier = modifier.fillMaxWidth(),
@@ -260,9 +262,9 @@ private fun UltraGlassSurfaceFrame(
         blurRadius = 5.dp,
         tint = MaterialTheme.colorScheme.surface,
         tintAlpha = 0.10f,
-        refractionHeightPx = 24f,
-        refractionAmountPx = 48f,
-        chromaticAberration = 0.18f,
+        refractionHeightPx = with(density) { 22.dp.toPx() },
+        refractionAmountPx = with(density) { 48.dp.toPx() },
+        chromaticAberration = 0.22f,
         depthEffect = true,
     ) {
         Box(Modifier.fillMaxWidth()) { content() }
@@ -276,6 +278,7 @@ private fun GlassActionButton(
     content: @Composable () -> Unit
 ) {
     val backdrop = LocalPrismalBackdrop.current
+    val density = LocalDensity.current
     PrismalGlassSurface(
         backdrop = backdrop,
         modifier = modifier,
@@ -284,8 +287,8 @@ private fun GlassActionButton(
         blurRadius = 4.dp,
         tint = MaterialTheme.colorScheme.surface,
         tintAlpha = 0.08f,
-        refractionHeightPx = 14f,
-        refractionAmountPx = 28f,
+        refractionHeightPx = with(density) { 14.dp.toPx() },
+        refractionAmountPx = with(density) { 28.dp.toPx() },
         chromaticAberration = 0.12f,
     ) {
         Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
@@ -303,6 +306,7 @@ private fun GlassSegmentedControl(
     height: androidx.compose.ui.unit.Dp = 48.dp
 ) {
     val backdrop = LocalPrismalBackdrop.current
+    val density = LocalDensity.current
     PrismalGlassSurface(
         backdrop = backdrop,
         modifier = modifier,
@@ -310,8 +314,8 @@ private fun GlassSegmentedControl(
         blurRadius = 4.dp,
         tint = MaterialTheme.colorScheme.surface,
         tintAlpha = 0.08f,
-        refractionHeightPx = 12f,
-        refractionAmountPx = 24f,
+        refractionHeightPx = with(density) { 12.dp.toPx() },
+        refractionAmountPx = with(density) { 24.dp.toPx() },
         chromaticAberration = 0.12f,
     ) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
