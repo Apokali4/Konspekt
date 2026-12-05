@@ -38,10 +38,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
 import io.github.neoruaa.glasmio.core.GlasmioTheme
+import io.github.neoruaa.glasmio.core.GlassAppearance
 import io.github.neoruaa.glasmio.core.defaultGlassColors
 import io.github.neoruaa.glasmio.core.glasmioColorScheme
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
 import io.github.neoruaa.glasmio.glass.GlassSurface
+import io.github.neoruaa.glasmio.glass.NavigationGlassMaterial
 import io.github.neoruaa.glasmio.ui.GlasmioButton
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
@@ -137,7 +139,17 @@ private fun KonspektApp(store: LibraryStore) {
         }
     }
 
-    GlasmioTheme(isDark = darkTheme, colorScheme = appColorScheme, colors = appGlassColors) {
+    GlasmioTheme(
+        isDark = darkTheme,
+        colorScheme = appColorScheme,
+        colors = appGlassColors,
+        appearance = GlassAppearance(
+            liquidGlassEnabled = true,
+            reduceTransparency = false,
+            adaptiveColorScheme = true,
+            glassDiffusion = 0.06f,
+        ),
+    ) {
         val colors = GlasmioTheme.colors
         val ambientMotion = rememberInfiniteTransition(label = "ambient-glass-motion")
         val driftX by ambientMotion.animateFloat(
@@ -261,10 +273,12 @@ private fun UltraGlassSurfaceFrame(
     GlassSurface(
         modifier = modifier.fillMaxWidth(),
         shape = shape,
-        refractionHeight = 24.dp,
-        refractionAmount = 28.dp,
-        opticalHighlightBoost = 0.16f,
-        frostRadius = 10.dp,
+        // Let Glasmio use its measured native optical profile. Explicit refraction
+        // dimensions switch away from that profile and made the previous glass look flat.
+        material = NavigationGlassMaterial.Clear,
+        opticalHighlightBoost = 0.34f,
+        preserveBackdropColors = true,
+        frostRadius = 0.75.dp,
         sampleBackdrop = true,
     ) {
         Box(Modifier.fillMaxWidth()) {
