@@ -15,7 +15,7 @@ glossary = course.get("glossary", {})
 workflow = (root / ".github/workflows/android.yml").read_text()
 checks = {
     "Jetpack Compose activity": "setContent { KonspektApp(store) }" in main,
-    "Native Compose glass UI": all(x in main for x in ("GlasmioBackdropHost", "UltraGlassSurface(", "GlasmioButton")),
+    "Native Compose glass UI uses PrismalAGSL backdrop and refractive surfaces": all(x in main for x in ("rememberPrismalGlassLayer()", ".prismalGlassLayer(backdrop)", "PrismalGlassSurface(", "PrismalRoundedRectangle(28.dp)", "chromaticAberration = 0.18f", "GlassSegmentedControl(")) and "Glasmio" not in main,
     "No WebView wrapper": "WebView" not in main and "android.webkit" not in main,
     "SQLite local materials": "CREATE TABLE IF NOT EXISTS materials" in store,
     "Bundled pharmacology asset exists": asset.is_file(),
@@ -46,7 +46,7 @@ checks = {
     "Legacy SQLite import retained": "fun importDatabase(uri: Uri)" in store and "validateLegacyDatabase" in store,
     "No APK import feature": "importStudyApk" not in main + store and "StudyApkParser" not in main + store,
     "Questions and practice parsing": 'entries("questions")' in store and 'entries("practice")' in store,
-    "Glasmio dependencies": "glasmio-scaffold:0.1.6" in gradle,
+    "PrismalAGSL v1.0.7 dependency replaces Glasmio": "com.github.styropyr0:PrismalAGSL:Prismal:v1.0.7" in gradle and "glasmio-" not in gradle and "Glasmio" not in main,
     "Android launcher activity": "android.intent.action.MAIN" in manifest,
     "Branded launcher icon configured": "android:icon=\"@mipmap/ic_launcher\"" in manifest,
     "Native splash screen configured": "windowSplashScreenAnimatedIcon" in (root / "app/src/main/res/values/styles.xml").read_text(),
@@ -66,7 +66,7 @@ checks = {
     "Adaptive launcher exposes a monochrome layer": "ic_launcher_monochrome" in (root / "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(),
     "Release APK ProGuard rules file exists": (root / "app/proguard-rules.pro").is_file(),
     "Release APK enables R8 and resource shrinking": all(x in gradle for x in ("isMinifyEnabled = true", "isShrinkResources = true", "proguard-android-optimize.txt")) and 'signingConfig = signingConfigs.getByName("debug")' in gradle,
-    "Native Glasmio clear liquid glass uses measured optics and active backdrop": all(x in main for x in ("GlasmioTheme(", "GlasmioBackdropHost(", "GlassSurface(", "GlassAppearance(", "liquidGlassEnabled = true", "reduceTransparency = false", "glassDiffusion = 0.06f", "material = NavigationGlassMaterial.Clear", "preserveBackdropColors = true", "sampleBackdrop = true", "GlasmioButton(", "GlasmioSegmentedControl(")) and "refractionHeight =" not in main and "refractionAmount =" not in main and all(x in gradle for x in ("glasmio-scaffold:0.1.6", "glasmio-preference:0.1.6", "glasmio-icons:0.1.6")) and "PrismalAGSL" not in gradle,
+    "Legacy Glasmio renderer is fully removed": "Glasmio" not in main + gradle,
     "Quiz uses available vertical space": 'modifier = Modifier.weight(1f),' in main and 'modifier = modifier.fillMaxWidth(),' in main,
     "Quiz answers use full-width compact glass tiles": "item.options.forEachIndexed" in main and "UltraGlassSurface(" in main and "Modifier.fillMaxWidth()" in main and "padding(horizontal = 12.dp, vertical = 10.dp)" in main and "heightIn(min = 76.dp)" not in main,
     "Quiz answers never truncate text and use compact wrapping tiles": all(x in main for x in ("softWrap = true", "MaterialTheme.typography.bodyMedium", "padding(horizontal = 12.dp, vertical = 10.dp)")) and "maxLines = 2" not in main and "overflow = TextOverflow.Clip" not in main,
