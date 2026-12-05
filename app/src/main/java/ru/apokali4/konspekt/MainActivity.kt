@@ -20,14 +20,27 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalDensity
+import com.styropyr0.prismal.PrismalBackdrop
+import com.styropyr0.prismal.drawPrismalGlass
+import com.styropyr0.prismal.prismalGlassEffects
+import com.styropyr0.prismal.depth.PrismalDepthInset
+import com.styropyr0.prismal.depth.PrismalDepthShadow
+import com.styropyr0.prismal.shapes.PrismalRoundedRectangle
+import com.styropyr0.prismal.sources.prismalGlassLayer
+import com.styropyr0.prismal.sources.rememberPrismalGlassLayer
+import com.styropyr0.prismal.specular.PrismalSpecular
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.border
-import androidx.compose.ui.draw.clip
+
+
+
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -39,7 +52,7 @@ import kotlinx.coroutines.withContext
 import kotlin.random.Random
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
-import io.github.neoruaa.glasmio.glass.GlassSurface
+
 import io.github.neoruaa.glasmio.ui.GlasmioButton
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
@@ -55,6 +68,8 @@ class MainActivity : ComponentActivity() {
         setContent { KonspektApp(store) }
     }
 }
+
+private val LocalPrismalBackdrop = staticCompositionLocalOf<PrismalBackdrop?> { null }
 
 private enum class Page(val key: String, val title: String) {
     HOME("home", "Главная"), STUDY("study", "Обучение"), SETTINGS("settings", "Настройки")
@@ -110,6 +125,7 @@ private fun KonspektApp(store: LibraryStore) {
     }
 
     GlasmioTheme(isDark = darkTheme) {
+        val glassBackdrop = rememberPrismalGlassLayer()
         val colors = GlasmioTheme.colors
         val ambientMotion = rememberInfiniteTransition(label = "ambient-glass-motion")
         val driftX by ambientMotion.animateFloat(
