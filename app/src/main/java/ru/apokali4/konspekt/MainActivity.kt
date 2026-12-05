@@ -2,9 +2,7 @@ package ru.apokali4.konspekt
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -55,16 +53,6 @@ private fun KonspektApp(store: LibraryStore) {
         }
     }
 
-    val importStudyApk = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            runCatching { store.importStudyApk(uri) }
-                .onSuccess { count ->
-                    materials = store.all()
-                    importMessage = "Импортировано вопросов: $count"
-                }
-                .onFailure { importMessage = it.message ?: "Ошибка импорта учебного APK" }
-        }
-    }
     GlasmioTheme {
         val colors = GlasmioTheme.colors
         GlasmioBackdropHost(
@@ -104,7 +92,6 @@ private fun KonspektApp(store: LibraryStore) {
                             )
                             Page.SETTINGS -> SettingsScreen(
                                 message = importMessage,
-                                onImportStudyApk = { importStudyApk.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*")) },
                                 onImportDb = { importDb.launch(arrayOf("application/octet-stream", "application/x-sqlite3", "*/*")) },
                             )
                         }
@@ -230,12 +217,11 @@ private fun StudyScreen(
 }
 
 @Composable
-private fun SettingsScreen(message: String, onImportStudyApk: () -> Unit, onImportDb: () -> Unit) {
+private fun SettingsScreen(message: String, onImportDb: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
         item { Text("Оформление следует системной теме Android.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { Text("Данные и библиотека", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
-        item { GlasmioButton(onClick = onImportStudyApk, modifier = Modifier.fillMaxWidth()) { Text("Импортировать учебный APK") } }
         item { GlasmioButton(onClick = onImportDb, modifier = Modifier.fillMaxWidth()) { Text("Перенести базу из старой версии") } }
         item { Text(message, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { Text("Данные остаются на устройстве. Сервер, аккаунт и облачная синхронизация не требуются.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -247,7 +233,7 @@ private fun EmptyLibrary() {
     GlassSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Библиотека пока пуста", style = MaterialTheme.typography.titleMedium)
-            Text("Импортируй базу из старой версии или добавь учебный файл.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Встроенные учебные материалы появятся здесь автоматически.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
