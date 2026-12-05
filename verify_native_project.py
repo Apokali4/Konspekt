@@ -3,6 +3,7 @@ import json
 
 root = Path(__file__).parent
 main = (root / "app/src/main/java/ru/apokali4/konspekt/MainActivity.kt").read_text()
+quiz = (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text()
 store = (root / "app/src/main/java/ru/apokali4/konspekt/data/LibraryStore.kt").read_text()
 asset = root / "app/src/main/assets/pharmacology.json"
 gradle = (root / "app/build.gradle.kts").read_text()
@@ -22,6 +23,11 @@ checks = {
     "Every practice task has a Latin prescription": all(str(x.get("rx", "")).strip() for x in course.get("practice", [])),
     "Latin tachycardia typo corrected": "тахикардия" in glossary and "tахикардия" not in glossary,
     "Question illustrations rendered": "QuestionIllustration(question.illustration)" in main,
+    "Decorative sphere placeholders are not assigned": all(name not in store for name in ("general-items-09.webp", "general-items-10.webp", "general-items-11.webp", "general-items-12.webp", "general-items-13.webp", "general-items-14.webp", "general-items-15.webp", "receptors-channels-09.webp", "receptors-channels-10.webp", "receptors-channels-11.webp")),
+    "Quiz supports selected question numbers": "selectedNumbers: Set<String>? = null" in quiz,
+    "Quiz question and answer order is shuffled": ".shuffled(random)" in quiz,
+    "Quiz automatically advances after an answer": "delay(700)" in main and "LaunchedEffect(selected, index)" in main,
+    "Settings omit the supported-format list": "Поддерживаются PDF" not in main,
     "Four-choice quiz mode rendered": '"Тест" -> QuizScreen' in main and "QuizGenerator.create(entries)" in main and "Пояснение из конспекта" in main,
     "Original course glossary restored": len(glossary) >= 100 and all(str(k).strip() and str(v).strip() for k, v in glossary.items()),
     "Existing installs receive glossary migration": "UPDATE materials SET content_json = ? WHERE id = ?" in store,
