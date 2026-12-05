@@ -356,7 +356,7 @@ private fun SettingsScreen(message: String, darkTheme: Boolean, onDarkThemeChang
         item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         item { Text("Добавляй конспекты, тесты и учебные файлы. Каждый файл появится отдельным материалом в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { GlasmioButton(onClick = onAddFile, modifier = Modifier.fillMaxWidth()) { Text("＋  Добавить файл") } }
-        item { Text("Поддерживаются TXT, Markdown, CSV, HTML, JSON и XML. Файлы хранятся локально на устройстве.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text("Поддерживаются PDF, DOCX, TXT, Markdown, CSV, HTML, JSON и XML. Файлы хранятся локально на устройстве.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { Text(message, color = MaterialTheme.colorScheme.onSurface) }
     }
 }
