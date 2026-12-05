@@ -290,7 +290,9 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
                     for (i in 0 until array.length()) {
                         val item = array.optJSONObject(i) ?: continue
                         val number = item.optString("n", (i + 1).toString())
-                        val optionsJson = item.optJSONArray("options")\n                        val options = if (optionsJson == null) emptyList() else (0 until optionsJson.length()).map { optionsJson.optString(it) }\n                        add(StudyEntry("${key}_$number", number, item.optString("q"), item.optString("a"), item.optString("rx"), if (key == "questions") pharmacologyIllustrations[number].orEmpty() else "", options, item.optString("correctAnswer")))
+                        val optionsJson = item.optJSONArray("options")
+                        val options = if (optionsJson == null) emptyList() else (0 until optionsJson.length()).map { optionsJson.optString(it) }
+                        add(StudyEntry("${key}_$number", number, item.optString("q"), item.optString("a"), item.optString("rx"), if (key == "questions") pharmacologyIllustrations[number].orEmpty() else "", options, item.optString("correctAnswer")))
                     }
                 }
                 val glossaryJson = json.optJSONObject("glossary") ?: JSONObject()
