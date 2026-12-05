@@ -20,6 +20,9 @@ checks = {
     "Bundled pharmacology asset exists": asset.is_file(),
     "Exactly 70 bundled questions": len(questions) == 70,
     "All 37 practice tasks restored": len(course.get("practice", [])) == 37,
+    "Practice tasks contain condition, description and Latin prescription": all(str(x.get("q", "")).strip() and str(x.get("a", "")).strip() and str(x.get("rx", "")).strip() for x in course.get("practice", [])),
+    "Practice is a separate study mode": '"Практика" to "Практика"' in main and '"Практика" -> LazyColumn' in main,
+    "All practice tasks are rendered with their Latin prescriptions": "items(material.practice, key = { it.id })" in main and "task.recipe" in main,
     "Every practice task has a Latin prescription": all(str(x.get("rx", "")).strip() for x in course.get("practice", [])),
     "Latin tachycardia typo corrected": "тахикардия" in glossary and "tахикардия" not in glossary,
     "Question illustrations rendered": "QuestionIllustration(question.illustration)" in main,
@@ -59,7 +62,7 @@ checks = {
     "Release APK enables R8 and resource shrinking": all(x in gradle for x in ("isMinifyEnabled = true", "isShrinkResources = true", "proguard-android-optimize.txt")) and 'signingConfig = signingConfigs.getByName("debug")' in gradle,
     "Liquid Glass runtime and dependencies remain enabled": all(x in main for x in ("GlasmioTheme(", "GlasmioBackdropHost(", "GlassSurface(", "GlasmioButton(", "GlasmioSegmentedControl(")) and all(x in gradle for x in ("glasmio-scaffold:0.1.6", "glasmio-preference:0.1.6", "glasmio-icons:0.1.6")),
     "Quiz uses available vertical space": 'modifier = Modifier.weight(1f),' in main and 'modifier = modifier.fillMaxWidth(),' in main,
-    "Quiz answers use wide tall wrapping glass tiles": all(x in main for x in ("heightIn(min = 76.dp)", "softWrap = true", "MaterialTheme.typography.bodyLarge", "Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 16.dp)")),
+    "Quiz answers use wide tall wrapping glass tiles": all(x in main for x in ("heightIn(min = 76.dp)", "softWrap = true", "MaterialTheme.typography.bodyLarge", "Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp)", "Modifier.weight(1f)")),
     "Quiz renders all four answer choices": "item.options.forEachIndexed" in main and 'listOf("А", "Б", "В", "Г")' in main,
     "CI builds and verifies the optimized installable release APK": all(x in (root / ".github/workflows/android.yml").read_text() for x in (":app:assembleRelease", "app-release.apk", "apksigner verify")) and ":app:assembleDebug" not in (root / ".github/workflows/android.yml").read_text(),
 }

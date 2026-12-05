@@ -249,8 +249,56 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Text(material.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
-        GlasmioSegmentedControl(items = listOf("Конспект" to "Конспект", "Тест" to "Тест", "Словарь" to "Словарь"), selected = kind, onSelected = { kind = it; search = ""; expandedQuestion = null; quizIndex = 0; quizSelected = null; quizCorrect = 0; quizSeed++ }, modifier = Modifier.fillMaxWidth(), height = 46.dp)
+        GlasmioSegmentedControl(items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Тест" to "Тест", "Словарь" to "Словарь"), selected = kind, onSelected = { kind = it; search = ""; expandedQuestion = null; quizIndex = 0; quizSelected = null; quizCorrect = 0; quizSeed++ }, modifier = Modifier.fillMaxWidth(), height = 46.dp)
         when (kind) {
+            "Практика" -> LazyColumn(
+                Modifier.weight(1f),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    Text(
+                        "${material.practice.size} практических заданий · рецепты на латинском языке",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (material.practice.isEmpty()) {
+                    item {
+                        GlassSurface(Modifier.fillMaxWidth()) {
+                            Text("Практические задания пока отсутствуют.", Modifier.padding(18.dp))
+                        }
+                    }
+                }
+                items(material.practice, key = { it.id }) { task ->
+                    GlassSurface(Modifier.fillMaxWidth()) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                "Практическое задание №${task.number}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(task.question, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text(
+                                "Рецепт на латинском",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                task.recipe,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
             "Словарь" -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск термина") }, singleLine = true) }
                 item { Text("${glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant) }

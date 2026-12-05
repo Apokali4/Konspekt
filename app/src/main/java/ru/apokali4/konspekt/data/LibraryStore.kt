@@ -114,6 +114,17 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
         require(questions.length() == 70) {
             "Встроенная база фармакологии должна содержать 70 вопросов, найдено: ${questions.length()}"
         }
+        val practice = json.optJSONArray("practice")
+            ?: error("Во встроенном материале отсутствует массив практических заданий")
+        require(practice.length() == 37) {
+            "Встроенная база должна содержать 37 практических заданий, найдено: ${practice.length()}"
+        }
+        for (i in 0 until practice.length()) {
+            val item = practice.getJSONObject(i)
+            require(item.optString("q").isNotBlank() && item.optString("a").isNotBlank() && item.optString("rx").isNotBlank()) {
+                "Практическое задание №${item.optString("n", (i + 1).toString())} не содержит условие, описание или латинский рецепт"
+            }
+        }
         for (i in 0 until questions.length()) {
             val item = questions.getJSONObject(i)
             require(item.optString("q").isNotBlank() && item.optString("a").isNotBlank()) {
