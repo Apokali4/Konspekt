@@ -12,12 +12,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
 import io.github.neoruaa.glasmio.glass.GlassSurface
-import io.github.neoruaa.glasmio.core.NavigationGlassMaterial
 import io.github.neoruaa.glasmio.ui.GlasmioButton
 import io.github.neoruaa.glasmio.ui.GlasmioGroupedList
 import io.github.neoruaa.glasmio.ui.GlasmioListRow
@@ -150,7 +150,7 @@ private fun CoursesScreen(materials: List<Material>, onOpen: (Material) -> Unit)
 
 @Composable
 private fun SummaryPanel(count: Int) {
-    GlassSurface(modifier = Modifier.fillMaxWidth(), material = NavigationGlassMaterial.RegularMedium) {
+    GlassSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                 Text("Учебные материалы", style = MaterialTheme.typography.titleMedium)
