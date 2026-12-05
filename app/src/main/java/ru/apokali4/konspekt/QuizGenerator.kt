@@ -10,8 +10,31 @@ data class QuizQuestion(
 )
 
 object QuizGenerator {
-    private fun optionText(answer: String): String =
-        answer.replace(Regex("\\s+"), " ").trim()
+    private const val MAX_OPTION_LENGTH = 100
+
+    private val headingPattern = Regex(
+        "^(Классификация(?:\\\\s+.*)?|Виды доз|Показания|Характеристика|Правила выписывания|Основные эффекты|Общее|Механизм действия)[:.]?$",
+        RegexOption.IGNORE_CASE
+    )
+
+    private fun optionText(answer: String): String {
+        val lines = answer.replace("\\r", "").lines()
+            .map { it.trim().replace(Regex("^[-•]\\\\s*"), "") }
+            .filter { it.isNotBlank() }
+        val candidates = lines.map { line ->
+            line.replace(
+                Regex("^\\\\([^)]*как в вопросе[^)]*\\\\):\\\\s*", RegexOption.IGNORE_CASE),
+                ""
+            ).trim()
+        }.filter { it.isNotBlank() && !headingPattern.matches(it) }
+
+        val first = candidates.firstOrNull().orEmpty()
+        if (first.isBlank()) return ""
+        val sentence = first.split(Regex("(?<=[.!?])\\\\s+")).first().trim()
+        if (sentence.length <= MAX_OPTION_LENGTH) return sentence
+        val shortened = sentence.take(MAX_OPTION_LENGTH - 1).substringBeforeLast(' ')
+        return shortened.trimEnd(',', ';', ':', '—', '-') + "…"
+    }
 
     fun create(
         entries: List<StudyEntry>,
