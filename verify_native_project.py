@@ -58,6 +58,8 @@ checks = {
     "Splash follows selected appearance": "StartupSplashScreen(step = startupStep, isDark = darkTheme)" in main and "if (isDark)" in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text(),
     "Animated Compose startup screen is implemented": "StartupSplashScreen(step = startupStep, isDark = darkTheme)" in main and "rememberInfiniteTransition" in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text(),
     "Library loads off the main thread before the home screen": "withContext(Dispatchers.IO) { store.all() }" in main and "startupComplete = true" in main,
+    "Splash remains visible for at least four seconds": "minimumSplashDuration = 4_000L" in main and "startupStartedAt" in main,
+    "Library loading stage has a visible two-and-a-half-second hold": "delay(2_500)" in main,
     "Startup animation includes a page turn and glow": all(x in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text() for x in ("pageTurn", "glow-pulse", "Подготавливаем материалы")),
     "Adaptive launcher uses a safe-zone foreground": "ic_launcher_foreground" in (root / "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(),
     "Adaptive launcher exposes a monochrome layer": "ic_launcher_monochrome" in (root / "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(),
