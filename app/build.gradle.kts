@@ -47,7 +47,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("org.json:json:20250517")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
-    implementation("com.github.styropyr0:PrismalAGSL:Prismal:1.0.0")
+    implementation("com.github.styropyr0.PrismalAGSL:Prismal:1.0.0")
 
     // Real native Liquid Glass renderer + complete Compose component set.
     implementation("io.github.neoruaa.glasmio:glasmio-scaffold:0.1.6")
