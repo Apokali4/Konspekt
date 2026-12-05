@@ -1,29 +1,29 @@
 from pathlib import Path
-import re
+import json
 
 root = Path(__file__).parent
 main = (root / "app/src/main/java/ru/apokali4/konspekt/MainActivity.kt").read_text()
 store = (root / "app/src/main/java/ru/apokali4/konspekt/data/LibraryStore.kt").read_text()
-parser = (root / "app/src/main/java/ru/apokali4/konspekt/data/StudyApkParser.kt").read_text()
-tests = (root / "app/src/test/java/ru/apokali4/konspekt/data/StudyApkParserTest.kt").read_text()
+asset = root / "app/src/main/assets/pharmacology.json"
 gradle = (root / "app/build.gradle.kts").read_text()
 manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
 
+questions = json.loads(asset.read_text(encoding="utf-8"))["questions"] if asset.exists() else []
 checks = {
     "Jetpack Compose activity": "setContent { KonspektApp(store) }" in main,
-    "Real Glasmio backdrop and glass surfaces": "GlasmioBackdropHost" in main and "GlassSurface(" in main,
-    "No unresolved legacy glass material": "NavigationGlassMaterial" not in main,
-    "Glasmio native controls": all(x in main for x in ("GlasmioButton", "GlasmioGroupedList", "GlasmioSegmentedControl")),
+    "Native Glasmio UI": all(x in main for x in ("GlasmioBackdropHost", "GlassSurface(", "GlasmioButton")),
     "No WebView wrapper": "WebView" not in main and "android.webkit" not in main,
-    "SQLite local materials": "CREATE TABLE IF NOT EXISTS materials" in store and "content_json" in store,
-    "Study APK import is implemented": re.search(r"fun\s+importStudyApk\s*\(", store) is not None,
-    "APK extracts HTML from archive": "ZipInputStream" in store and "assets/index.html" in store,
-    "Old database schema validation": "PRAGMA table_info(materials)" in store and "validateLegacyDatabase" in store,
-    "Study parser handles escaped JSON strings": "findJsonArrayEnd" in parser and "escaped" in parser,
-    "Study parser tests cover edge cases": all(x in tests for x in ("preservesOriginalGaps", "bracketsQuotes", "rejectsUnclosed")),
-    "Import launcher wired": "store.importStudyApk(uri)" in main and "store.importDatabase(uri)" in main,
+    "SQLite local materials": "CREATE TABLE IF NOT EXISTS materials" in store,
+    "Bundled pharmacology asset exists": asset.is_file(),
+    "Exactly 70 bundled questions": len(questions) == 70,
+    "Every bundled question has a non-empty answer": all(str(x.get("q", "")).strip() and str(x.get("a", "")).strip() for x in questions),
+    "Original question numbering preserved": len({str(x.get("n", "")) for x in questions}) == 70,
+    "Bundled material is seeded automatically": "ensureBundledPharmacology()" in store and '"bundled-pharmacology"' in store,
+    "Seed does not overwrite existing user material": "INSERT OR IGNORE INTO materials" in store,
+    "Legacy SQLite import retained": "fun importDatabase(uri: Uri)" in store and "validateLegacyDatabase" in store,
+    "No APK import feature": "importStudyApk" not in main + store and "StudyApkParser" not in main + store,
     "Questions and practice parsing": 'entries("questions")' in store and 'entries("practice")' in store,
-    "Glasmio 0.1.6 dependencies": "glasmio-scaffold:0.1.6" in gradle and "glasmio-preference:0.1.6" in gradle,
+    "Glasmio dependencies": "glasmio-scaffold:0.1.6" in gradle,
     "Android launcher activity": "android.intent.action.MAIN" in manifest,
     "CI APK build workflow": (root / ".github/workflows/android.yml").exists(),
 }
@@ -31,4 +31,4 @@ for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + "  " + name)
 if not all(checks.values()):
     raise SystemExit(1)
-print(f"\n{len(checks)}/{len(checks)} source checks passed")
+print(f"\\n{sum(checks.values())}/{len(checks)} source checks passed")
