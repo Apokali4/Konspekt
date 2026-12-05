@@ -15,7 +15,7 @@ glossary = course.get("glossary", {})
 workflow = (root / ".github/workflows/android.yml").read_text()
 checks = {
     "Jetpack Compose activity": "setContent { KonspektApp(store) }" in main,
-    "Native Glasmio UI": all(x in main for x in ("GlasmioBackdropHost", "GlassSurface(", "GlasmioButton")),
+    "Native Compose glass UI": all(x in main for x in ("GlasmioBackdropHost", "UltraGlassSurface(", "GlasmioButton")),
     "No WebView wrapper": "WebView" not in main and "android.webkit" not in main,
     "SQLite local materials": "CREATE TABLE IF NOT EXISTS materials" in store,
     "Bundled pharmacology asset exists": asset.is_file(),
@@ -66,9 +66,9 @@ checks = {
     "Adaptive launcher exposes a monochrome layer": "ic_launcher_monochrome" in (root / "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(),
     "Release APK ProGuard rules file exists": (root / "app/proguard-rules.pro").is_file(),
     "Release APK enables R8 and resource shrinking": all(x in gradle for x in ("isMinifyEnabled = true", "isShrinkResources = true", "proguard-android-optimize.txt")) and 'signingConfig = signingConfigs.getByName("debug")' in gradle,
-    "Liquid Glass runtime and dependencies remain enabled": all(x in main for x in ("GlasmioTheme(", "GlasmioBackdropHost(", "GlassSurface(", "GlasmioButton(", "GlasmioSegmentedControl(")) and all(x in gradle for x in ("glasmio-scaffold:0.1.6", "glasmio-preference:0.1.6", "glasmio-icons:0.1.6")),
+    "Prismal refraction renderer and Glasmio controls remain enabled": all(x in main for x in ("GlasmioTheme(", "GlasmioBackdropHost(", "rememberPrismalGlassLayer(", "prismalGlassLayer(", "drawPrismalGlass(", "PrismalSpecular.Default", "GlasmioButton(", "GlasmioSegmentedControl(")) and "PrismalAGSL" in gradle and "glasmio-scaffold:0.1.6" in gradle,
     "Quiz uses available vertical space": 'modifier = Modifier.weight(1f),' in main and 'modifier = modifier.fillMaxWidth(),' in main,
-    "Quiz answers use full-width compact glass tiles": "item.options.forEachIndexed" in main and "GlassSurface(" in main and "Modifier.fillMaxWidth()" in main and "padding(horizontal = 12.dp, vertical = 10.dp)" in main and "heightIn(min = 76.dp)" not in main,
+    "Quiz answers use full-width compact glass tiles": "item.options.forEachIndexed" in main and "UltraGlassSurface(" in main and "Modifier.fillMaxWidth()" in main and "padding(horizontal = 12.dp, vertical = 10.dp)" in main and "heightIn(min = 76.dp)" not in main,
     "Quiz answers never truncate text and use compact wrapping tiles": all(x in main for x in ("softWrap = true", "MaterialTheme.typography.bodyMedium", "padding(horizontal = 12.dp, vertical = 10.dp)")) and "maxLines = 2" not in main and "overflow = TextOverflow.Clip" not in main,
     "Quiz renders all four answer choices": "item.options.forEachIndexed" in main and 'listOf("А", "Б", "В", "Г")' in main,
     "Quiz uses authored per-question options without generated truncation": "entry.options" in (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text() and "MAX_OPTION_LENGTH" not in (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text() and "correctAnswer" in store,
