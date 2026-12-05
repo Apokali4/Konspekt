@@ -12,6 +12,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -29,6 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +60,17 @@ class MainActivity : ComponentActivity() {
         val store = LibraryStore(this)
         setContent { KonspektApp(store) }
     }
+}
+
+private object IllustrationBitmapCache {
+    private val cache = object : LruCache<String, Bitmap>(
+        (Runtime.getRuntime().maxMemory() / 8).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    ) {
+        override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+    }
+
+    fun get(name: String): Bitmap? = cache.get(name)
+    fun put(name: String, bitmap: Bitmap) { cache.put(name, bitmap) }
 }
 
 private enum class Page(val key: String, val title: String) {
@@ -188,28 +201,47 @@ private fun KonspektApp(store: LibraryStore) {
                         )
                     )))
                     // Медленные световые объёмы создают параллакс за стеклянными поверхностями.
-                    Box(Modifier.offset(x = (-90 + driftX).dp, y = (110 + driftY).dp).size(270.dp)
-                        .background(Brush.radialGradient(listOf(Color(0xFFB9D2E8).copy(alpha = 0.46f), Color.Transparent))))
-                    Box(Modifier.offset(x = (205 - driftX * 0.72f).dp, y = (370 - driftY * 0.8f).dp).size(310.dp)
-                        .background(Brush.radialGradient(listOf(Color(0xFF6E9DBB).copy(alpha = 0.34f), Color.Transparent))))
-                    Box(Modifier.offset(x = (35 + driftX * 0.48f).dp, y = (750 - driftY).dp).size(280.dp)
-                        .background(Brush.radialGradient(listOf(Color(0xFFCBD9E5).copy(alpha = 0.28f), Color.Transparent))))
-                    // Тонкие орбитальные кольца и блики делают движение заметным даже на тёмном фоне.
-                    Box(Modifier.offset(x = (250 - driftX * 0.55f).dp, y = (170 + driftY * 0.65f).dp)
-                        .size(190.dp).rotate(lightSweep).background(
-                            Brush.radialGradient(listOf(Color.Transparent, Color(0x66E5F2FC), Color.Transparent)),
-                            shape = androidx.compose.foundation.shape.CircleShape
-                        ))
-                    Box(Modifier.offset(x = (250 + driftX * 0.35f).dp, y = (610 - driftY * 0.5f).dp)
-                        .size(118.dp).rotate(-lightSweep).background(
-                            Brush.radialGradient(listOf(Color.Transparent, Color(0x44D8E9F7), Color.Transparent)),
-                            shape = androidx.compose.foundation.shape.CircleShape
-                        ))
-                    Box(Modifier.offset(x = (driftX * 1.4f).dp, y = (285 + driftY * 0.4f).dp)
-                        .width(230.dp).height(2.dp).rotate(-18f + lightSweep * 0.25f)
+                    val density = androidx.compose.ui.platform.LocalDensity.current.density
+                    Box(Modifier.graphicsLayer {
+                        translationX = (-90f + driftX) * density
+                        translationY = (110f + driftY) * density
+                    }.size(270.dp).background(Brush.radialGradient(listOf(Color(0xFFB9D2E8).copy(alpha = 0.46f), Color.Transparent))))
+                    Box(Modifier.graphicsLayer {
+                        translationX = (205f - driftX * 0.72f) * density
+                        translationY = (370f - driftY * 0.8f) * density
+                    }.size(310.dp).background(Brush.radialGradient(listOf(Color(0xFF6E9DBB).copy(alpha = 0.34f), Color.Transparent))))
+                    Box(Modifier.graphicsLayer {
+                        translationX = (35f + driftX * 0.48f) * density
+                        translationY = (750f - driftY) * density
+                    }.size(280.dp).background(Brush.radialGradient(listOf(Color(0xFFCBD9E5).copy(alpha = 0.28f), Color.Transparent))))
+                    // Transformations run on graphics layers, not through full Compose recomposition.
+                    Box(Modifier.graphicsLayer {
+                        translationX = (250f - driftX * 0.55f) * density
+                        translationY = (170f + driftY * 0.65f) * density
+                        rotationZ = lightSweep
+                    }.size(190.dp).background(
+                        Brush.radialGradient(listOf(Color.Transparent, Color(0x66E5F2FC), Color.Transparent)),
+                        shape = androidx.compose.foundation.shape.CircleShape
+                    ))
+                    Box(Modifier.graphicsLayer {
+                        translationX = (250f + driftX * 0.35f) * density
+                        translationY = (610f - driftY * 0.5f) * density
+                        rotationZ = -lightSweep
+                    }.size(118.dp).background(
+                        Brush.radialGradient(listOf(Color.Transparent, Color(0x44D8E9F7), Color.Transparent)),
+                        shape = androidx.compose.foundation.shape.CircleShape
+                    ))
+                    Box(Modifier.graphicsLayer {
+                        translationX = driftX * 1.4f * density
+                        translationY = (285f + driftY * 0.4f) * density
+                        rotationZ = -18f + lightSweep * 0.25f
+                    }.width(230.dp).height(2.dp)
                         .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x55FFFFFF), Color(0x22D8E9F7), Color.Transparent))))
-                    Box(Modifier.offset(x = (190 - driftX).dp, y = (835 + driftY * 0.3f).dp)
-                        .width(180.dp).height(1.dp).rotate(14f - lightSweep * 0.2f)
+                    Box(Modifier.graphicsLayer {
+                        translationX = (190f - driftX) * density
+                        translationY = (835f + driftY * 0.3f) * density
+                        rotationZ = 14f - lightSweep * 0.2f
+                    }.width(180.dp).height(1.dp)
                         .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x55E5F2FC), Color.Transparent))))
                 }
             },
@@ -548,13 +580,16 @@ private fun QuizScreen(
 @Composable
 private fun QuestionIllustration(assetName: String) {
     val context = LocalContext.current
-    val image = remember(assetName) {
-        runCatching {
-            context.assets.open("servier-assets/$assetName").use { stream ->
-                BitmapFactory.decodeStream(stream)?.asImageBitmap()
-            }
-        }.getOrNull()
+    val bitmap by produceState<Bitmap?>(initialValue = null, assetName) {
+        value = withContext(Dispatchers.IO) {
+            IllustrationBitmapCache.get(assetName) ?: runCatching {
+                context.assets.open("servier-assets/$assetName").use { stream ->
+                    BitmapFactory.decodeStream(stream)?.also { IllustrationBitmapCache.put(assetName, it) }
+                }
+            }.getOrNull()
+        }
     }
+    val image = remember(bitmap) { bitmap?.asImageBitmap() }
     if (image != null) {
         Image(
             bitmap = image,
