@@ -23,6 +23,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlin.random.Random
 import io.github.neoruaa.glasmio.core.GlasmioTheme
 import io.github.neoruaa.glasmio.glass.GlasmioBackdropHost
@@ -50,7 +52,18 @@ private enum class Page(val key: String, val title: String) {
 @Composable
 private fun KonspektApp(store: LibraryStore) {
     var page by remember { mutableStateOf(Page.HOME) }
-    var materials by remember { mutableStateOf(store.all()) }
+    var materials by remember { mutableStateOf<List<Material>>(emptyList()) }
+    var startupStep by remember { mutableIntStateOf(0) }
+    var startupComplete by remember { mutableStateOf(false) }
+
+    LaunchedEffect(store) {
+        startupStep = 1
+        val loadedMaterials = withContext(Dispatchers.IO) { store.all() }
+        materials = loadedMaterials
+        startupStep = 2
+        delay(550)
+        startupComplete = true
+    }
     var selected by remember { mutableStateOf<Material?>(null) }
     var importMessage by remember { mutableStateOf("") }
     val context = LocalContext.current
@@ -64,6 +77,11 @@ private fun KonspektApp(store: LibraryStore) {
                 .onSuccess { importMessage = "Файл добавлен в библиотеку. Материалов: $it" }
                 .onFailure { importMessage = it.message ?: "Не удалось добавить файл" }
         }
+    }
+
+    if (!startupComplete) {
+        StartupSplashScreen(step = startupStep)
+        return
     }
 
     GlasmioTheme(isDark = darkTheme) {

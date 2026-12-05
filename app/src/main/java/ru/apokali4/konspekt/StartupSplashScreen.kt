@@ -1,0 +1,206 @@
+package ru.apokali4.konspekt
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+internal fun StartupSplashScreen(step: Int) {
+    val transition = rememberInfiniteTransition(label = "book-loading")
+    val pageTurn by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 156f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1150, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "page-turn"
+    )
+    val glow by transition.animateFloat(
+        initialValue = 0.55f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1350, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "glow-pulse"
+    )
+    val floatY by transition.animateFloat(
+        initialValue = -4f,
+        targetValue = 4f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1700, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "book-float"
+    )
+    val targetProgress = when (step) {
+        0 -> 0.16f
+        1 -> 0.62f
+        else -> 0.94f
+    }
+    val progress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = tween(500, easing = FastOutSlowInEasing),
+        label = "startup-progress"
+    )
+    val status = when (step) {
+        0 -> "Запуск приложения…"
+        1 -> "Загружаем библиотеку…"
+        else -> "Подготавливаем материалы…"
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xFF090811), Color(0xFF171020), Color(0xFF0D0B16))
+                )
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(
+            modifier = Modifier
+                .size(310.dp)
+                .background(
+                    Brush.radialGradient(
+                        listOf(Color(0x887D35C5).copy(alpha = glow * 0.75f), Color.Transparent)
+                    ),
+                    RoundedCornerShape(50)
+                )
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 38.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Row(
+                modifier = Modifier
+                    .width(190.dp)
+                    .height(126.dp)
+                    .offset(y = floatY.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .graphicsLayer {
+                            rotationY = -7f
+                            transformOrigin = TransformOrigin(1f, 0.5f)
+                        }
+                        .background(
+                            Brush.linearGradient(listOf(Color(0xFFF4E8FF), Color(0xFF9D64E8))),
+                            RoundedCornerShape(topStart = 30.dp, bottomStart = 9.dp)
+                        )
+                )
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .graphicsLayer {
+                            rotationY = pageTurn
+                            transformOrigin = TransformOrigin(0f, 0.5f)
+                            cameraDistance = 18f * density
+                        }
+                        .background(
+                            Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFFB88AF4))),
+                            RoundedCornerShape(topEnd = 30.dp, bottomEnd = 9.dp)
+                        )
+                )
+            }
+            Spacer(Modifier.height(38.dp))
+            Text(
+                text = "Конспект",
+                color = Color(0xFFF8F2FF),
+                fontSize = 34.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.2.sp
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = "Учись · Повторяй · Закрепляй",
+                color = Color(0xFFC9B8DE),
+                fontSize = 14.sp
+            )
+            Spacer(Modifier.height(42.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(7.dp)
+                    .background(Color(0xFF30263F), RoundedCornerShape(50))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress.coerceIn(0f, 1f))
+                        .fillMaxHeight()
+                        .background(
+                            Brush.horizontalGradient(listOf(Color(0xFF8C3FE0), Color(0xFFE0A4FF))),
+                            RoundedCornerShape(50)
+                        )
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(status, color = Color(0xFFE9DDF7), fontSize = 14.sp)
+            Spacer(Modifier.height(28.dp))
+            val labels = listOf("Запуск приложения", "Загрузка библиотеки", "Подготовка интерфейса")
+            labels.forEachIndexed { index, label ->
+                val done = step > index
+                val active = step == index
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = if (done) "✓" else if (active) "◌" else "·",
+                        color = if (done) Color(0xFF69E58C) else Color(0xFFB77AFF),
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = label,
+                        color = if (active || done) Color(0xFFF3EAFB) else Color(0xFF857A91),
+                        fontSize = 14.sp
+                    )
+                }
+            }
+        }
+    }
+}

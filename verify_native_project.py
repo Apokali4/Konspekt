@@ -48,6 +48,11 @@ checks = {
     "About section includes author thanks and donation placeholder": "Спасибо, что используешь" in main and "Реквизиты для поддержки автора" in main,
     "Launcher artwork uses a transparent adaptive foreground": 'android:pathData="M0,0h108v108h-108z"' not in (root / "app/src/main/res/drawable/ic_splash_book.xml").read_text(),
 
+    "Animated Compose startup screen is implemented": "StartupSplashScreen(step = startupStep)" in main and "rememberInfiniteTransition" in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text(),
+    "Library loads off the main thread before the home screen": "withContext(Dispatchers.IO) { store.all() }" in main and "startupComplete = true" in main,
+    "Startup animation includes a page turn and glow": all(x in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text() for x in ("pageTurn", "glow-pulse", "Подготавливаем материалы")),
+    "Adaptive launcher uses a safe-zone foreground": "ic_launcher_foreground" in (root / "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(),
+    "Adaptive launcher exposes a monochrome layer": "ic_launcher_monochrome" in (root / "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(),
     "CI APK build workflow": (root / ".github/workflows/android.yml").exists(),
 }
 for name, ok in checks.items():
