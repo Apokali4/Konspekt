@@ -5,6 +5,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -13,6 +15,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.neoruaa.glasmio.core.GlasmioTheme
@@ -273,6 +278,7 @@ private fun StudyScreen(
                                         color = MaterialTheme.colorScheme.primary,
                                         fontWeight = FontWeight.SemiBold
                                     )
+                                    QuestionIllustration(question.illustration)
                                     Text(question.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
                                     HorizontalDivider()
                                     Text("Ответ и объяснение", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -288,6 +294,27 @@ private fun StudyScreen(
                 }
             }
         }
+    }
+}
+
+
+@Composable
+private fun QuestionIllustration(assetName: String) {
+    val context = LocalContext.current
+    val image = remember(assetName) {
+        runCatching {
+            context.assets.open("servier-assets/$assetName").use { stream ->
+                BitmapFactory.decodeStream(stream)?.asImageBitmap()
+            }
+        }.getOrNull()
+    }
+    if (image != null) {
+        Image(
+            bitmap = image,
+            contentDescription = "Иллюстрация к вопросу",
+            modifier = Modifier.fillMaxWidth().heightIn(max = 190.dp),
+            contentScale = ContentScale.Fit
+        )
     }
 }
 
