@@ -1,6 +1,12 @@
 package ru.apokali4.konspekt
 
 import android.os.Bundle
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -17,6 +23,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -100,6 +108,25 @@ private fun KonspektApp(store: LibraryStore) {
 
     GlasmioTheme(isDark = darkTheme) {
         val colors = GlasmioTheme.colors
+        val ambientMotion = rememberInfiniteTransition(label = "ambient-glass-motion")
+        val driftX by ambientMotion.animateFloat(
+            initialValue = -34f,
+            targetValue = 42f,
+            animationSpec = infiniteRepeatable(tween(28_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+            label = "ambient-drift-x"
+        )
+        val driftY by ambientMotion.animateFloat(
+            initialValue = 30f,
+            targetValue = -38f,
+            animationSpec = infiniteRepeatable(tween(34_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+            label = "ambient-drift-y"
+        )
+        val lightSweep by ambientMotion.animateFloat(
+            initialValue = -11f,
+            targetValue = 11f,
+            animationSpec = infiniteRepeatable(tween(19_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+            label = "ambient-light-sweep"
+        )
         GlasmioBackdropHost(
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
@@ -117,12 +144,30 @@ private fun KonspektApp(store: LibraryStore) {
                             colors.groupedBackground
                         )
                     )))
-                    Box(Modifier.offset(x = (-90).dp, y = 110.dp).size(250.dp)
-                        .background(Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFFB7A2E8).copy(alpha = 0.48f), androidx.compose.ui.graphics.Color.Transparent))))
-                    Box(Modifier.offset(x = 210.dp, y = 380.dp).size(280.dp)
-                        .background(Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFF9C7BD1).copy(alpha = 0.32f), androidx.compose.ui.graphics.Color.Transparent))))
-                    Box(Modifier.offset(x = 40.dp, y = 760.dp).size(260.dp)
-                        .background(Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFFC5A6E8).copy(alpha = 0.24f), androidx.compose.ui.graphics.Color.Transparent))))
+                    // Медленные световые объёмы создают параллакс за стеклянными поверхностями.
+                    Box(Modifier.offset(x = (-90 + driftX).dp, y = (110 + driftY).dp).size(270.dp)
+                        .background(Brush.radialGradient(listOf(Color(0xFFB7A2E8).copy(alpha = 0.54f), Color.Transparent))))
+                    Box(Modifier.offset(x = (205 - driftX * 0.72f).dp, y = (370 - driftY * 0.8f).dp).size(310.dp)
+                        .background(Brush.radialGradient(listOf(Color(0xFF9C7BD1).copy(alpha = 0.38f), Color.Transparent))))
+                    Box(Modifier.offset(x = (35 + driftX * 0.48f).dp, y = (750 - driftY).dp).size(280.dp)
+                        .background(Brush.radialGradient(listOf(Color(0xFFC5A6E8).copy(alpha = 0.30f), Color.Transparent))))
+                    // Тонкие орбитальные кольца и блики делают движение заметным даже на тёмном фоне.
+                    Box(Modifier.offset(x = (250 - driftX * 0.55f).dp, y = (170 + driftY * 0.65f).dp)
+                        .size(190.dp).rotate(lightSweep).background(
+                            Brush.radialGradient(listOf(Color.Transparent, Color(0x55FFFFFF), Color.Transparent)),
+                            shape = androidx.compose.foundation.shape.CircleShape
+                        ))
+                    Box(Modifier.offset(x = (250 + driftX * 0.35f).dp, y = (610 - driftY * 0.5f).dp)
+                        .size(118.dp).rotate(-lightSweep).background(
+                            Brush.radialGradient(listOf(Color.Transparent, Color(0x44DCCBFF), Color.Transparent)),
+                            shape = androidx.compose.foundation.shape.CircleShape
+                        ))
+                    Box(Modifier.offset(x = (driftX * 1.4f).dp, y = (285 + driftY * 0.4f).dp)
+                        .width(230.dp).height(2.dp).rotate(-18f + lightSweep * 0.25f)
+                        .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x55FFFFFF), Color(0x22D9C5FF), Color.Transparent))))
+                    Box(Modifier.offset(x = (190 - driftX).dp, y = (835 + driftY * 0.3f).dp)
+                        .width(180.dp).height(1.dp).rotate(14f - lightSweep * 0.2f)
+                        .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x44FFFFFF), Color.Transparent))))
                 }
             },
             overlayContent = {
