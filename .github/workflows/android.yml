@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'app/**'
+      - 'verify_native_project.py'
       - '**/*.gradle'
       - '**/*.gradle.kts'
       - 'gradle/**'
