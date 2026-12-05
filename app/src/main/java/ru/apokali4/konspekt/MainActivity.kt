@@ -70,12 +70,19 @@ private fun KonspektApp(store: LibraryStore) {
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
                 Box(Modifier.fillMaxSize()) {
-                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(
-                        colors.groupedBackground,
-                        androidx.compose.ui.graphics.Color(0xFFE9E2F5).copy(alpha = 0.72f),
-                        androidx.compose.ui.graphics.Color(0xFFE1F0EA).copy(alpha = 0.60f),
-                        colors.groupedBackground
-                    ))))
+                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(
+                        if (darkTheme) listOf(
+                            androidx.compose.ui.graphics.Color(0xFF17191F),
+                            androidx.compose.ui.graphics.Color(0xFF292632),
+                            androidx.compose.ui.graphics.Color(0xFF1D302E),
+                            androidx.compose.ui.graphics.Color(0xFF17191F)
+                        ) else listOf(
+                            colors.groupedBackground,
+                            androidx.compose.ui.graphics.Color(0xFFE9E2F5).copy(alpha = 0.72f),
+                            androidx.compose.ui.graphics.Color(0xFFE1F0EA).copy(alpha = 0.60f),
+                            colors.groupedBackground
+                        )
+                    )))
                     Box(Modifier.offset(x = (-90).dp, y = 110.dp).size(250.dp)
                         .background(Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFFB7A2E8).copy(alpha = 0.48f), androidx.compose.ui.graphics.Color.Transparent))))
                     Box(Modifier.offset(x = 210.dp, y = 380.dp).size(280.dp)
