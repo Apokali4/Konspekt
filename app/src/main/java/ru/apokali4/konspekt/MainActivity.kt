@@ -275,7 +275,7 @@ private fun HomeScreen(materials: List<Material>, onOpen: (Material) -> Unit) {
 
 @Composable
 private fun SummaryPanel(count: Int) {
-    UltraUltraGlassSurface(modifier = Modifier.fillMaxWidth()) {
+    UltraGlassSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                 Text("Учебные материалы", style = MaterialTheme.typography.titleMedium)
