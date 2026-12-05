@@ -48,8 +48,6 @@ private fun KonspektApp(store: LibraryStore) {
     var page by remember { mutableStateOf(Page.HOME) }
     var materials by remember { mutableStateOf(store.all()) }
     var selected by remember { mutableStateOf<Material?>(null) }
-    var entryIndex by remember { mutableIntStateOf(0) }
-    var answerVisible by remember { mutableStateOf(false) }
     var importMessage by remember { mutableStateOf("Библиотека хранится локально на устройстве") }
 
     val importDb = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -65,37 +63,49 @@ private fun KonspektApp(store: LibraryStore) {
         GlasmioBackdropHost(
             modifier = Modifier.fillMaxSize(),
             sampledContent = {
-                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(colors.groupedBackground, colors.accent.copy(alpha = 0.10f), colors.groupedBackground))))
+                Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(
+                        colors.groupedBackground,
+                        androidx.compose.ui.graphics.Color(0xFFE9E2F5).copy(alpha = 0.72f),
+                        androidx.compose.ui.graphics.Color(0xFFE1F0EA).copy(alpha = 0.60f),
+                        colors.groupedBackground
+                    ))))
+                    Box(Modifier.offset(x = (-90).dp, y = 110.dp).size(250.dp)
+                        .background(Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFFB7A2E8).copy(alpha = 0.48f), androidx.compose.ui.graphics.Color.Transparent))))
+                    Box(Modifier.offset(x = 210.dp, y = 380.dp).size(280.dp)
+                        .background(Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFF8FD6C5).copy(alpha = 0.40f), androidx.compose.ui.graphics.Color.Transparent))))
+                    Box(Modifier.offset(x = 40.dp, y = 760.dp).size(260.dp)
+                        .background(Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFFF1C6A7).copy(alpha = 0.34f), androidx.compose.ui.graphics.Color.Transparent))))
+                }
             },
             overlayContent = {
                 Scaffold(
                     containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     bottomBar = {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
-                            GlasmioSegmentedControl(
-                                items = Page.entries.map { it.key to it.title },
-                                selected = page.key,
-                                onSelected = { key -> page = Page.entries.first { it.key == key } },
-                                modifier = Modifier.fillMaxWidth(),
-                                height = 58.dp,
-                            )
+                        if (page != Page.STUDY) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
+                                GlasmioSegmentedControl(
+                                    items = Page.entries.map { it.key to it.title },
+                                    selected = page.key,
+                                    onSelected = { key -> page = Page.entries.first { it.key == key } },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    height = 58.dp,
+                                )
+                            }
                         }
                     }
                 ) { insets ->
                     Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 18.dp)) {
-                        Spacer(Modifier.height(18.dp))
-                        Text("КОНСПЕКТ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        if (page != Page.STUDY) {
+                            Spacer(Modifier.height(12.dp))
+                            Text("КОНСПЕКТ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                        }
                         when (page) {
                             Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
                             Page.COURSES -> CoursesScreen(materials, onOpen = { selected = it; page = Page.STUDY })
                             Page.STUDY -> StudyScreen(
                                 material = selected ?: materials.firstOrNull(),
-                                index = entryIndex,
-                                answerVisible = answerVisible,
-                                onReveal = { answerVisible = !answerVisible },
-                                onNext = { entryIndex++; answerVisible = false },
                                 onBack = { selected = null; page = Page.COURSES },
-                                onSave = { material, mode, total, correct -> store.saveSession(material.id, mode, total, correct) },
                             )
                             Page.SETTINGS -> SettingsScreen(
                                 message = importMessage,
@@ -111,15 +121,14 @@ private fun KonspektApp(store: LibraryStore) {
 
 @Composable
 private fun HomeScreen(materials: List<Material>, onOpen: (Material) -> Unit) {
-    LazyColumn(contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(contentPadding = PaddingValues(top = 28.dp, bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item {
             Text("Твоя учебная библиотека", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
-            Text("Материалы, повторение и прогресс в одном месте.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Все материалы и конспекты в одном месте.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        item { SummaryPanel(materials.size) }
-        item { Text("Продолжить обучение", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
-        items(materials.take(3), key = { it.id }) { MaterialTile(it, onOpen) }
+        item { Text("Мои материалы", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
+        items(materials, key = { it.id }) { MaterialTile(it, onOpen) }
         if (materials.isEmpty()) item { EmptyLibrary() }
     }
 }
@@ -178,117 +187,91 @@ private fun MaterialTile(material: Material, onOpen: (Material) -> Unit) {
 }
 
 @Composable
-private fun StudyScreen(
-    material: Material?, index: Int, answerVisible: Boolean,
-    onReveal: () -> Unit, onNext: () -> Unit, onBack: () -> Unit,
-    onSave: (Material, String, Int, Int) -> Unit,
-) {
-    if (material == null) {
-        EmptyLibrary()
-        return
-    }
-
+private fun StudyScreen(material: Material?, onBack: () -> Unit) {
+    if (material == null) { EmptyLibrary(); return }
     var kind by remember(material.id) { mutableStateOf("Конспект") }
-    val entries = when (kind) {
-        "Практика" -> material.practice
-        else -> material.questions
-    }
+    var search by remember(material.id) { mutableStateOf("") }
+    val entries = when (kind) { "Практика" -> material.practice; else -> material.questions }
+    val glossary = material.glossary.entries.filter {
+        search.isBlank() || it.key.contains(search, true) || it.value.contains(search, true)
+    }.sortedBy { it.key.lowercase() }
 
-    Column(
-        Modifier.fillMaxSize().padding(top = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        GlasmioButton(onClick = onBack) { Text("← Курсы") }
-        Text(material.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        GlasmioSegmentedControl(
-            items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Словарь" to "Словарь"),
-            selected = kind,
-            onSelected = { kind = it },
-            modifier = Modifier.fillMaxWidth(),
-            height = 46.dp,
-        )
-
+        item {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                GlasmioButton(onClick = onBack) { Text("‹") }
+                Spacer(Modifier.width(12.dp))
+                Text(material.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+        }
+        item {
+            GlasmioSegmentedControl(
+                items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Словарь" to "Словарь"),
+                selected = kind, onSelected = { kind = it; search = "" },
+                modifier = Modifier.fillMaxWidth(), height = 48.dp
+            )
+        }
         when (kind) {
             "Словарь" -> {
-                if (material.glossary.isEmpty()) {
-                    Text("В словаре пока нет терминов.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(bottom = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(material.glossary.entries.toList()) { (term, definition) ->
-                            GlassSurface(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(term, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                    Text(definition, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
+                item {
+                    OutlinedTextField(
+                        value = search, onValueChange = { search = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = { Text("Поиск термина") },
+                        singleLine = true
+                    )
+                }
+                item { Text("${glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (glossary.isEmpty()) item {
+                    GlassSurface(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(18.dp)) {
+                            Text("Словарь не найден", style = MaterialTheme.typography.titleMedium)
+                            Text("Встроенный словарь будет восстановлен из исходного учебного материала.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                items(glossary, key = { it.key }) { (term, definition) ->
+                    GlassSurface(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(term, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                            Text(definition, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
             "Практика" -> {
-                if (entries.isEmpty()) {
-                    Text("В этом разделе пока нет заданий.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(bottom = 20.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(entries, key = { it.id }) { task ->
-                            GlassSurface(modifier = Modifier.fillMaxWidth()) {
-                                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text("Задание ${task.number}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                                    Text(task.question, style = MaterialTheme.typography.titleMedium)
-                                    HorizontalDivider()
-                                    Text("Разбор и ответ", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                    Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
+                item { Text("${entries.size} практических заданий", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                items(entries, key = { it.id }) { task ->
+                    GlassSurface(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Задание ${task.number}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Text(task.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                            HorizontalDivider()
+                            Text("Разбор и ответ", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
             else -> {
-                Text(
-                    "${material.questions.size} вопросов · полный конспект",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (material.questions.isEmpty()) {
-                    Text("В конспекте пока нет вопросов.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(bottom = 24.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(material.questions, key = { it.id }) { question ->
-                            GlassSurface(modifier = Modifier.fillMaxWidth()) {
-                                Column(
-                                    Modifier.fillMaxWidth().padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Text(
-                                        "Вопрос ${question.number}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    QuestionIllustration(question.illustration)
-                                    Text(question.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                                    HorizontalDivider()
-                                    Text("Ответ и объяснение", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                    Text(
-                                        question.answer + if (question.recipe.isNotBlank()) "\n\nЛатинский рецепт: ${question.recipe}" else "",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
+                item { Text("${entries.size} вопросов · полный конспект", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                items(entries, key = { it.id }) { question ->
+                    GlassSurface(modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("ВОПРОС ${question.number}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            if (question.illustration.isNotBlank()) QuestionIllustration(question.illustration)
+                            Text(question.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+                            Text("ОТВЕТ И ОБЪЯСНЕНИЕ", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            Text(
+                                question.answer + if (question.recipe.isNotBlank()) "\n\nЛатинский рецепт: ${question.recipe}" else "",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }
@@ -296,7 +279,6 @@ private fun StudyScreen(
         }
     }
 }
-
 
 @Composable
 private fun QuestionIllustration(assetName: String) {
