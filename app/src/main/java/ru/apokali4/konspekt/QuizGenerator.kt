@@ -10,7 +10,7 @@ data class QuizQuestion(
 )
 
 object QuizGenerator {
-    private const val OPTION_MAX_LENGTH = 104
+    private const val OPTION_MAX_LENGTH = 78
 
     private fun optionText(answer: String): String {
         val clean = answer.replace(Regex("\\s+"), " ").trim()
