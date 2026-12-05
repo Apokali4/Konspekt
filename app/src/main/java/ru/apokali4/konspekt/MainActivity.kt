@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
 }
 
 private enum class Page(val key: String, val title: String) {
-    HOME("home", "Главная"), COURSES("courses", "Курсы"), STUDY("study", "Обучение"), SETTINGS("settings", "Настройки")
+    HOME("home", "Главная"), STUDY("study", "Обучение"), SETTINGS("settings", "Настройки")
 }
 
 @Composable
@@ -75,7 +75,7 @@ private fun KonspektApp(store: LibraryStore) {
         "light" -> false
         else -> systemDark
     }
-    BackHandler(enabled = page == Page.STUDY) { selected = null; page = Page.COURSES }
+    BackHandler(enabled = page == Page.STUDY) { selected = null; page = Page.HOME }
 
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -139,10 +139,9 @@ private fun KonspektApp(store: LibraryStore) {
                         }
                         when (page) {
                             Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
-                            Page.COURSES -> CoursesScreen(materials, onOpen = { selected = it; page = Page.STUDY })
                             Page.STUDY -> StudyScreen(
                                 material = selected ?: materials.firstOrNull(),
-                                onBack = { selected = null; page = Page.COURSES },
+                                onBack = { selected = null; page = Page.HOME },
                             )
                             Page.SETTINGS -> SettingsScreen(
                                 message = importMessage,
@@ -171,24 +170,6 @@ private fun HomeScreen(materials: List<Material>, onOpen: (Material) -> Unit) {
         }
         item { Text("Мои материалы", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         items(materials, key = { it.id }) { MaterialTile(it, onOpen) }
-        if (materials.isEmpty()) item { EmptyLibrary() }
-    }
-}
-
-@Composable
-private fun CoursesScreen(materials: List<Material>, onOpen: (Material) -> Unit) {
-    val courses = materials.groupBy { it.course }
-    LazyColumn(contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Text("Мои курсы", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
-        item { Text("Материалы сгруппированы по учебным курсам.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        courses.forEach { (course, items) ->
-            item(key = course) {
-                GlasmioGroupedList {
-                    GlasmioListRow(course, subtitle = "${items.size} материал(ов)", showTopSeparator = false)
-                }
-            }
-            items(items, key = { it.id }) { MaterialTile(it, onOpen) }
-        }
         if (materials.isEmpty()) item { EmptyLibrary() }
     }
 }
@@ -281,7 +262,6 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
-                            Text(task.question, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                             Text(
