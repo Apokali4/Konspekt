@@ -46,7 +46,7 @@ checks = {
     "Book launcher artwork exists": (root / "app/src/main/res/drawable/ic_splash_book.xml").is_file() and (root / "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").is_file(),
     "About section shows actual app version and build": "BuildConfig.VERSION_NAME" in main and "BuildConfig.VERSION_CODE" in main and "О приложении" in main,
     "About section includes author thanks and donation placeholder": "Спасибо, что используешь" in main and "Реквизиты для поддержки автора" in main,
-    "Launcher artwork uses a transparent adaptive foreground": "android:fillColor=\\"#171923\\" android:pathData=\\"M0,0h108v108h-108z\\"" not in (root / "app/src/main/res/drawable/ic_splash_book.xml").read_text(),
+    "Launcher artwork uses a transparent adaptive foreground": 'android:pathData="M0,0h108v108h-108z"' not in (root / "app/src/main/res/drawable/ic_splash_book.xml").read_text(),
 
     "CI APK build workflow": (root / ".github/workflows/android.yml").exists(),
 }
