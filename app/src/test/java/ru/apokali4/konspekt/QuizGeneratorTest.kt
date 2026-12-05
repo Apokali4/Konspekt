@@ -35,8 +35,10 @@ class QuizGeneratorTest {
         val quiz = QuizGenerator.create(longEntries, random = Random(31))
 
         assertTrue(quiz.any { option -> option.options.any { it.startsWith("Доза — это количество") } })
-        assertTrue(quiz.flatMap { it.options }.all { it.length <= 64 })
+        assertTrue(quiz.flatMap { it.options }.all { it.length <= 44 })
         assertTrue(quiz.flatMap { it.options }.none { '\n' in it })
+        assertTrue(quiz.flatMap { it.options }.all { it.endsWith(".") })
+        assertTrue(quiz.flatMap { it.options }.none { it.endsWith("…") || it.endsWith("...") })
     }
 
     @Test
@@ -50,7 +52,7 @@ class QuizGeneratorTest {
 
         val quiz = QuizGenerator.create(entriesWithLongSentences, random = Random(33))
 
-        assertTrue(quiz.flatMap { it.options }.all { it.length <= 64 })
+        assertTrue(quiz.flatMap { it.options }.all { it.length <= 44 })
         assertTrue(quiz.flatMap { it.options }.none { it.contains("организм человека и закономерности") })
         assertTrue(quiz.flatMap { it.options }.none { it.contains("болезнетворных микроорганизмов на коже") })
     }
