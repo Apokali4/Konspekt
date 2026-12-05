@@ -71,8 +71,9 @@ object QuizGenerator {
                 .map { optionText(it.answer) }
                 .filter { it != correct }
                 .distinct()
-                .take(3)
                 .toList()
+                .shuffled(random)
+                .take(3)
             if (distractors.size != 3) return@mapIndexedNotNull null
             QuizQuestion(entry, (distractors + correct).shuffled(random), correct)
         }.shuffled(random)
