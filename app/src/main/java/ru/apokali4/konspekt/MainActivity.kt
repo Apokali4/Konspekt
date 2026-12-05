@@ -210,7 +210,11 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
     var kind by remember(material.id) { mutableStateOf("Конспект") }
     var search by remember(material.id) { mutableStateOf("") }
     var expandedQuestion by remember(material.id) { mutableStateOf<String?>(null) }
-    val entries = if (kind == "Практика") material.practice else material.questions
+    var quizIndex by remember(material.id) { mutableIntStateOf(0) }
+    var quizSelected by remember(material.id) { mutableStateOf<String?>(null) }
+    var quizCorrect by remember(material.id) { mutableIntStateOf(0) }
+    val entries = material.questions
+    val quiz = remember(material.id, entries) { QuizGenerator.create(entries) }
     val glossary = material.glossary.entries.filter { search.isBlank() || it.key.contains(search, true) || it.value.contains(search, true) }.sortedBy { it.key.lowercase() }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -218,7 +222,7 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Text(material.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
-        GlasmioSegmentedControl(items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Словарь" to "Словарь"), selected = kind, onSelected = { kind = it; search = ""; expandedQuestion = null }, modifier = Modifier.fillMaxWidth(), height = 46.dp)
+        GlasmioSegmentedControl(items = listOf("Конспект" to "Конспект", "Тест" to "Тест", "Словарь" to "Словарь"), selected = kind, onSelected = { kind = it; search = ""; expandedQuestion = null; quizIndex = 0; quizSelected = null; quizCorrect = 0 }, modifier = Modifier.fillMaxWidth(), height = 46.dp)
         when (kind) {
             "Словарь" -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск термина") }, singleLine = true) }
@@ -231,27 +235,12 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                     } }
                 }
             }
-            "Практика" -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                item { Text("${entries.size} практических заданий", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                items(entries, key = { it.id }) { task ->
-                    var expanded by remember(task.id) { mutableStateOf(false) }
-                    GlassSurface(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Задание ${task.number}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                        Text(task.question, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        if (expanded) {
-                            HorizontalDivider()
-                            Text("Разбор и ответ", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                            Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                            if (task.recipe.isNotBlank()) {
-                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                                Text("Рецепт на латинском языке", fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                Text(task.recipe, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace), color = MaterialTheme.colorScheme.onSurface)
-                                Text("Учебный образец оформления рецепта.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                        }
-                    } }
-                }
-            }
+            "Тест" -> QuizScreen(
+                questions = quiz, index = quizIndex, selected = quizSelected, correct = quizCorrect,
+                onAnswer = { answer -> if (quizSelected == null) { quizSelected = answer; if (answer == quiz.getOrNull(quizIndex)?.correctAnswer) quizCorrect++ } },
+                onNext = { if (quizIndex + 1 < quiz.size) { quizIndex++; quizSelected = null } else quizIndex = quiz.size },
+                onRestart = { quizIndex = 0; quizSelected = null; quizCorrect = 0 }
+            )
             else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { Text("${entries.size} вопросов · нажми на вопрос, чтобы раскрыть полный ответ", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(entries, key = { it.id }) { question ->
@@ -270,6 +259,58 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                             Text(question.answer + if (question.recipe.isNotBlank()) "\n\nЛатинский рецепт: ${question.recipe}" else "", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                         }
                     } }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuizScreen(
+    questions: List<QuizQuestion>, index: Int, selected: String?, correct: Int,
+    onAnswer: (String) -> Unit, onNext: () -> Unit, onRestart: () -> Unit
+) {
+    if (questions.isEmpty()) {
+        GlassSurface(Modifier.fillMaxWidth()) { Text("Для теста нужно минимум четыре вопроса с ответами.", Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurface) }
+        return
+    }
+    if (index >= questions.size) {
+        GlassSurface(Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Тест завершён", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Правильных ответов: \$correct из ${questions.size}", style = MaterialTheme.typography.titleLarge)
+                Text("Ошибки можно разобрать в полном конспекте.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                GlasmioButton(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text("Пройти ещё раз") }
+            }
+        }
+        return
+    }
+    val item = questions[index]
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item { Text("Вопрос ${index + 1} из ${questions.size} · правильных: \$correct", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item {
+            GlassSurface(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(item.source.question, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                    item.options.forEachIndexed { optionIndex, option ->
+                        val isCorrect = option == item.correctAnswer
+                        val isSelected = selected == option
+                        val prefix = listOf("А", "Б", "В", "Г")[optionIndex]
+                        GlassSurface(Modifier.fillMaxWidth().clickable(enabled = selected == null) { onAnswer(option) }) {
+                            Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(prefix, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text(option, color = MaterialTheme.colorScheme.onSurface)
+                            }
+                        }
+                        if (selected != null && isCorrect) Text("✓ Правильный ответ", color = MaterialTheme.colorScheme.primary)
+                        else if (selected != null && isSelected && !isCorrect) Text("✕ Неверно", color = MaterialTheme.colorScheme.error)
+                    }
+                    if (selected != null) {
+                        HorizontalDivider()
+                        Text("Пояснение из конспекта", fontWeight = FontWeight.SemiBold)
+                        Text(item.source.answer, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        GlasmioButton(onClick = onNext, modifier = Modifier.fillMaxWidth()) { Text(if (index == questions.lastIndex) "Завершить тест" else "Следующий вопрос") }
+                    }
                 }
             }
         }
