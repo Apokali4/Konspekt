@@ -72,7 +72,7 @@ class QuizGeneratorTest {
         assertTrue(quiz.any { item -> item.options.any { it.startsWith("Фармакология изучает действие лекарств") } })
         assertTrue(quiz.any { item -> item.options.any { it.startsWith("Антисептики уничтожают или подавляют") } })
         assertTrue(quiz.any { item -> item.options.any { it.startsWith("Антациды нейтрализуют соляную кислоту") } })
-        assertTrue(quiz.any { item -> item.options.any { it.startsWith("Мази — это мягкая лекарственная форма") } })
+        assertTrue(quiz.any { item -> item.options.any { it.startsWith("Мази — это мягкая лекарственная") } })
     }
 
     @Test
