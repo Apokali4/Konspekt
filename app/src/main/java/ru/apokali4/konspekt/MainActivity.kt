@@ -274,10 +274,21 @@ private fun QuestionIllustration(assetName: String) {
 }
 
 @Composable
-private fun SettingsScreen(message: String, onAddFile: () -> Unit) {
+private fun SettingsScreen(message: String, darkTheme: Boolean, onDarkThemeChange: (Boolean) -> Unit, onAddFile: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
-        item { Text("Оформление следует системной теме Android.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
+        item {
+            GlassSurface(Modifier.fillMaxWidth()) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("Тёмная тема", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                        Text("Тёмное стекло и светлый текст", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = darkTheme, onCheckedChange = onDarkThemeChange)
+                }
+            }
+        }
         item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         item { Text("Добавляй конспекты, тесты и учебные файлы. Каждый файл появится отдельным материалом в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { GlasmioButton(onClick = onAddFile, modifier = Modifier.fillMaxWidth()) { Text("＋  Добавить файл") } }
