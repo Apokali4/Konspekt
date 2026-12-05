@@ -258,7 +258,14 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                 }
             }
             else -> {
-                item { Text("${entries.size} вопросов · полный конспект", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                item { Text(if (entries.isEmpty()) "Материал" else "${entries.size} вопросов · полный конспект", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (entries.isEmpty() && material.sourceText.isNotBlank()) {
+                    item {
+                        GlassSurface(modifier = Modifier.fillMaxWidth()) {
+                            Text(material.sourceText, modifier = Modifier.fillMaxWidth().padding(18.dp), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
                 items(entries, key = { it.id }) { question ->
                     GlassSurface(modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
