@@ -21,7 +21,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
@@ -362,7 +361,7 @@ private fun QuizScreen(
     val item = questions[index]
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(top = 14.dp, bottom = 28.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
@@ -376,7 +375,7 @@ private fun QuizScreen(
             GlassSurface(Modifier.fillMaxWidth()) {
                 Column(
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
                         item.source.question,
@@ -389,12 +388,11 @@ private fun QuizScreen(
                         val isSelected = selected == option
                         GlassSurface(
                             Modifier.fillMaxWidth()
-                                .heightIn(min = 76.dp)
                                 .clickable(enabled = selected == null) { onAnswer(option) }
                         ) {
                             Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                             ) {
                                 Text(
@@ -407,10 +405,8 @@ private fun QuizScreen(
                                 Text(
                                     option,
                                     modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyLarge,
+                                    style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Clip,
                                     softWrap = true
                                 )
                             }
