@@ -15,7 +15,7 @@ glossary = course.get("glossary", {})
 workflow = (root / ".github/workflows/android.yml").read_text()
 checks = {
     "Jetpack Compose activity": "setContent { KonspektApp(store) }" in main,
-    "Native Compose glass UI uses PrismalAGSL backdrop and refractive surfaces": all(x in main for x in ("rememberPrismalGlassLayer()", ".prismalGlassLayer(backdrop)", "PrismalGlassSurface(", "PrismalRoundedRectangle(28.dp)", "chromaticAberration = 0.18f", "GlassSegmentedControl(")) and "Glasmio" not in main,
+    "Native Compose glass UI uses PrismalAGSL backdrop and refractive surfaces": all(x in main for x in ("rememberPrismalGlassLayer()", ".prismalGlassLayer(backdrop)", "PrismalGlassSurface(", "PrismalRoundedRectangle(28.dp)", "chromaticAberration = 0.22f", "GlassSegmentedControl(")) and "Glasmio" not in main,
     "No WebView wrapper": "WebView" not in main and "android.webkit" not in main,
     "SQLite local materials": "CREATE TABLE IF NOT EXISTS materials" in store,
     "Bundled pharmacology asset exists": asset.is_file(),
