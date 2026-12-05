@@ -149,6 +149,44 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
 
     @Synchronized
+    fun importStudyFile(uri: Uri): Int {
+        val resolver = app.contentResolver
+        val name = resolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        } ?: "Новый материал"
+        val extension = name.substringAfterLast('.', "").lowercase()
+        val allowed = setOf("txt", "md", "csv", "html", "htm", "json", "xml")
+        require(extension in allowed) {
+            "Пока поддерживаются TXT, MD, CSV, HTML, JSON и XML. PDF и DOCX добавим отдельным обработчиком."
+        }
+        val raw = resolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+            ?: error("Не удалось прочитать выбранный файл")
+        require(raw.isNotBlank()) { "Файл пустой" }
+        val cleanText = when (extension) {
+            "html", "htm" -> android.text.Html.fromHtml(raw, android.text.Html.FROM_HTML_MODE_COMPACT).toString()
+            "json" -> runCatching {
+                val json = JSONObject(raw)
+                json.optString("title").takeIf { it.isNotBlank() }?.let { "$it\\n\\n" }.orEmpty() + json.toString(2)
+            }.getOrElse { raw }
+            else -> raw
+        }.trim()
+        require(cleanText.isNotBlank()) { "В файле не найден текст" }
+        val title = name.substringBeforeLast('.').ifBlank { "Новый материал" }
+        val id = UUID.randomUUID().toString()
+        val payload = JSONObject().apply {
+            put("questions", org.json.JSONArray())
+            put("practice", org.json.JSONArray())
+            put("glossary", JSONObject())
+            put("format", extension)
+        }.toString()
+        writableDatabase.execSQL(
+            "INSERT INTO materials(id,filename,title,course,created_at,content_json,source_text) VALUES(?,?,?,?,?,?,?)",
+            arrayOf(id, name, title, "Мои материалы", java.time.Instant.now().toString(), payload, cleanText)
+        )
+        return all().size
+    }
+
+    @Synchronized
     fun importDatabase(uri: Uri): Int {
         val temp = File(app.cacheDir, "library-import-${UUID.randomUUID()}.sqlite3")
         app.contentResolver.openInputStream(uri).use { input ->
