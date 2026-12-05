@@ -162,18 +162,22 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
         val raw = resolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
             ?: error("Не удалось прочитать выбранный файл")
         require(raw.isNotBlank()) { "Файл пустой" }
+        val parsedJson = if (extension == "json") runCatching { JSONObject(raw) }.getOrNull() else null
+        val hasStudyStructure = parsedJson?.has("questions") == true ||
+            parsedJson?.has("practice") == true || parsedJson?.has("glossary") == true
         val cleanText = when (extension) {
             "html", "htm" -> android.text.Html.fromHtml(raw, android.text.Html.FROM_HTML_MODE_COMPACT).toString()
-            "json" -> runCatching {
+            "json" -> if (hasStudyStructure) "" else runCatching {
                 val json = JSONObject(raw)
                 json.optString("title").takeIf { it.isNotBlank() }?.let { "$it\\n\\n" }.orEmpty() + json.toString(2)
             }.getOrElse { raw }
             else -> raw
         }.trim()
-        require(cleanText.isNotBlank()) { "В файле не найден текст" }
-        val title = name.substringBeforeLast('.').ifBlank { "Новый материал" }
+        require(hasStudyStructure || cleanText.isNotBlank()) { "В файле не найден текст" }
+        val title = parsedJson?.optString("title")?.takeIf { it.isNotBlank() }
+            ?: name.substringBeforeLast('.').ifBlank { "Новый материал" }
         val id = UUID.randomUUID().toString()
-        val payload = JSONObject().apply {
+        val payload = if (hasStudyStructure) parsedJson!!.toString() else JSONObject().apply {
             put("questions", org.json.JSONArray())
             put("practice", org.json.JSONArray())
             put("glossary", JSONObject())
