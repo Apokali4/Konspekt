@@ -59,6 +59,7 @@ checks = {
     "Startup animation includes a page turn and glow": all(x in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text() for x in ("pageTurn", "glow-pulse", "Подготавливаем материалы")),
     "Adaptive launcher uses a safe-zone foreground": "ic_launcher_foreground" in (root / "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(),
     "Adaptive launcher exposes a monochrome layer": "ic_launcher_monochrome" in (root / "app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml").read_text(),
+    "Release APK ProGuard rules file exists": (root / "app/proguard-rules.pro").is_file(),
     "Release APK enables R8 and resource shrinking": all(x in gradle for x in ("isMinifyEnabled = true", "isShrinkResources = true", "proguard-android-optimize.txt")) and 'signingConfig = signingConfigs.getByName("debug")' in gradle,
     "Liquid Glass runtime and dependencies remain enabled": all(x in main for x in ("GlasmioTheme(", "GlasmioBackdropHost(", "GlassSurface(", "GlasmioButton(", "GlasmioSegmentedControl(")) and all(x in gradle for x in ("glasmio-scaffold:0.1.6", "glasmio-preference:0.1.6", "glasmio-icons:0.1.6")),
     "Quiz uses available vertical space": 'modifier = Modifier.weight(1f),' in main and 'modifier = modifier.fillMaxWidth(),' in main,
