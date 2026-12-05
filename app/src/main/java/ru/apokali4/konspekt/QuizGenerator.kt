@@ -19,7 +19,7 @@ object QuizGenerator {
 
     private fun optionText(answer: String): String {
         val lines = answer.replace("\r", "").lines()
-            .map { it.trim().replace(Regex("""^[-•]\s*"""), "") }
+            .map { it.trim().replace(Regex("""^(?:[-•]|\d+[.)])\s*"""), "") }
             .filter { it.isNotBlank() }
         val candidates = lines.map { line ->
             line.replace(
