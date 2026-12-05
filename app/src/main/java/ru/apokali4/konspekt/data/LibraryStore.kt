@@ -101,13 +101,22 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
     @Synchronized
     private fun ensureBundledPharmacology() {
         val db = writableDatabase
-        db.rawQuery("SELECT 1 FROM materials WHERE id = ?", arrayOf("bundled-pharmacology")).use {
-            if (it.moveToFirst()) return
-        }
         val content = app.assets.open("pharmacology.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
         val json = JSONObject(content)
         val questions = json.optJSONArray("questions")
             ?: error("Встроенная база фармакологии повреждена: нет массива questions")
+        val glossary = json.optJSONObject("glossary")
+            ?: error("Во встроенном материале отсутствует словарь")
+        require(glossary.length() >= 100) {
+            "Встроенный словарь неполный: найдено ${glossary.length()} терминов"
+        }
+        val glossaryKeys = glossary.keys()
+        while (glossaryKeys.hasNext()) {
+            val term = glossaryKeys.next()
+            require(term.isNotBlank() && glossary.optString(term).isNotBlank()) {
+                "Пустое определение в словаре: $term"
+            }
+        }
         require(questions.length() == 70) {
             "Встроенная база фармакологии должна содержать 70 вопросов, найдено: ${questions.length()}"
         }
@@ -121,6 +130,12 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text) VALUES(?,?,?,?,?,?,?)",
             arrayOf("bundled-pharmacology", "pharmacology.json", "Фармакология", "Фармакология",
                 java.time.Instant.now().toString(), content, "Встроенный учебный материал")
+        )
+        // Refresh the bundled course payload on existing installs as well.
+        // Study progress is stored in separate tables and remains untouched.
+        db.execSQL(
+            "UPDATE materials SET content_json = ? WHERE id = ?",
+            arrayOf(content, "bundled-pharmacology")
         )
     }
 
