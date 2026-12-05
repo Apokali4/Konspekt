@@ -86,7 +86,7 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    if (isDark) listOf(Color(0xFF080D14), Color(0xFF17212D), Color(0xFF263746)) else listOf(Color(0xFFE5ECF2), Color(0xFFD4E0E9), Color(0xFFF5F8FA))
+                    if (isDark) listOf(Color(0xFF0B1118), Color(0xFF1C2935), Color(0xFF334451)) else listOf(Color(0xFFE9E0D0), Color(0xFFF5F0E6), Color(0xFFF8F4EB))
                 )
             ),
         contentAlignment = Alignment.Center
@@ -96,7 +96,7 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
                 .size(310.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(Color(0x8879A9C9).copy(alpha = glow * 0.72f), Color.Transparent)
+                        listOf(Color(0x88B8A58A).copy(alpha = glow * 0.72f), Color.Transparent)
                     ),
                     RoundedCornerShape(50)
                 )
@@ -124,7 +124,7 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
                             transformOrigin = TransformOrigin(1f, 0.5f)
                         }
                         .background(
-                            Brush.linearGradient(listOf(Color(0xFFF5FAFE), Color(0xFF7895AA))),
+                            Brush.linearGradient(listOf(Color(0xFFFFF8EE), Color(0xFFB8A58A))),
                             RoundedCornerShape(topStart = 30.dp, bottomStart = 9.dp)
                         )
                 )
@@ -138,7 +138,7 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
                             cameraDistance = 18f * density
                         }
                         .background(
-                            Brush.linearGradient(listOf(Color(0xFFFFFFFF), Color(0xFF9DB8CC))),
+                            Brush.linearGradient(listOf(Color(0xFFFFFCF5), Color(0xFFD4C3A8))),
                             RoundedCornerShape(topEnd = 30.dp, bottomEnd = 9.dp)
                         )
                 )
@@ -146,7 +146,7 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
             Spacer(Modifier.height(38.dp))
             Text(
                 text = "Конспект",
-                color = if (isDark) Color(0xFFF4F8FB) else Color(0xFF1C2A36),
+                color = if (isDark) Color(0xFFF0F3F5) else Color(0xFF302B24),
                 fontSize = 34.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.2.sp
@@ -154,7 +154,7 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Учись · Повторяй · Закрепляй",
-                color = if (isDark) Color(0xFFB8C8D5) else Color(0xFF64798A),
+                color = if (isDark) Color(0xFFB5C0C9) else Color(0xFF6F665A),
                 fontSize = 14.sp
             )
             Spacer(Modifier.height(42.dp))
@@ -162,20 +162,20 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(7.dp)
-                    .background(if (isDark) Color(0xFF263542) else Color(0xFFD2DEE7), RoundedCornerShape(50))
+                    .background(if (isDark) Color(0xFF435463) else Color(0xFFD0C5B5), RoundedCornerShape(50))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(progress.coerceIn(0f, 1f))
                         .fillMaxHeight()
                         .background(
-                            Brush.horizontalGradient(listOf(Color(0xFF789CB7), Color(0xFFD8E7F1))),
+                            Brush.horizontalGradient(listOf(Color(0xFF9A8467), Color(0xFFD7C7AD))),
                             RoundedCornerShape(50)
                         )
                 )
             }
             Spacer(Modifier.height(14.dp))
-            Text(status, color = if (isDark) Color(0xFFDCE7EF) else Color(0xFF526879), fontSize = 14.sp)
+            Text(status, color = if (isDark) Color(0xFFDCE3E8) else Color(0xFF6F665A), fontSize = 14.sp)
             Spacer(Modifier.height(28.dp))
             val labels = listOf("Запуск приложения", "Загрузка библиотеки", "Подготовка интерфейса")
             labels.forEachIndexed { index, label ->
@@ -189,14 +189,14 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
                 ) {
                     Text(
                         text = if (done) "✓" else if (active) "◌" else "·",
-                        color = if (done) Color(0xFF69E58C) else Color(0xFF9BBBD2),
+                        color = if (done) Color(0xFF69E58C) else Color(0xFFB8A58A),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = label,
-                        color = if (active || done) { if (isDark) Color(0xFFF4F8FB) else Color(0xFF342344) } else Color(0xFF7C8C99),
+                        color = if (active || done) { if (isDark) Color(0xFFF0F3F5) else Color(0xFF302B24) } else Color(0xFF8A8175),
                         fontSize = 14.sp
                     )
                 }
