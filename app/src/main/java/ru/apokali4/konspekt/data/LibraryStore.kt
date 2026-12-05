@@ -206,9 +206,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             "html", "htm" -> android.text.Html.fromHtml(raw, android.text.Html.FROM_HTML_MODE_COMPACT).toString()
             "json" -> if (hasStudyStructure) "" else runCatching {
                 val json = JSONObject(raw)
-                json.optString("title").takeIf { it.isNotBlank() }?.let { "$it
-
-" }.orEmpty() + json.toString(2)
+                json.optString("title").takeIf { it.isNotBlank() }?.let { "$it\n\n" }.orEmpty() + json.toString(2)
             }.getOrElse { raw }
             else -> raw
         }.trim()
