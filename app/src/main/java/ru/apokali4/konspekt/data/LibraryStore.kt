@@ -24,9 +24,6 @@ data class StudyEntry(val id: String, val number: String, val question: String, 
 class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite3", null, 1) {
     companion object {
         private val pharmacologyIllustrations = mapOf(
-            "1" to "general-items-09.webp",
-            "2" to "general-items-10.webp",
-            "3" to "general-items-11.webp",
             "4" to "drugforms-slide-06.webp",
             "5" to "drugforms-slide-07.webp",
             "6" to "drugforms-slide-08.webp",
@@ -35,16 +32,10 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             "9" to "drugforms-slide-10.webp",
             "10" to "drugforms-slide-11.webp",
             "11" to "cell-membrane-06.webp",
-            "12" to "receptors-channels-09.webp",
-            "13" to "receptors-channels-10.webp",
             "14" to "digestive-system-06.webp",
             "15" to "digestive-system-07.webp",
             "16" to "emergency-equipment-08.webp",
-            "17" to "receptors-channels-11.webp",
             "18" to "people-09.webp",
-            "19" to "general-items-12.webp",
-            "20" to "general-items-13.webp",
-            "21" to "general-items-14.webp",
             "22" to "blood-immunology-07.webp",
             "23" to "blood-immunology-08.webp",
             "24" to "blood-immunology-09.webp",
@@ -92,8 +83,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             "68" to "blood-immunology-18.webp",
             "69" to "blood-immunology-19.webp",
             "70" to "people-15.webp",
-            "71" to "dietetics-06.webp",
-            "72" to "general-items-15.webp"
+            "71" to "dietetics-06.webp"
         )
     }
     private val app = context.applicationContext
