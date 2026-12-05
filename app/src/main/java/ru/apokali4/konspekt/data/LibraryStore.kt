@@ -15,9 +15,83 @@ data class Material(
     val sourceText: String
 )
 
-data class StudyEntry(val id: String, val number: String, val question: String, val answer: String, val recipe: String = "")
+data class StudyEntry(val id: String, val number: String, val question: String, val answer: String, val recipe: String = "", val illustration: String = "")
 
 class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite3", null, 1) {
+    companion object {
+        private val pharmacologyIllustrations = mapOf(
+            "1" to "general-items-09.webp",
+            "2" to "general-items-10.webp",
+            "3" to "general-items-11.webp",
+            "4" to "drugforms-slide-06.webp",
+            "5" to "drugforms-slide-07.webp",
+            "6" to "drugforms-slide-08.webp",
+            "7" to "drugforms-slide-04.webp",
+            "8" to "drugforms-slide-09.webp",
+            "9" to "drugforms-slide-10.webp",
+            "10" to "drugforms-slide-11.webp",
+            "11" to "cell-membrane-06.webp",
+            "12" to "receptors-channels-09.webp",
+            "13" to "receptors-channels-10.webp",
+            "14" to "digestive-system-06.webp",
+            "15" to "digestive-system-07.webp",
+            "16" to "emergency-equipment-08.webp",
+            "17" to "receptors-channels-11.webp",
+            "18" to "people-09.webp",
+            "19" to "general-items-12.webp",
+            "20" to "general-items-13.webp",
+            "21" to "general-items-14.webp",
+            "22" to "blood-immunology-07.webp",
+            "23" to "blood-immunology-08.webp",
+            "24" to "blood-immunology-09.webp",
+            "25" to "blood-immunology-10.webp",
+            "26" to "blood-immunology-11.webp",
+            "27" to "blood-immunology-12.webp",
+            "28" to "blood-immunology-13.webp",
+            "29" to "blood-immunology-14.webp",
+            "30" to "animals-09.webp",
+            "31" to "neural-cells-06.webp",
+            "32" to "nervous-system-07.webp",
+            "33" to "neural-cells-07.webp",
+            "34" to "receptors-channels-14.webp",
+            "35" to "people-10.webp",
+            "36" to "neural-cells-08.webp",
+            "37" to "people-11.webp",
+            "38" to "people-12.webp",
+            "39" to "people-13.webp",
+            "40" to "respiratory-system-06.webp",
+            "41" to "respiratory-system-07.webp",
+            "42" to "people-14.webp",
+            "43" to "digestive-system-08.webp",
+            "44" to "digestive-system-09.webp",
+            "45" to "digestive-system-10.webp",
+            "47" to "receptors-channels-15.webp",
+            "48" to "heart-pathophysiology-06.webp",
+            "49" to "arteries-pathophysiology-06.webp",
+            "50" to "heart-pathophysiology-07.webp",
+            "51" to "arteries-atherothrombosis-06.webp",
+            "52" to "heart-pathophysiology-08.webp",
+            "54" to "veins-06.webp",
+            "55" to "veins-07.webp",
+            "56" to "blood-immunology-15.webp",
+            "57" to "urinary-system-06.webp",
+            "58" to "digestive-system-11.webp",
+            "59" to "digestive-system-12.webp",
+            "60" to "digestive-system-13.webp",
+            "61" to "digestive-system-14.webp",
+            "62" to "digestive-system-15.webp",
+            "63" to "digestive-system-16.webp",
+            "64" to "digestive-system-17.webp",
+            "65" to "digestive-system-18.webp",
+            "66" to "blood-immunology-16.webp",
+            "67" to "blood-immunology-17.webp",
+            "68" to "blood-immunology-18.webp",
+            "69" to "blood-immunology-19.webp",
+            "70" to "people-15.webp",
+            "71" to "dietetics-06.webp",
+            "72" to "general-items-15.webp"
+        )
+    }
     private val app = context.applicationContext
 
     init {
@@ -120,7 +194,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
                     for (i in 0 until array.length()) {
                         val item = array.optJSONObject(i) ?: continue
                         val number = item.optString("n", (i + 1).toString())
-                        add(StudyEntry("${key}_$number", number, item.optString("q"), item.optString("a"), item.optString("rx")))
+                        add(StudyEntry("${key}_$number", number, item.optString("q"), item.optString("a"), item.optString("rx"), if (key == "questions") pharmacologyIllustrations[number].orEmpty() else ""))
                     }
                 }
                 val glossaryJson = json.optJSONObject("glossary") ?: JSONObject()
