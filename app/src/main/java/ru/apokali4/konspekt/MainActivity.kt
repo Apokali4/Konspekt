@@ -122,6 +122,11 @@ private fun KonspektApp(store: LibraryStore) {
                             )
                             Page.SETTINGS -> SettingsScreen(
                                 message = importMessage,
+                                darkTheme = darkTheme,
+                                onDarkThemeChange = {
+                                    darkTheme = it
+                                    preferences.edit().putBoolean("dark_theme", it).apply()
+                                },
                                 onAddFile = { importFile.launch(arrayOf("*/*")) },
                             )
                         }
