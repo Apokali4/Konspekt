@@ -13,6 +13,18 @@ android {
         versionCode = 20000
         versionName = "2.0.0-native"
     }
+    buildTypes {
+        getByName("release") {
+            // Ship a compact, optimized APK while keeping it directly installable.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21

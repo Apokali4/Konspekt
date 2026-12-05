@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   build:
-    name: Verify and build debug APK
+    name: Verify and build optimized release APK
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -57,13 +57,14 @@ jobs:
       - name: Run unit tests
         run: gradle :app:testDebugUnitTest --stacktrace --no-daemon
 
-      - name: Build debug APK
-        run: gradle :app:assembleDebug --stacktrace --no-daemon
+      - name: Build optimized release APK
+        run: gradle :app:assembleRelease --stacktrace --no-daemon
 
       - name: Verify APK
         run: |
-          test -s app/build/outputs/apk/debug/app-debug.apk
-          ls -lh app/build/outputs/apk/debug/app-debug.apk
+          test -s app/build/outputs/apk/release/app-release.apk
+          ls -lh app/build/outputs/apk/release/app-release.apk
+          apksigner verify --verbose app/build/outputs/apk/release/app-release.apk
 
       - name: Publish APK as rolling GitHub release
         uses: softprops/action-gh-release@v2
@@ -72,5 +73,5 @@ jobs:
           name: Latest Konspekt APK
           prerelease: true
           make_latest: false
-          files: app/build/outputs/apk/debug/app-debug.apk
+          files: app/build/outputs/apk/release/app-release.apk
           fail_on_unmatched_files: true
