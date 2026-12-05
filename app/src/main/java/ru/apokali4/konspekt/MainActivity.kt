@@ -23,8 +23,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -133,41 +135,41 @@ private fun KonspektApp(store: LibraryStore) {
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().background(Brush.linearGradient(
                         if (darkTheme) listOf(
-                            androidx.compose.ui.graphics.Color(0xFF100B19),
-                            androidx.compose.ui.graphics.Color(0xFF21152F),
-                            androidx.compose.ui.graphics.Color(0xFF2B1B3D),
-                            androidx.compose.ui.graphics.Color(0xFF100B19)
+                            Color(0xFF080D14),
+                            Color(0xFF17212D),
+                            Color(0xFF202C39),
+                            Color(0xFF0A111A)
                         ) else listOf(
                             colors.groupedBackground,
-                            androidx.compose.ui.graphics.Color(0xFFE7DDF5).copy(alpha = 0.82f),
-                            androidx.compose.ui.graphics.Color(0xFFF0EAF8).copy(alpha = 0.72f),
+                            Color(0xFFDCE5ED).copy(alpha = 0.88f),
+                            Color(0xFFF1F5F8).copy(alpha = 0.78f),
                             colors.groupedBackground
                         )
                     )))
                     // Медленные световые объёмы создают параллакс за стеклянными поверхностями.
                     Box(Modifier.offset(x = (-90 + driftX).dp, y = (110 + driftY).dp).size(270.dp)
-                        .background(Brush.radialGradient(listOf(Color(0xFFB7A2E8).copy(alpha = 0.54f), Color.Transparent))))
+                        .background(Brush.radialGradient(listOf(Color(0xFFB9D2E8).copy(alpha = 0.46f), Color.Transparent))))
                     Box(Modifier.offset(x = (205 - driftX * 0.72f).dp, y = (370 - driftY * 0.8f).dp).size(310.dp)
-                        .background(Brush.radialGradient(listOf(Color(0xFF9C7BD1).copy(alpha = 0.38f), Color.Transparent))))
+                        .background(Brush.radialGradient(listOf(Color(0xFF6E9DBB).copy(alpha = 0.34f), Color.Transparent))))
                     Box(Modifier.offset(x = (35 + driftX * 0.48f).dp, y = (750 - driftY).dp).size(280.dp)
-                        .background(Brush.radialGradient(listOf(Color(0xFFC5A6E8).copy(alpha = 0.30f), Color.Transparent))))
+                        .background(Brush.radialGradient(listOf(Color(0xFFCBD9E5).copy(alpha = 0.28f), Color.Transparent))))
                     // Тонкие орбитальные кольца и блики делают движение заметным даже на тёмном фоне.
                     Box(Modifier.offset(x = (250 - driftX * 0.55f).dp, y = (170 + driftY * 0.65f).dp)
                         .size(190.dp).rotate(lightSweep).background(
-                            Brush.radialGradient(listOf(Color.Transparent, Color(0x55FFFFFF), Color.Transparent)),
+                            Brush.radialGradient(listOf(Color.Transparent, Color(0x66E5F2FC), Color.Transparent)),
                             shape = androidx.compose.foundation.shape.CircleShape
                         ))
                     Box(Modifier.offset(x = (250 + driftX * 0.35f).dp, y = (610 - driftY * 0.5f).dp)
                         .size(118.dp).rotate(-lightSweep).background(
-                            Brush.radialGradient(listOf(Color.Transparent, Color(0x44DCCBFF), Color.Transparent)),
+                            Brush.radialGradient(listOf(Color.Transparent, Color(0x44D8E9F7), Color.Transparent)),
                             shape = androidx.compose.foundation.shape.CircleShape
                         ))
                     Box(Modifier.offset(x = (driftX * 1.4f).dp, y = (285 + driftY * 0.4f).dp)
                         .width(230.dp).height(2.dp).rotate(-18f + lightSweep * 0.25f)
-                        .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x55FFFFFF), Color(0x22D9C5FF), Color.Transparent))))
+                        .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x55FFFFFF), Color(0x22D8E9F7), Color.Transparent))))
                     Box(Modifier.offset(x = (190 - driftX).dp, y = (835 + driftY * 0.3f).dp)
                         .width(180.dp).height(1.dp).rotate(14f - lightSweep * 0.2f)
-                        .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x44FFFFFF), Color.Transparent))))
+                        .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x55E5F2FC), Color.Transparent))))
                 }
             },
             overlayContent = {
@@ -214,6 +216,39 @@ private fun KonspektApp(store: LibraryStore) {
 }
 
 @Composable
+private fun UltraGlassSurface(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    UltraGlassSurfaceFrame(modifier = modifier, content = content)
+}
+
+@Composable
+private fun UltraGlassSurfaceFrame(
+    modifier: Modifier,
+    content: @Composable () -> Unit
+) {
+    GlassSurface(modifier = modifier) {
+        Box(Modifier.fillMaxWidth()) {
+            content()
+            // Узкий верхний спекулярный блик и мягкая внутренняя засветка.
+            Box(
+                Modifier.fillMaxWidth().height(1.dp)
+                    .background(Brush.horizontalGradient(
+                        listOf(Color.Transparent, Color(0x99F4FAFF), Color(0x55C5DCEE), Color.Transparent)
+                    ))
+            )
+            Box(
+                Modifier.fillMaxWidth().height(30.dp)
+                    .background(Brush.verticalGradient(
+                        listOf(Color(0x18FFFFFF), Color.Transparent)
+                    ))
+            )
+        }
+    }
+}
+
+@Composable
 private fun HomeScreen(materials: List<Material>, onOpen: (Material) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(top = 28.dp, bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item {
@@ -229,7 +264,7 @@ private fun HomeScreen(materials: List<Material>, onOpen: (Material) -> Unit) {
 
 @Composable
 private fun SummaryPanel(count: Int) {
-    GlassSurface(modifier = Modifier.fillMaxWidth()) {
+    UltraGlassSurface(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 18.dp, vertical = 8.dp)) {
             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
                 Text("Учебные материалы", style = MaterialTheme.typography.titleMedium)
