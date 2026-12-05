@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-internal fun StartupSplashScreen(step: Int) {
+internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
     val transition = rememberInfiniteTransition(label = "book-loading")
     val pageTurn by transition.animateFloat(
         initialValue = 0f,
@@ -86,7 +86,7 @@ internal fun StartupSplashScreen(step: Int) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xFF090811), Color(0xFF171020), Color(0xFF0D0B16))
+                    if (isDark) listOf(Color(0xFF100B19), Color(0xFF21152F), Color(0xFF2B1B3D)) else listOf(Color(0xFFF0EAF8), Color(0xFFE7DDF5), Color(0xFFF7F3FB))
                 )
             ),
         contentAlignment = Alignment.Center
@@ -146,7 +146,7 @@ internal fun StartupSplashScreen(step: Int) {
             Spacer(Modifier.height(38.dp))
             Text(
                 text = "Конспект",
-                color = Color(0xFFF8F2FF),
+                color = if (isDark) Color(0xFFF8F2FF) else Color(0xFF342344),
                 fontSize = 34.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.2.sp
@@ -154,7 +154,7 @@ internal fun StartupSplashScreen(step: Int) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Учись · Повторяй · Закрепляй",
-                color = Color(0xFFC9B8DE),
+                color = if (isDark) Color(0xFFC9B8DE) else Color(0xFF705B83),
                 fontSize = 14.sp
             )
             Spacer(Modifier.height(42.dp))
@@ -162,7 +162,7 @@ internal fun StartupSplashScreen(step: Int) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(7.dp)
-                    .background(Color(0xFF30263F), RoundedCornerShape(50))
+                    .background(if (isDark) Color(0xFF30263F) else Color(0xFFD4C6E5), RoundedCornerShape(50))
             ) {
                 Box(
                     modifier = Modifier
@@ -175,7 +175,7 @@ internal fun StartupSplashScreen(step: Int) {
                 )
             }
             Spacer(Modifier.height(14.dp))
-            Text(status, color = Color(0xFFE9DDF7), fontSize = 14.sp)
+            Text(status, color = if (isDark) Color(0xFFE9DDF7) else Color(0xFF59456D), fontSize = 14.sp)
             Spacer(Modifier.height(28.dp))
             val labels = listOf("Запуск приложения", "Загрузка библиотеки", "Подготовка интерфейса")
             labels.forEachIndexed { index, label ->
@@ -196,7 +196,7 @@ internal fun StartupSplashScreen(step: Int) {
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = label,
-                        color = if (active || done) Color(0xFFF3EAFB) else Color(0xFF857A91),
+                        color = if (active || done) { if (isDark) Color(0xFFF3EAFB) else Color(0xFF342344) } else Color(0xFF857A91),
                         fontSize = 14.sp
                     )
                 }

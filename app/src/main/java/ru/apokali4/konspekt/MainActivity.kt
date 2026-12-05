@@ -68,7 +68,13 @@ private fun KonspektApp(store: LibraryStore) {
     var importMessage by remember { mutableStateOf("") }
     val context = LocalContext.current
     val preferences = remember { context.getSharedPreferences("konspekt_settings", android.content.Context.MODE_PRIVATE) }
-    var darkTheme by remember { mutableStateOf(preferences.getBoolean("dark_theme", false)) }
+    var themeMode by remember { mutableStateOf(preferences.getString("theme_mode", "system") ?: "system") }
+    val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
+    val darkTheme = when (themeMode) {
+        "dark" -> true
+        "light" -> false
+        else -> systemDark
+    }
     BackHandler(enabled = page == Page.STUDY) { selected = null; page = Page.COURSES }
 
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -80,7 +86,7 @@ private fun KonspektApp(store: LibraryStore) {
     }
 
     if (!startupComplete) {
-        StartupSplashScreen(step = startupStep)
+        StartupSplashScreen(step = startupStep, isDark = darkTheme)
         return
     }
 
@@ -92,23 +98,23 @@ private fun KonspektApp(store: LibraryStore) {
                 Box(Modifier.fillMaxSize()) {
                     Box(Modifier.fillMaxSize().background(Brush.linearGradient(
                         if (darkTheme) listOf(
-                            androidx.compose.ui.graphics.Color(0xFF17191F),
-                            androidx.compose.ui.graphics.Color(0xFF292632),
-                            androidx.compose.ui.graphics.Color(0xFF1D302E),
-                            androidx.compose.ui.graphics.Color(0xFF17191F)
+                            androidx.compose.ui.graphics.Color(0xFF100B19),
+                            androidx.compose.ui.graphics.Color(0xFF21152F),
+                            androidx.compose.ui.graphics.Color(0xFF2B1B3D),
+                            androidx.compose.ui.graphics.Color(0xFF100B19)
                         ) else listOf(
                             colors.groupedBackground,
-                            androidx.compose.ui.graphics.Color(0xFFE9E2F5).copy(alpha = 0.72f),
-                            androidx.compose.ui.graphics.Color(0xFFE1F0EA).copy(alpha = 0.60f),
+                            androidx.compose.ui.graphics.Color(0xFFE7DDF5).copy(alpha = 0.82f),
+                            androidx.compose.ui.graphics.Color(0xFFF0EAF8).copy(alpha = 0.72f),
                             colors.groupedBackground
                         )
                     )))
                     Box(Modifier.offset(x = (-90).dp, y = 110.dp).size(250.dp)
                         .background(Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFFB7A2E8).copy(alpha = 0.48f), androidx.compose.ui.graphics.Color.Transparent))))
                     Box(Modifier.offset(x = 210.dp, y = 380.dp).size(280.dp)
-                        .background(Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFF8FD6C5).copy(alpha = 0.40f), androidx.compose.ui.graphics.Color.Transparent))))
+                        .background(Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFF9C7BD1).copy(alpha = 0.32f), androidx.compose.ui.graphics.Color.Transparent))))
                     Box(Modifier.offset(x = 40.dp, y = 760.dp).size(260.dp)
-                        .background(Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFFF1C6A7).copy(alpha = 0.34f), androidx.compose.ui.graphics.Color.Transparent))))
+                        .background(Brush.radialGradient(listOf(androidx.compose.ui.graphics.Color(0xFFC5A6E8).copy(alpha = 0.24f), androidx.compose.ui.graphics.Color.Transparent))))
                 }
             },
             overlayContent = {
@@ -140,10 +146,10 @@ private fun KonspektApp(store: LibraryStore) {
                             )
                             Page.SETTINGS -> SettingsScreen(
                                 message = importMessage,
-                                darkTheme = darkTheme,
-                                onDarkThemeChange = {
-                                    darkTheme = it
-                                    preferences.edit().putBoolean("dark_theme", it).apply()
+                                themeMode = themeMode,
+                                onThemeModeChange = {
+                                    themeMode = it
+                                    preferences.edit().putString("theme_mode", it).apply()
                                 },
                                 onAddFile = { importFile.launch(arrayOf("*/*")) },
                             )
@@ -366,18 +372,22 @@ private fun QuestionIllustration(assetName: String) {
 }
 
 @Composable
-private fun SettingsScreen(message: String, darkTheme: Boolean, onDarkThemeChange: (Boolean) -> Unit, onAddFile: () -> Unit) {
+private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange: (String) -> Unit, onAddFile: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         item {
             GlassSurface(Modifier.fillMaxWidth()) {
-                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("Тёмная тема", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                        Text("Тёмное стекло и светлый текст", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Switch(checked = darkTheme, onCheckedChange = onDarkThemeChange)
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("Режим оформления", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text("Выбери оформление приложения", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    GlasmioSegmentedControl(
+                        items = listOf("light" to "Светлая", "dark" to "Тёмная", "system" to "Системная"),
+                        selected = themeMode,
+                        onSelected = onThemeModeChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        height = 48.dp
+                    )
                 }
             }
         }
