@@ -97,16 +97,14 @@ private fun KonspektApp(store: LibraryStore) {
                 Scaffold(
                     containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     bottomBar = {
-                        if (page != Page.STUDY) {
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
-                                GlasmioSegmentedControl(
-                                    items = Page.entries.map { it.key to it.title },
-                                    selected = page.key,
-                                    onSelected = { key -> page = Page.entries.first { it.key == key } },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    height = 58.dp,
-                                )
-                            }
+                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
+                            GlasmioSegmentedControl(
+                                items = Page.entries.map { it.key to it.title },
+                                selected = page.key,
+                                onSelected = { key -> page = Page.entries.first { it.key == key } },
+                                modifier = Modifier.fillMaxWidth(),
+                                height = 58.dp,
+                            )
                         }
                     }
                 ) { insets ->
