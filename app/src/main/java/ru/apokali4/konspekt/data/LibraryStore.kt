@@ -8,6 +8,10 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
+import java.util.zip.ZipInputStream
+import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.text.PDFTextStripper
 
 data class Material(
     val id: String, val filename: String, val title: String, val course: String,
@@ -155,12 +159,38 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             if (it.moveToFirst()) it.getString(0) else null
         } ?: "Новый материал"
         val extension = name.substringAfterLast('.', "").lowercase()
-        val allowed = setOf("txt", "md", "csv", "html", "htm", "json", "xml")
+        val allowed = setOf("txt", "md", "csv", "html", "htm", "json", "xml", "pdf", "docx")
         require(extension in allowed) {
-            "Пока поддерживаются TXT, MD, CSV, HTML, JSON и XML. PDF и DOCX добавим отдельным обработчиком."
+            "Поддерживаются PDF, DOCX, TXT, MD, CSV, HTML, JSON и XML."
         }
-        val raw = resolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-            ?: error("Не удалось прочитать выбранный файл")
+        val raw = when (extension) {
+            "pdf" -> {
+                PDFBoxResourceLoader.init(app)
+                val input = resolver.openInputStream(uri) ?: error("Не удалось открыть PDF")
+                input.use { stream -> PDDocument.load(stream).use { document -> PDFTextStripper().getText(document) } }
+            }
+            "docx" -> {
+                val input = resolver.openInputStream(uri) ?: error("Не удалось открыть DOCX")
+                input.use { stream ->
+                    ZipInputStream(stream).use { zip ->
+                        var documentXml: String? = null
+                        while (true) {
+                            val entry = zip.nextEntry ?: break
+                            if (entry.name == "word/document.xml") {
+                                documentXml = zip.bufferedReader(Charsets.UTF_8).readText()
+                                break
+                            }
+                        }
+                        val xml = documentXml ?: error("В DOCX не найден текст документа")
+                        Regex("<w:t[^>]*>(.*?)</w:t>").findAll(xml).joinToString(" ") { match ->
+                            android.text.Html.fromHtml(match.groupValues[1], android.text.Html.FROM_HTML_MODE_LEGACY).toString()
+                        }
+                    }
+                }
+            }
+            else -> resolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: error("Не удалось прочитать выбранный файл")
+        }
         require(raw.isNotBlank()) { "Файл пустой" }
         val parsedJson = if (extension == "json") runCatching { JSONObject(raw) }.getOrNull() else null
         val hasStudyStructure = parsedJson?.has("questions") == true ||
