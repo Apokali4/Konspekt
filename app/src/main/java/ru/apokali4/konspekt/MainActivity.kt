@@ -153,21 +153,21 @@ private fun KonspektApp(store: LibraryStore) {
         val colors = GlasmioTheme.colors
         val ambientMotion = rememberInfiniteTransition(label = "ambient-glass-motion")
         val driftX by ambientMotion.animateFloat(
-            initialValue = -34f,
-            targetValue = 42f,
-            animationSpec = infiniteRepeatable(tween(28_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+            initialValue = -96f,
+            targetValue = 112f,
+            animationSpec = infiniteRepeatable(tween(18_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
             label = "ambient-drift-x"
         )
         val driftY by ambientMotion.animateFloat(
-            initialValue = 30f,
-            targetValue = -38f,
-            animationSpec = infiniteRepeatable(tween(34_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+            initialValue = 86f,
+            targetValue = -104f,
+            animationSpec = infiniteRepeatable(tween(23_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
             label = "ambient-drift-y"
         )
         val lightSweep by ambientMotion.animateFloat(
-            initialValue = -11f,
-            targetValue = 11f,
-            animationSpec = infiniteRepeatable(tween(19_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
+            initialValue = -22f,
+            targetValue = 22f,
+            animationSpec = infiniteRepeatable(tween(14_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
             label = "ambient-light-sweep"
         )
         GlasmioBackdropHost(
