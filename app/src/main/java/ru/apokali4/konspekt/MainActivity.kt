@@ -396,7 +396,7 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
     val glossary = material.glossary.entries.filter { search.isBlank() || it.key.contains(search, true) || it.value.contains(search, true) }.sortedBy { it.key.lowercase() }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            GlasmioButton(onClick = onBack) { Text("‹  Назад") }
+            GlassActionButton(onClick = onBack) { Text("‹  Назад") }
             Spacer(Modifier.width(12.dp))
             Text(material.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
@@ -514,7 +514,7 @@ private fun QuizScreen(
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Тест завершён", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("Правильных ответов: $correct из ${questions.size}", style = MaterialTheme.typography.titleLarge)
-                GlasmioButton(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text("Перемешать и повторить") }
+                GlassActionButton(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text("Перемешать и повторить") }
             }
         }
         return
@@ -621,7 +621,7 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Режим оформления", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text("Выбери оформление приложения", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    GlasmioSegmentedControl(
+                    GlassSegmentedControl(
                         items = listOf("light" to "Светлая", "dark" to "Тёмная", "system" to "Системная"),
                         selected = themeMode,
                         onSelected = onThemeModeChange,
@@ -633,7 +633,7 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
         }
         item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         item { Text("Добавляй конспекты и учебные материалы. Каждый файл появится отдельной карточкой в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        item { GlasmioButton(onClick = onAddFile, modifier = Modifier.fillMaxWidth()) { Text("＋  Добавить файл") } }
+        item { GlassActionButton(onClick = onAddFile, modifier = Modifier.fillMaxWidth()) { Text("＋  Добавить файл") } }
         if (message.isNotBlank()) item { Text(message, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("О приложении", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         item {
