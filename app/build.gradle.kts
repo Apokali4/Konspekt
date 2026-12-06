@@ -44,8 +44,8 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
-    // Published JitPack aggregate AAR for PrismalAGSL v1.0.7.
-    implementation("com.github.styropyr0:PrismalAGSL:v1.0.7")
+    // Vitro: native AGSL Liquid Glass for Jetpack Compose.
+    implementation("io.github.itshedimisawi:vitro:0.1.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
