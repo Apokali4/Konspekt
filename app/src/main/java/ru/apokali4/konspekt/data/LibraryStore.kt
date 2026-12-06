@@ -159,6 +159,18 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) = Unit
 
+    override fun onDowngrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        val columns = db.rawQuery("PRAGMA table_info(materials)", null).use { cursor ->
+            buildSet {
+                while (cursor.moveToNext()) add(cursor.getString(1))
+            }
+        }
+        val required = setOf("id", "filename", "title", "course", "content_json", "source_text", "created_at")
+        require(columns.containsAll(required)) {
+            "База версии $oldVersion несовместима: отсутствуют поля ${required - columns}"
+        }
+    }
+
     @Synchronized
     fun importStudyFile(uri: Uri): Int {
         val resolver = app.contentResolver

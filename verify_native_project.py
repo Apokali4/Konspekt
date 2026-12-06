@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 root = Path(__file__).parent
 main = (root / "app/src/main/java/ru/apokali4/konspekt/MainActivity.kt").read_text()
 quiz = (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text()
+quiz_tests = (root / "app/src/test/java/ru/apokali4/konspekt/QuizGeneratorTest.kt").read_text()
 store = (root / "app/src/main/java/ru/apokali4/konspekt/data/LibraryStore.kt").read_text()
 asset = root / "app/src/main/assets/pharmacology.json"
 gradle = (root / "app/build.gradle.kts").read_text()
@@ -104,6 +105,14 @@ checks = {
     "No stale Glasmio references remain": all(x not in main + gradle + readme + notices for x in ("Glasmio", "glasmio")),
     "README matches the native app and CI output": all(x in readme for x in ("PrismalAGSL 1.0.7", "app-release.apk", "Gradle 9.6.0", "No Gradle Wrapper", "debug signing key")),
     "Third-party notice discloses PrismalAGSL license metadata conflict": all(x in notices for x in ("PrismalAGSL 1.0.7", "MIT", "Apache License 2.0")),
+    "Quiz accepts a single question with four authored options": "selectedEntries.size < 4" not in quiz and "supportsSingleQuestionWithFourAuthoredOptions" in quiz_tests,
+    "Quiz rejects blank prompts and answers": "entry.question.isBlank()" in quiz and "entry.answer.isBlank()" in quiz and "rejectsBlankQuestionAndAnswer" in quiz_tests,
+    "Legacy database downgrade validates required columns": "override fun onDowngrade" in store and "PRAGMA table_info(materials)" in store and "columns.containsAll(required)" in store,
+    "Unused direct Android dependencies are removed": all(x not in gradle for x in ("org.json:json", "lifecycle-runtime-ktx", "lifecycle-viewmodel-compose", "androidTestImplementation", "ui-test-manifest")),
+    "CI uses the maintained Gradle setup action": "gradle/actions/setup-gradle@v6" in workflow,
+    "Release APK alignment and checksum are verified": "zipalign -c -v 4" in workflow and "sha256sum app/build/outputs/apk/release/app-release.apk" in workflow,
+    "Rolling release tag is updated and stale debug APK is removed": "git tag -f latest-apk" in workflow and "gh release delete-asset latest-apk app-debug.apk --yes" in workflow,
+    "Workflow-only edits do not launch unnecessary builds": "paths-ignore:" in workflow and ".github/workflows/**" in workflow,
 }
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + "  " + name)

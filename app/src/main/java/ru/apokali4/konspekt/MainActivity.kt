@@ -711,7 +711,7 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
         item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         item { Text("Добавляй конспекты и учебные материалы. Каждый файл появится отдельной карточкой в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { GlassActionButton(onClick = onAddFile, modifier = Modifier.fillMaxWidth()) { Text("＋  Добавить файл") } }
-        item { Text("Для переноса материалов и прогресса выбери файл library.sqlite3 из старой версии.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { Text("Для переноса материалов из старой версии выбери файл library.sqlite3.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { GlassActionButton(onClick = onImportDatabase, modifier = Modifier.fillMaxWidth()) { Text("Перенести базу из старой версии") } }
         if (message.isNotBlank()) item { Text(message, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("О приложении", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }

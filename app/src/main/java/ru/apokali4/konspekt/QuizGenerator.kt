@@ -16,9 +16,9 @@ object QuizGenerator {
         random: Random = Random.Default
     ): List<QuizQuestion> {
         val selectedEntries = entries.filter { selectedNumbers == null || it.number in selectedNumbers }
-        if (selectedEntries.size < 4) return emptyList()
 
         return selectedEntries.mapNotNull { entry ->
+            if (entry.question.isBlank() || entry.answer.isBlank()) return@mapNotNull null
             val options = entry.options.map(String::trim)
             val correct = entry.correctAnswer.trim()
             if (options.size != 4 || options.any(String::isBlank) ||

@@ -65,9 +65,29 @@ class QuizGeneratorTest {
     }
 
     @Test
-    fun returnsEmptyWhenFewerThanFourUsableQuestionsAreSelected() {
-        val quiz = QuizGenerator.create(entries, setOf("1", "2", "3"), Random(7))
-        assertTrue(quiz.isEmpty())
+    fun supportsSingleQuestionWithFourAuthoredOptions() {
+        val quiz = QuizGenerator.create(entries.take(1), random = Random(7))
+        assertEquals(1, quiz.size)
+        assertEquals(4, quiz.single().options.size)
+        assertEquals(1, quiz.single().options.count { it == quiz.single().correctAnswer })
+    }
+
+    @Test
+    fun rejectsBlankQuestionAndAnswer() {
+        val candidates = listOf(
+            entries[0].copy(question = "   "),
+            entries[1].copy(answer = "   "),
+            entries[2]
+        )
+        val quiz = QuizGenerator.create(candidates, random = Random(11))
+        assertEquals(1, quiz.size)
+        assertEquals("questions_3", quiz.single().source.id)
+    }
+
+    @Test
+    fun returnsEmptyWhenNoUsableQuestionsRemain() {
+        val invalid = entries.take(3).map { it.copy(options = listOf("same", "same", "third", "fourth")) }
+        assertTrue(QuizGenerator.create(invalid, random = Random(7)).isEmpty())
     }
 
     @Test
