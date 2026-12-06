@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -26,13 +25,12 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -40,12 +38,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlin.random.Random
-import com.styropyr0.prismal.PrismalBackdrop
-import com.styropyr0.prismal.PrismalGlassSurface
-import com.styropyr0.prismal.shapes.PrismalRoundedRectangle
-import com.styropyr0.prismal.sources.PrismalGlassLayer
-import com.styropyr0.prismal.sources.prismalGlassLayer
-import com.styropyr0.prismal.sources.rememberPrismalGlassLayer
 import ru.apokali4.konspekt.data.LibraryStore
 import ru.apokali4.konspekt.data.Material
 import ru.apokali4.konspekt.data.StudyEntry
@@ -66,10 +58,6 @@ private object IllustrationBitmapCache {
 
     fun get(name: String): Bitmap? = cache.get(name)
     fun put(name: String, bitmap: Bitmap) { cache.put(name, bitmap) }
-}
-
-private val LocalPrismalBackdrop = staticCompositionLocalOf<PrismalBackdrop> {
-    error("Prismal backdrop is not provided")
 }
 
 private enum class Page(val key: String, val title: String) {
@@ -204,77 +192,71 @@ private fun KonspektApp() {
         )
     }
 
-    val backdrop = rememberPrismalGlassLayer()
     MaterialTheme(colorScheme = appColorScheme) {
-        Box(Modifier.fillMaxSize()) {
-            Box(
-                Modifier.fillMaxSize().prismalGlassLayer(backdrop)
-            ) {
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.linearGradient(
-                            if (darkTheme) listOf(
-                                Color(0xFF080D14), Color(0xFF17212D),
-                                Color(0xFF202C39), Color(0xFF0A111A)
-                            ) else listOf(
-                                Color(0xFFE9E0D0), Color(0xFFD8CBB7),
-                                Color(0xFFF3EBDD), Color(0xFFE9E0D0)
-                            )
-                        )
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.linearGradient(
+                    if (darkTheme) listOf(
+                        Color(0xFF080D14), Color(0xFF17212D),
+                        Color(0xFF202C39), Color(0xFF0A111A)
+                    ) else listOf(
+                        Color(0xFFE9E0D0), Color(0xFFD8CBB7),
+                        Color(0xFFF3EBDD), Color(0xFFE9E0D0)
                     )
                 )
-                val density = androidx.compose.ui.platform.LocalDensity.current.density
-                Box(Modifier.graphicsLayer {
-                    translationX = -110f * density
-                    translationY = 90f * density
-                }.size(300.dp).background(
-                    Brush.radialGradient(listOf(Color(0xFFB9D2E8).copy(alpha = 0.38f), Color.Transparent))
-                ))
-                Box(Modifier.graphicsLayer {
-                    translationX = 190f * density
-                    translationY = 420f * density
-                }.size(330.dp).background(
-                    Brush.radialGradient(listOf(Color(0xFF6E9DBB).copy(alpha = 0.28f), Color.Transparent))
-                ))
-            }
-            CompositionLocalProvider(LocalPrismalBackdrop provides backdrop) {
-                Scaffold(
-                    containerColor = Color.Transparent,
-                    bottomBar = {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
-                            GlassSegmentedControl(
-                                items = Page.entries.map { it.key to it.title },
-                                selected = page.key,
-                                onSelected = { key -> page = Page.entries.first { it.key == key } },
-                                modifier = Modifier.fillMaxWidth(),
-                                height = 58.dp,
-                            )
-                        }
+            )
+        ) {
+            // Static ambient light: no backdrop capture, blur pass, or animated layer.
+            Box(
+                Modifier.align(Alignment.TopStart).offset(x = (-110).dp, y = 90.dp).size(300.dp)
+                    .background(Brush.radialGradient(listOf(
+                        Color(0xFFB9D2E8).copy(alpha = if (darkTheme) 0.30f else 0.20f),
+                        Color.Transparent
+                    )))
+            )
+            Box(
+                Modifier.align(Alignment.CenterEnd).offset(x = 150.dp, y = 100.dp).size(330.dp)
+                    .background(Brush.radialGradient(listOf(
+                        Color(0xFF6E9DBB).copy(alpha = if (darkTheme) 0.22f else 0.14f),
+                        Color.Transparent
+                    )))
+            )
+            Scaffold(
+                containerColor = Color.Transparent,
+                bottomBar = {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
+                        GlassSegmentedControl(
+                            items = Page.entries.map { it.key to it.title },
+                            selected = page.key,
+                            onSelected = { key -> page = Page.entries.first { it.key == key } },
+                            modifier = Modifier.fillMaxWidth(),
+                            height = 58.dp,
+                        )
                     }
-                ) { insets ->
-                    Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 18.dp)) {
-                        if (page != Page.STUDY) {
-                            Spacer(Modifier.height(12.dp))
-                            Text("КОНСПЕКТ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                        }
-                        when (page) {
-                            Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
-                            Page.STUDY -> StudyScreen(
-                                material = selected ?: materials.firstOrNull(),
-                                store = store,
-                                onBack = { selected = null; page = Page.HOME },
-                            )
-                            Page.SETTINGS -> SettingsScreen(
-                                message = importMessage,
-                                themeMode = themeMode,
-                                onThemeModeChange = {
-                                    themeMode = it
-                                    preferences.edit().putString("theme_mode", it).apply()
-                                },
-                                onAddFile = { importFile.launch(arrayOf("*/*")) },
-                                onImportDatabase = { importDatabaseFile.launch(arrayOf("*/*")) },
-                            )
-                        }
+                }
+            ) { insets ->
+                Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 18.dp)) {
+                    if (page != Page.STUDY) {
+                        Spacer(Modifier.height(12.dp))
+                        Text("КОНСПЕКТ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                    }
+                    when (page) {
+                        Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
+                        Page.STUDY -> StudyScreen(
+                            material = selected ?: materials.firstOrNull(),
+                            store = store,
+                            onBack = { selected = null; page = Page.HOME },
+                        )
+                        Page.SETTINGS -> SettingsScreen(
+                            message = importMessage,
+                            themeMode = themeMode,
+                            onThemeModeChange = {
+                                themeMode = it
+                                preferences.edit().putString("theme_mode", it).apply()
+                            },
+                            onAddFile = { importFile.launch(arrayOf("*/*")) },
+                            onImportDatabase = { importDatabaseFile.launch(arrayOf("*/*")) },
+                        )
                     }
                 }
             }
@@ -287,7 +269,22 @@ private fun UltraGlassSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    UltraGlassSurfaceFrame(modifier = modifier, content = content)
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(28.dp)
+    val dark = colors.background.red < 0.2f
+    val fill = if (dark) {
+        listOf(Color(0xB83C5268), Color(0xA82A3D52), Color(0xB8223448))
+    } else {
+        listOf(Color(0xBFFFFFFF), Color(0xA8E8EEF2), Color(0xB8DCE5EC))
+    }
+    val edge = if (dark) Color(0x667F9BB4) else Color(0x88FFFFFF)
+    Box(
+        modifier.fillMaxWidth()
+            .shadow(12.dp, shape, clip = false)
+            .clip(shape)
+            .background(Brush.verticalGradient(fill))
+            .border(1.dp, edge, shape)
+    ) { content() }
 }
 
 @Composable
@@ -295,48 +292,16 @@ private fun SoftGlassSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val backdrop = LocalPrismalBackdrop.current
-    val density = LocalDensity.current
-    PrismalGlassSurface(
-        backdrop = backdrop,
-        modifier = modifier.fillMaxWidth(),
-        shape = { PrismalRoundedRectangle(28.dp) },
-        blurRadius = 3.dp,
-        tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.045f,
-        refractionHeightPx = with(density) { 14.dp.toPx() },
-        refractionAmountPx = with(density) { 24.dp.toPx() },
-        chromaticAberration = 0.06f,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            Box(Modifier.fillMaxWidth()) { content() }
-        }
-    }
-}
-
-@Composable
-private fun UltraGlassSurfaceFrame(
-    modifier: Modifier,
-    content: @Composable () -> Unit
-) {
-    val backdrop = LocalPrismalBackdrop.current
-    val density = LocalDensity.current
-    PrismalGlassSurface(
-        backdrop = backdrop,
-        modifier = modifier.fillMaxWidth(),
-        shape = { PrismalRoundedRectangle(28.dp) },
-        blurRadius = 5.dp,
-        tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.10f,
-        refractionHeightPx = with(density) { 22.dp.toPx() },
-        refractionAmountPx = with(density) { 48.dp.toPx() },
-        chromaticAberration = 0.22f,
-        depthEffect = true,
-    ) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            Box(Modifier.fillMaxWidth()) { content() }
-        }
-    }
+    val shape = RoundedCornerShape(28.dp)
+    val dark = MaterialTheme.colorScheme.background.red < 0.2f
+    val fill = if (dark) Color(0x302F4357) else Color(0x38FFFFFF)
+    Box(
+        modifier.fillMaxWidth()
+            .shadow(5.dp, shape, clip = false)
+            .clip(shape)
+            .background(fill)
+            .border(1.dp, if (dark) Color(0x447F9BB4) else Color(0x66FFFFFF), shape)
+    ) { content() }
 }
 
 @Composable
@@ -345,24 +310,19 @@ private fun GlassActionButton(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    val backdrop = LocalPrismalBackdrop.current
-    val density = LocalDensity.current
-    PrismalGlassSurface(
-        backdrop = backdrop,
-        modifier = modifier,
-        shape = { PrismalRoundedRectangle(999.dp) },
-        onClick = onClick,
-        blurRadius = 2.dp,
-        tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.035f,
-        refractionHeightPx = with(density) { 10.dp.toPx() },
-        refractionAmountPx = with(density) { 18.dp.toPx() },
-        chromaticAberration = 0.05f,
+    val shape = RoundedCornerShape(999.dp)
+    val dark = MaterialTheme.colorScheme.background.red < 0.2f
+    Box(
+        modifier.fillMaxWidth()
+            .shadow(4.dp, shape, clip = false)
+            .clip(shape)
+            .background(if (dark) Color(0x44384D62) else Color(0x55FFFFFF))
+            .border(1.dp, if (dark) Color(0x557F9BB4) else Color(0x77FFFFFF), shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
-                content()
-            }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
+            content()
         }
     }
 }
@@ -375,25 +335,21 @@ private fun GlassSegmentedControl(
     modifier: Modifier = Modifier,
     height: androidx.compose.ui.unit.Dp = 48.dp
 ) {
-    val backdrop = LocalPrismalBackdrop.current
-    val density = LocalDensity.current
-    PrismalGlassSurface(
-        backdrop = backdrop,
-        modifier = modifier,
-        shape = { PrismalRoundedRectangle(999.dp) },
-        blurRadius = 3.dp,
-        tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.045f,
-        refractionHeightPx = with(density) { 12.dp.toPx() },
-        refractionAmountPx = with(density) { 20.dp.toPx() },
-        chromaticAberration = 0.06f,
+    val shape = RoundedCornerShape(999.dp)
+    val dark = MaterialTheme.colorScheme.background.red < 0.2f
+    Box(
+        modifier
+            .shadow(5.dp, shape, clip = false)
+            .clip(shape)
+            .background(if (dark) Color(0x66334458) else Color(0x66FFFFFF))
+            .border(1.dp, if (dark) Color(0x667F9BB4) else Color(0x88FFFFFF), shape)
     ) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             items.forEach { (key, label) ->
                 Box(
                     Modifier.weight(1f).height(height - 8.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(if (selected == key) Color.White.copy(alpha = 0.20f) else Color.Transparent)
+                        .background(if (selected == key) (if (dark) Color(0x665F7891) else Color(0x88FFFFFF)) else Color.Transparent)
                         .clickable { onSelected(key) },
                     contentAlignment = Alignment.Center
                 ) {
