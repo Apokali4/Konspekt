@@ -30,7 +30,7 @@ jobs:
           mkdir -p .build-source
           unzip -q Konspekt-glass-tuned.zip -d .build-source
           PROJECT_DIR="$GITHUB_WORKSPACE/.build-source/Konspekt-main"
-          test -f "$PROJECT_DIR/gradlew"
+          test -f "$PROJECT_DIR/build.gradle.kts"
           test -f "$PROJECT_DIR/verify_native_project.py"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
@@ -62,7 +62,7 @@ jobs:
           python3 verify_native_project.py
 
       - name: Resolve dependencies and compile debug and release variants
-        run: cd "$PROJECT_DIR" && ./gradlew :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
+        run: gradle -p "$PROJECT_DIR" :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
 
       - name: Run Android Lint on release variant
         run: cd "$PROJECT_DIR" && ./gradlew :app:lintRelease --stacktrace --no-daemon
