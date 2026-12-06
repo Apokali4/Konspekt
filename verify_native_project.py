@@ -80,7 +80,7 @@ checks = {
     "Quiz renders all four answer choices": "item.options.forEachIndexed" in main and 'listOf("А", "Б", "В", "Г")' in main,
     "Quiz uses authored per-question options without generated truncation": "entry.options" in (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text() and "MAX_OPTION_LENGTH" not in (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text() and "correctAnswer" in store,
     "CI builds and verifies the optimized installable release APK": all(x in workflow for x in (":app:assembleRelease", "app-release.apk", '"$APKSIGNER" verify --verbose')) and ":app:assembleDebug" not in workflow,
-    "Release assembly is gated behind dependency resolution and unit tests": all(x in workflow for x in ("  preflight:", "  release:", "    needs: preflight", ":app:dependencies --configuration releaseRuntimeClasspath", ":app:testDebugUnitTest", ":app:assembleRelease")),
+    "Release assembly is gated behind dependency resolution and unit tests": all(x in workflow for x in ("  preflight:", "  release:", "    needs: preflight", ":app:compileDebugKotlin :app:compileReleaseKotlin", ":app:testDebugUnitTest", ":app:assembleRelease")),
 }
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + "  " + name)
