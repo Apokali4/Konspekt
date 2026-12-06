@@ -1,27 +1,13 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-    <!-- Deep graphite leather cover and visible page block -->
-    <path android:fillColor="#101923" android:pathData="M18,35 C29,28 43,30 53,38 C63,30 79,28 90,35 L90,83 C77,77 64,79 53,88 C42,79 29,77 18,83 Z"/>
-    <path android:fillColor="#536575" android:pathData="M20,33 C31,27 44,30 53,37 L53,82 C43,75 30,73 20,79 Z"/>
-    <path android:fillColor="#394B5A" android:pathData="M86,33 C75,27 62,30 53,37 L53,82 C63,75 76,73 86,79 Z"/>
-    <path android:fillColor="#F4EBDD" android:pathData="M23,35 C33,31 44,34 51,40 L51,77 C42,71 32,70 23,75 Z"/>
-    <path android:fillColor="#E7DCC9" android:pathData="M83,35 C73,31 62,34 55,40 L55,77 C64,71 74,70 83,75 Z"/>
-    <path android:fillColor="#FFFFFF" android:pathData="M26,38 C35,35 43,38 49,43 L49,72 C42,68 34,67 26,71 Z"/>
-    <path android:fillColor="#F8F1E5" android:pathData="M80,38 C71,35 63,38 57,43 L57,72 C64,68 72,67 80,71 Z"/>
-    <!-- Fine printed lines on both pages -->
-    <path android:fillColor="#A99A83" android:pathData="M30,47h15v1.4H30zM30,52h16v1.4H30zM30,57h14v1.4H30zM30,62h16v1.4H30zM63,47h15v1.4H63zM62,52h16v1.4H62zM64,57h14v1.4H64zM62,62h16v1.4H62z"/>
-    <!-- Spine, page edges, ribbon -->
-    <path android:fillColor="#C5B394" android:pathData="M51,39 Q53,37 55,39 L55,84 Q53,82 51,84 Z"/>
-    <path android:fillColor="#B79D75" android:pathData="M71,29h6v32l-3,-3 -3,3z"/>
-    <path android:fillColor="#D8C8A9" android:pathData="M18,80 Q35,72 53,84 Q71,72 90,80v4Q71,77 53,89Q35,77 18,84z"/>
-    <!-- Leather corner tooling and small gold title plaque -->
-    <path android:fillColor="#B99A68" android:pathData="M23,36h7v1.5h-5.5v5H23zM78,36h5v6.5h-1.5v-5H78z"/>
-    <path android:fillColor="#B99A68" android:pathData="M43,22h22v9H43z"/>
-    <path android:fillColor="#263440" android:pathData="M45,24h18v5H45z"/>
-    <path android:fillColor="#D8C8A9" android:pathData="M51,25h6v1h-6zM49,27h10v1h-10z"/>
-    <!-- Subtle book shadow/base -->
-    <path android:fillColor="#0B121A" android:pathData="M15,84Q34,76 53,87Q72,76 93,84v4Q72,79 53,91Q34,79 15,88z"/>
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+<path android:fillColor="#102331" android:pathData="M12,39 C27,29 42,33 53,42 C64,33 81,29 96,39 L96,88 C80,80 65,83 53,94 C41,83 26,80 12,88 Z"/>
+<path android:fillColor="#2C6675" android:pathData="M15,38 C29,31 43,35 53,43 L53,86 C41,78 27,77 15,83 Z"/>
+<path android:fillColor="#245365" android:pathData="M93,38 C77,31 63,35 53,43 L53,86 C65,78 79,77 93,83 Z"/>
+<path android:fillColor="#EAF8F7" android:pathData="M18,40 C30,35 42,38 50,46 L50,79 C39,73 28,72 18,78 Z"/>
+<path android:fillColor="#D8F0EF" android:pathData="M90,40 C78,35 64,38 56,46 L56,79 C67,73 80,72 90,78 Z"/>
+<path android:fillColor="#FFFFFF" android:pathData="M22,43 C32,39 42,42 48,49 L48,74 C39,69 30,69 22,74 Z"/>
+<path android:fillColor="#F2FCFB" android:pathData="M86,43 C76,39 66,42 58,49 L58,74 C67,69 78,69 86,74 Z"/>
+<path android:fillColor="#79C9CC" android:pathData="M27,53h16v1.5H27zM27,59h17v1.5H27zM28,65h14v1.5H28zM65,53h16v1.5H65zM64,59h17v1.5H64zM66,65h14v1.5H66z"/>
+<path android:fillColor="#55D5D5" android:pathData="M51,43 Q53,41 55,43 L55,88 Q53,85 51,88 Z"/>
+<path android:fillColor="#70E3E1" android:pathData="M70,30h7v31l-3.5,-4 -3.5,4z"/>
+<path android:fillColor="#59D6D5" android:pathData="M12,84Q33,76 53,89Q73,76 96,84v5Q73,81 53,95Q33,81 12,89z"/>
 </vector>

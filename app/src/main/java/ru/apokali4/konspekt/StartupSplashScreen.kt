@@ -88,7 +88,7 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    if (isDark) listOf(Color(0xFF0B1118), Color(0xFF1C2935), Color(0xFF334451)) else listOf(Color(0xFFE9E0D0), Color(0xFFF5F0E6), Color(0xFFF8F4EB))
+                    if (isDark) listOf(Color(0xFF07131F), Color(0xFF173344), Color(0xFF245064)) else listOf(Color(0xFFE6F0F5), Color(0xFFDCE8F0), Color(0xFFF0EAF5))
                 )
             ),
         contentAlignment = Alignment.Center
@@ -98,7 +98,7 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
                 .size(310.dp)
                 .background(
                     Brush.radialGradient(
-                        listOf(Color(0x88B8A58A).copy(alpha = glow * 0.72f), Color.Transparent)
+                        listOf(Color(0x8872E0E2).copy(alpha = glow * 0.72f), Color.Transparent)
                     ),
                     RoundedCornerShape(50)
                 )
@@ -124,8 +124,8 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
             )
             Spacer(Modifier.height(38.dp))
             Text(
-                text = "Конспект",
-                color = if (isDark) Color(0xFFF0F3F5) else Color(0xFF302B24),
+                text = "Конспект 2.0",
+                color = if (isDark) Color(0xFFF0F3F5) else Color(0xFF243743),
                 fontSize = 34.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.2.sp
@@ -133,7 +133,7 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
             Spacer(Modifier.height(8.dp))
             Text(
                 text = "Учись · Повторяй · Закрепляй",
-                color = if (isDark) Color(0xFFB5C0C9) else Color(0xFF6F665A),
+                color = if (isDark) Color(0xFFB5C0C9) else Color(0xFF607782),
                 fontSize = 14.sp
             )
             Spacer(Modifier.height(42.dp))
@@ -141,20 +141,20 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(7.dp)
-                    .background(if (isDark) Color(0xFF435463) else Color(0xFFD0C5B5), RoundedCornerShape(50))
+                    .background(if (isDark) Color(0xFF294858) else Color(0xFFC5D9DF), RoundedCornerShape(50))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(progress.coerceIn(0f, 1f))
                         .fillMaxHeight()
                         .background(
-                            Brush.horizontalGradient(listOf(Color(0xFF9A8467), Color(0xFFD7C7AD))),
+                            Brush.horizontalGradient(listOf(Color(0xFF168F98), Color(0xFF72D8D8))),
                             RoundedCornerShape(50)
                         )
                 )
             }
             Spacer(Modifier.height(14.dp))
-            Text(status, color = if (isDark) Color(0xFFDCE3E8) else Color(0xFF6F665A), fontSize = 14.sp)
+            Text(status, color = if (isDark) Color(0xFFDCE3E8) else Color(0xFF607782), fontSize = 14.sp)
             Spacer(Modifier.height(28.dp))
             val labels = listOf("Запуск приложения", "Загрузка библиотеки", "Подготовка интерфейса")
             labels.forEachIndexed { index, label ->
@@ -168,14 +168,14 @@ internal fun StartupSplashScreen(step: Int, isDark: Boolean) {
                 ) {
                     Text(
                         text = if (done) "✓" else if (active) "◌" else "·",
-                        color = if (done) Color(0xFF69E58C) else Color(0xFFB8A58A),
+                        color = if (done) Color(0xFF69E58C) else Color(0xFF59C9CD),
                         fontSize = 20.sp,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = label,
-                        color = if (active || done) { if (isDark) Color(0xFFF0F3F5) else Color(0xFF302B24) } else Color(0xFF8A8175),
+                        color = if (active || done) { if (isDark) Color(0xFFF0F3F5) else Color(0xFF243743) } else Color(0xFF80949C),
                         fontSize = 14.sp
                     )
                 }

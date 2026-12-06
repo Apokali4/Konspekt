@@ -95,7 +95,9 @@ private enum class Page(val key: String, val title: String) {
 private fun KonspektApp() {
     val context = LocalContext.current
     var startupError by remember { mutableStateOf<String?>(null) }
-    val store by produceState<LibraryStore?>(initialValue = null) {
+    var showTitleSplash by remember { mutableStateOf(true) }
+    val store by produceState<LibraryStore?>(initialValue = null, showTitleSplash) {
+        if (showTitleSplash) return@produceState
         value = try {
             withContext(Dispatchers.IO) { LibraryStore(context.applicationContext) }
         } catch (failure: kotlinx.coroutines.CancellationException) {
@@ -183,6 +185,11 @@ private fun KonspektApp() {
         }
     }
 
+    if (showTitleSplash) {
+        TitleSplashScreen(isDark = darkTheme, onFinished = { showTitleSplash = false })
+        return
+    }
+
     if (startupError != null) {
         Box(Modifier.fillMaxSize().background(if (darkTheme) Color(0xFF101923) else Color(0xFFF0E8DA)), contentAlignment = Alignment.Center) {
             Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -198,7 +205,7 @@ private fun KonspektApp() {
         return
     }
 
-    val appAccent = if (darkTheme) Color(0xFFC5A77E) else Color(0xFF8C6D48)
+    val appAccent = if (darkTheme) Color(0xFF79DCE0) else Color(0xFF168F98)
     val appColorScheme = remember(darkTheme, appAccent) {
         if (darkTheme) darkColorScheme(
             primary = appAccent,
@@ -267,14 +274,16 @@ private fun KonspektApp() {
                             Spacer(Modifier.height(12.dp))
                             Text("КОНСПЕКТ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         }
-                        when (page) {
-                            Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
-                            Page.STUDY -> StudyScreen(material = selected ?: materials.firstOrNull(), store = store, onBack = { selected = null; page = Page.HOME })
-                            Page.SETTINGS -> SettingsScreen(
-                                message = importMessage, themeMode = themeMode,
-                                onThemeModeChange = { themeMode = it; preferences.edit().putString("theme_mode", it).apply() },
-                                onAddFile = { importFile.launch(arrayOf("*/*")) },
-                            )
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            when (page) {
+                                Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
+                                Page.STUDY -> StudyScreen(material = selected ?: materials.firstOrNull(), store = store, onBack = { selected = null; page = Page.HOME })
+                                Page.SETTINGS -> SettingsScreen(
+                                    message = importMessage, themeMode = themeMode,
+                                    onThemeModeChange = { themeMode = it; preferences.edit().putString("theme_mode", it).apply() },
+                                    onAddFile = { importFile.launch(arrayOf("*/*")) },
+                                )
+                            }
                         }
                     }
                     GlassSegmentedControl(
@@ -965,7 +974,7 @@ private fun QuestionIllustration(assetName: String) {
 
 @Composable
 private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange: (String) -> Unit, onAddFile: () -> Unit) {
-    LazyColumn(contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 22.dp, bottom = 132.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item {
@@ -996,6 +1005,7 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
                     Text("Номер сборки: ${ru.apokali4.konspekt.BuildConfig.VERSION_CODE}", style = MaterialTheme.typography.bodyMedium)
                     HorizontalDivider()
                     Text("Спасибо, что используешь «Конспект»!", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text("by Apokali4", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Medium)
                 }
             }
         }
