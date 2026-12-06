@@ -271,7 +271,6 @@ private fun KonspektApp() {
                                 message = importMessage, themeMode = themeMode,
                                 onThemeModeChange = { themeMode = it; preferences.edit().putString("theme_mode", it).apply() },
                                 onAddFile = { importFile.launch(arrayOf("*/*")) },
-                                onImportDatabase = { importDatabaseFile.launch(arrayOf("*/*")) },
                             )
                         }
                     }
@@ -553,37 +552,61 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
     var quizSeed by remember(material.id) { mutableIntStateOf(0) }
     var quizSessionSaved by remember(material.id) { mutableStateOf(false) }
     var quizStartedAt by remember(material.id) { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    var cardsIndex by remember(material.id) { mutableIntStateOf(0) }
-    var cardsSelected by remember(material.id) { mutableStateOf<String?>(null) }
-    var cardsCorrect by remember(material.id) { mutableIntStateOf(0) }
-    var cardsSeed by remember(material.id) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val quiz = remember(material.id, entries, quizSeed) { QuizGenerator.create(entries, random = Random(quizSeed)) }
-    val cards = remember(material.id, entries, cardsSeed) { QuizGenerator.create(entries, random = Random(cardsSeed)) }
     val glossary = material.glossary.entries.filter {
         search.isBlank() || it.key.contains(search, true) || it.value.contains(search, true)
     }.sortedBy { it.key.lowercase() }
 
     Box(Modifier.fillMaxSize()) {
         when (kind) {
-            "Карточки" -> QuizScreen(
-                modifier = Modifier.fillMaxSize(),
-                questions = cards, index = cardsIndex, selected = cardsSelected, correct = cardsCorrect,
-                autoAdvance = false, modeTitle = "Карточка", finishTitle = "Карточки пройдены",
-                nextLabel = "Следующая карточка", restartLabel = "Перемешать карточки",
-                onAnswer = { answer ->
-                    if (cardsSelected == null) {
-                        cardsSelected = answer
-                        if (answer == cards.getOrNull(cardsIndex)?.correctAnswer) cardsCorrect++
+            "Практика" -> LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 66.dp, bottom = 112.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item {
+                    Text(
+                        "${material.practice.size} практических заданий · рецепты на латинском языке",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                if (material.practice.isEmpty()) {
+                    item {
+                        UltraGlassSurface(Modifier.fillMaxWidth()) {
+                            Text("Практические задания пока отсутствуют.", Modifier.padding(18.dp))
+                        }
                     }
-                },
-                onNext = {
-                    if (cardsIndex + 1 < cards.size) { cardsIndex++; cardsSelected = null }
-                    else { cardsIndex = cards.size; cardsSelected = null }
-                },
-                onRestart = { cardsSeed++; cardsIndex = 0; cardsSelected = null; cardsCorrect = 0 }
-            )
-            "Словарь" -> LazyColumn(
+                }
+                items(material.practice, key = { it.id }) { task ->
+                    UltraGlassSurface(Modifier.fillMaxWidth()) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                "Практическое задание №${task.number}",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Text(
+                                "Рецепт на латинском",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                task.recipe,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }            "Словарь" -> LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = 66.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -687,14 +710,13 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                 Text("‹", fontSize = 32.sp, fontWeight = FontWeight.Normal, lineHeight = 32.sp)
             }
             GlassSegmentedControl(
-                items = listOf("Конспект" to "Конспект", "Карточки" to "Карточки", "Тест" to "Тест", "Словарь" to "Словарь"),
+                items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Тест" to "Тест", "Словарь" to "Словарь"),
                 selected = kind,
                 onSelected = {
                     kind = it
                     search = ""
                     expandedQuestion = null
                     quizIndex = 0; quizSelected = null; quizCorrect = 0; quizSeed++
-                    cardsIndex = 0; cardsSelected = null; cardsCorrect = 0; cardsSeed++
                     quizSessionSaved = false
                     if (it == "Тест") quizStartedAt = android.os.SystemClock.elapsedRealtime()
                 },
@@ -832,7 +854,7 @@ private fun QuestionIllustration(assetName: String) {
 }
 
 @Composable
-private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange: (String) -> Unit, onAddFile: () -> Unit, onImportDatabase: () -> Unit) {
+private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange: (String) -> Unit, onAddFile: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
@@ -854,8 +876,6 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
         item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Добавляй конспекты и учебные материалы. Каждый файл появится отдельной карточкой в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { GlassActionButton(onClick = onAddFile, modifier = Modifier.fillMaxWidth()) { Text("＋  Добавить файл") } }
-        item { Text("Для переноса материалов из старой версии выбери файл library.sqlite3.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        item { GlassActionButton(onClick = onImportDatabase, modifier = Modifier.fillMaxWidth()) { Text("Перенести базу из старой версии") } }
         if (message.isNotBlank()) item { Text(message, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("О приложении", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item {
