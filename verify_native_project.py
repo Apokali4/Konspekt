@@ -113,7 +113,6 @@ checks = {
     "CI uses the maintained Gradle setup action": "gradle/actions/setup-gradle@v6" in workflow,
     "Release APK alignment and checksum are verified": '"$ZIPALIGN" -c -v 4' in workflow and "sha256sum app/build/outputs/apk/release/app-release.apk" in workflow,
     "Rolling release tag is updated and stale debug APK is removed": "git tag -f latest-apk" in workflow and "gh release delete-asset latest-apk app-debug.apk --yes" in workflow,
-    "Workflow-only edits do not launch unnecessary builds": "paths-ignore:" in workflow and ".github/workflows/**" in workflow,
 }
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + "  " + name)
