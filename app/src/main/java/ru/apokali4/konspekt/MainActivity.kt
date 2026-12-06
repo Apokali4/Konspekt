@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 import kotlin.random.Random
 import io.github.itshedimisawi.vitro.Glass
 import io.github.itshedimisawi.vitro.GlassBackdrop
+import io.github.itshedimisawi.vitro.LocalGlassDarkTheme
 import io.github.itshedimisawi.vitro.glassBackdrop
 import io.github.itshedimisawi.vitro.glassEffect
 import io.github.itshedimisawi.vitro.rememberGlassBackdrop
@@ -222,7 +223,10 @@ private fun KonspektApp() {
                     )
                 )
             }
-            CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+            CompositionLocalProvider(
+                LocalGlassBackdrop provides backdrop,
+                LocalGlassDarkTheme provides darkTheme
+            ) {
                 Scaffold(
                     containerColor = Color.Transparent,
                     bottomBar = {
@@ -278,10 +282,12 @@ private fun UltraGlassSurface(
 @Composable
 private fun SoftGlassSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
-    Box(modifier.fillMaxWidth().glassEffect(backdrop, Glass.Regular.copy(
-        blurRadius = 5.dp, refractionHeight = 16.dp, refractionAmount = 24.dp,
-        saturation = 1.18f, brightness = 0.18f, highlightIntensity = 0.9f,
-        shadowOpacity = 0.12f
+    Box(modifier.fillMaxWidth().glassEffect(backdrop, Glass.Clear.copy(
+        blurRadius = 14.dp, refractionHeight = 30.dp, refractionAmount = 44.dp,
+        dispersion = 0.075f, magnification = 1.08f, saturation = 1.45f,
+        brightness = 0.32f, dimming = 0.12f, tint = Color.White.copy(alpha = 0.16f),
+        highlightIntensity = 1f, shadowRadius = 28.dp, shadowOffset = 8.dp,
+        shadowOpacity = 0.26f
     ), RoundedCornerShape(28.dp))) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
@@ -292,11 +298,12 @@ private fun SoftGlassSurface(modifier: Modifier = Modifier, content: @Composable
 @Composable
 private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
-    Box(modifier.fillMaxWidth().glassEffect(backdrop, Glass.Regular.copy(
-        blurRadius = 7.dp, refractionHeight = 18.dp, refractionAmount = 30.dp,
-        dispersion = 0.018f, saturation = 1.24f, brightness = 0.12f,
-        highlightIntensity = 1f, shadowRadius = 22.dp, shadowOffset = 6.dp,
-        shadowOpacity = 0.14f
+    Box(modifier.fillMaxWidth().glassEffect(backdrop, Glass.Clear.copy(
+        blurRadius = 16.dp, refractionHeight = 32.dp, refractionAmount = 48.dp,
+        dispersion = 0.085f, magnification = 1.10f, saturation = 1.5f,
+        brightness = 0.34f, dimming = 0.14f, tint = Color.White.copy(alpha = 0.18f),
+        highlightIntensity = 1f, shadowRadius = 32.dp, shadowOffset = 10.dp,
+        shadowOpacity = 0.30f
     ), RoundedCornerShape(28.dp))) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
@@ -307,9 +314,11 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
 @Composable
 private fun GlassActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
-    Box(modifier.glassEffect(backdrop, Glass.Regular.interactive().copy(
-        blurRadius = 4.dp, refractionHeight = 12.dp, refractionAmount = 18.dp,
-        saturation = 1.15f, brightness = 0.16f, highlightIntensity = 0.9f
+    Box(modifier.glassEffect(backdrop, Glass.Clear.interactive().copy(
+        blurRadius = 12.dp, refractionHeight = 24.dp, refractionAmount = 38.dp,
+        dispersion = 0.065f, magnification = 1.06f, saturation = 1.4f,
+        brightness = 0.30f, dimming = 0.08f, tint = Color.White.copy(alpha = 0.14f),
+        highlightIntensity = 1f, shadowRadius = 24.dp, shadowOffset = 7.dp, shadowOpacity = 0.24f
     ), RoundedCornerShape(999.dp)).clickable(onClick = onClick)) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
@@ -334,21 +343,32 @@ private fun GlassSegmentedControl(
             Box(
                 Modifier.weight(1f).height(height).glassEffect(
                     backdrop,
-                    (if (isSelected) Glass.Regular.copy(
-                        brightness = 0.22f, saturation = 1.25f, refractionHeight = 13.dp,
-                        refractionAmount = 22.dp, highlightIntensity = 1f
-                    ) else Glass.Regular.copy(
-                        blurRadius = 3.dp, brightness = 0.08f, saturation = 1.12f,
-                        refractionHeight = 10.dp, refractionAmount = 16.dp,
-                        highlightIntensity = 0.72f, shadowOpacity = 0.08f
+                    (if (isSelected) Glass.Clear.copy(
+                        blurRadius = 12.dp, brightness = 0.34f, saturation = 1.4f,
+                        refractionHeight = 24.dp, refractionAmount = 38.dp,
+                        dispersion = 0.065f, magnification = 1.06f,
+                        tint = Color.White.copy(alpha = 0.18f),
+                        highlightIntensity = 1f, shadowRadius = 20.dp, shadowOpacity = 0.24f
+                    ) else Glass.Clear.copy(
+                        blurRadius = 10.dp, brightness = 0.24f, saturation = 1.3f,
+                        refractionHeight = 20.dp, refractionAmount = 32.dp,
+                        dispersion = 0.05f, magnification = 1.04f,
+                        tint = Color.White.copy(alpha = 0.12f),
+                        highlightIntensity = 0.95f, shadowOpacity = 0.18f
                     )).interactive(),
                     RoundedCornerShape(999.dp)
                 ).clickable { onSelected(key) },
                 contentAlignment = Alignment.Center
             ) {
-                Text(label, color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    maxLines = 1, softWrap = false)
+                Text(
+                    label,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = 14.sp,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
             }
         }
     }
@@ -619,7 +639,7 @@ private fun QuizScreen(
                                 .clickable(enabled = selected == null) { onAnswer(option) }
                         ) {
                             Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                Modifier.fillMaxWidth().heightIn(min = 68.dp).padding(horizontal = 14.dp, vertical = 12.dp),
                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
                             ) {
@@ -633,9 +653,10 @@ private fun QuizScreen(
                                 Text(
                                     option,
                                     modifier = Modifier.weight(1f),
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.onSurface,
-                                    softWrap = true
+                                    softWrap = true,
+                                    overflow = androidx.compose.ui.text.style.TextOverflow.Clip
                                 )
                             }
                         }
