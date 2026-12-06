@@ -21,6 +21,12 @@ data class Material(
 
 data class StudyEntry(val id: String, val number: String, val question: String, val answer: String, val recipe: String = "", val illustration: String = "", val options: List<String> = emptyList(), val correctAnswer: String = "")
 
+internal fun studyEntryId(section: String, number: String, index: Int): String {
+    require(section.isNotBlank()) { "Section must not be blank" }
+    require(index >= 0) { "Entry index must not be negative" }
+    return "${section}_${number.ifBlank { "unnumbered" }}_${index}"
+}
+
 class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite3", null, 1) {
     companion object {
         private val pharmacologyIllustrations = mapOf(
@@ -313,7 +319,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
                         val number = item.optString("n", (i + 1).toString())
                         val optionsJson = item.optJSONArray("options")
                         val options = if (optionsJson == null) emptyList() else (0 until optionsJson.length()).map { optionsJson.optString(it) }
-                        add(StudyEntry("${key}_$number", number, item.optString("q"), item.optString("a"), item.optString("rx"), if (key == "questions") pharmacologyIllustrations[number].orEmpty() else "", options, item.optString("correctAnswer")))
+                        add(StudyEntry(studyEntryId(key, number, i), number, item.optString("q"), item.optString("a"), item.optString("rx"), if (key == "questions") pharmacologyIllustrations[number].orEmpty() else "", options, item.optString("correctAnswer")))
                     }
                 }
                 val glossaryJson = json.optJSONObject("glossary") ?: JSONObject()
