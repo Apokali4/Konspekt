@@ -48,8 +48,8 @@ dependencies {
     implementation("org.json:json:20250517")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 
-    // PrismalAGSL: Compose-native backdrop sampling, AGSL lens refraction and dispersion.
-    implementation("com.github.styropyr0.PrismalAGSL:Prismal:v1.0.7")
+    // PrismalAGSL multi-module artifact: group=owner, repo=PrismalAGSL, module=Prismal.
+    implementation("com.github.styropyr0:PrismalAGSL:Prismal:v1.0.7")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
