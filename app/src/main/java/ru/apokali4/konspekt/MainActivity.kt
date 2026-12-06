@@ -257,49 +257,31 @@ private fun KonspektApp() {
                 LocalGlassDarkTheme provides darkTheme,
                 LocalContentColor provides appColorScheme.onSurface
             ) {
-                Scaffold(
-                    containerColor = Color.Transparent,
-                    bottomBar = {
-                        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)) {
-                            GlassSegmentedControl(
-                                items = Page.entries.map { it.key to it.title },
-                                selected = page.key,
-                                onSelected = { key -> page = Page.entries.first { it.key == key } },
-                                modifier = Modifier.fillMaxWidth(),
-                                height = 58.dp,
-                            )
-                        }
-                    }
-                ) { insets ->
-                    Column(Modifier.fillMaxSize().padding(insets).padding(horizontal = 18.dp)) {
+                Box(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 18.dp).padding(bottom = 82.dp)) {
                         if (page != Page.STUDY) {
                             Spacer(Modifier.height(12.dp))
                             Text("КОНСПЕКТ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                         }
                         when (page) {
                             Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
-                            Page.STUDY -> StudyScreen(
-                                material = selected ?: materials.firstOrNull(),
-                                store = store,
-                                onBack = { selected = null; page = Page.HOME },
-                            )
+                            Page.STUDY -> StudyScreen(material = selected ?: materials.firstOrNull(), store = store, onBack = { selected = null; page = Page.HOME })
                             Page.SETTINGS -> SettingsScreen(
-                                message = importMessage,
-                                themeMode = themeMode,
-                                onThemeModeChange = {
-                                    themeMode = it
-                                    preferences.edit().putString("theme_mode", it).apply()
-                                },
+                                message = importMessage, themeMode = themeMode,
+                                onThemeModeChange = { themeMode = it; preferences.edit().putString("theme_mode", it).apply() },
                                 onAddFile = { importFile.launch(arrayOf("*/*")) },
                                 onImportDatabase = { importDatabaseFile.launch(arrayOf("*/*")) },
                             )
                         }
                     }
+                    GlassSegmentedControl(
+                        items = Page.entries.map { it.key to it.title }, selected = page.key,
+                        onSelected = { key -> page = Page.entries.first { it.key == key } },
+                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 10.dp).navigationBarsPadding(),
+                        height = 58.dp
+                    )
                 }
-            }
-        }
-    }
-}
 
 @Composable
 private fun appGlassMaterial(dark: Boolean, strong: Boolean): Glass =
