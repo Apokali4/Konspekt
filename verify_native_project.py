@@ -33,7 +33,7 @@ compile(Path(__file__).read_text(encoding="utf-8"), __file__, "exec")
 
 checks = {
     "Jetpack Compose activity": "setContent { KonspektApp() }" in main,
-    "Native Compose UI uses visible Liquid Glass refraction with restrained surfaces": all(x in main for x in ("rememberPrismalGlassLayer()", ".prismalGlassLayer(backdrop)", "PrismalGlassSurface(", "PrismalRoundedRectangle(28.dp)", "blurRadius = 8.dp", "refractionAmountPx = with(density) { 30.dp.toPx() }", "saturation = 1.8f", "chromaticAberration = 0f")) and all(x not in main for x in ("graphicsLayer(", "depthEffect = true", "rememberInfiniteTransition(")) and "Glasmio" not in main,
+    "Vitro AGSL Liquid Glass replaces Prismal": all(x in main for x in ("rememberGlassBackdrop()", ".glassBackdrop(backdrop)", ".glassEffect(", "Glass.Regular.copy(", "refractionAmount = 30.dp")) and all(x not in main + gradle for x in ("Prismal", "prismal", "styropyr0")) and "io.github.itshedimisawi:vitro:0.1.0" in gradle,
     "No WebView wrapper": "WebView" not in main and "android.webkit" not in main,
     "SQLite local materials": "CREATE TABLE IF NOT EXISTS materials" in store,
     "Bundled pharmacology asset exists": asset.is_file(),
@@ -53,6 +53,7 @@ checks = {
     "Quiz automatically advances after an answer": "delay(700)" in main and "LaunchedEffect(selected, index)" in main,
     "Settings omit the supported-format list": "Поддерживаются PDF" not in main,
     "Bottom navigation stays visible in the study screen": "bottomBar = {" in main,
+    "Study mode capsules have visible independent spacing": "horizontalArrangement = Arrangement.spacedBy(9.dp)" in main and ".height(height).glassEffect(" in main,
     "Four-choice quiz starts immediately": '"Тест" -> QuizScreen' in main and "item.options.forEachIndexed" in main and "Настройка теста" not in main,
     "Original course glossary restored": len(glossary) >= 100 and all(str(k).strip() and str(v).strip() for k, v in glossary.items()),
     "Existing installs receive glossary migration": "UPDATE materials SET content_json = ? WHERE id = ?" in store,
@@ -65,7 +66,7 @@ checks = {
     "No APK import feature": "importStudyApk" not in main + store and "StudyApkParser" not in main + store,
     "Questions and practice parsing": 'entries("questions")' in store and 'entries("practice")' in store,
     "JitPack repository is configured": 'maven(url = "https://jitpack.io")' in (root / "settings.gradle.kts").read_text(),
-    "PrismalAGSL published v1.0.7 aggregate AAR coordinates are exact": 'implementation("com.github.styropyr0:PrismalAGSL:v1.0.7")' in gradle,
+    "Vitro Maven Central dependency coordinates are exact": 'implementation("io.github.itshedimisawi:vitro:0.1.0")' in gradle,
     "Android launcher activity": "android.intent.action.MAIN" in manifest,
     "Branded launcher icon configured": 'android:icon="@mipmap/ic_launcher"' in manifest,
     "Native splash screen configured": "windowSplashScreenAnimatedIcon" in (root / "app/src/main/res/values/styles.xml").read_text(),
