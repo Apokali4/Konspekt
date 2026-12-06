@@ -13,6 +13,9 @@ course = json.loads(asset.read_text(encoding="utf-8")) if asset.exists() else {}
 questions = course.get("questions", [])
 glossary = course.get("glossary", {})
 workflow = (root / ".github/workflows/android.yml").read_text()
+# Fail early on verifier syntax errors before any project assertions.
+compile(Path(__file__).read_text(encoding="utf-8"), __file__, "exec")
+
 checks = {
     "Jetpack Compose activity": "setContent { KonspektApp() }" in main,
     "Native Compose glass UI uses PrismalAGSL backdrop and refractive surfaces": all(x in main for x in ("rememberPrismalGlassLayer()", ".prismalGlassLayer(backdrop)", "PrismalGlassSurface(", "PrismalRoundedRectangle(28.dp)", "chromaticAberration = 0.22f", "GlassSegmentedControl(")) and "Glasmio" not in main,
@@ -46,7 +49,7 @@ checks = {
     "Legacy SQLite import retained": "fun importDatabase(uri: Uri)" in store and "validateLegacyDatabase" in store,
     "No APK import feature": "importStudyApk" not in main + store and "StudyApkParser" not in main + store,
     "Questions and practice parsing": 'entries("questions")' in store and 'entries("practice")' in store,
-    "PrismalAGSL v1.0.7 dependency replaces Glasmio": "com.github.styropyr0:Prismal:1.0.7" in gradle and "glasmio-" not in gradle and "Glasmio" not in main,
+    "PrismalAGSL v1.0.7 dependency replaces Glasmio": "com.github.styropyr0:PrismalAGSL:Prismal:1.0.7" in gradle and "glasmio-" not in gradle and "Glasmio" not in main,
     "Android launcher activity": "android.intent.action.MAIN" in manifest,
     "Branded launcher icon configured": 'android:icon="@mipmap/ic_launcher"' in manifest,
     "Native splash screen configured": "windowSplashScreenAnimatedIcon" in (root / "app/src/main/res/values/styles.xml").read_text(),
@@ -60,7 +63,7 @@ checks = {
     "Animated Compose startup screen is implemented": "StartupSplashScreen(step = startupStep, isDark = darkTheme)" in main and "rememberInfiniteTransition" in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text(),
     "SQLite helper and bundled seeding initialize off the main thread": "withContext(Dispatchers.IO) { LibraryStore(context.applicationContext) }" in main and "init {\\n        ensureBundledPharmacology()" not in store,
     "Imported text files are visible in the study screen": "material.sourceText.isNotBlank()" in main and "SelectionContainer" in main and "material.sourceText" in main,
-    "Imported database backup is retained until validation and seeding finish": store.find("backup.delete()") > store.find("ensureBundledPharmacology()") and "catch (failure: Throwable)" in store and "backup.copyTo(target, overwrite = true)" in store,
+    "Imported database backup is retained until validation and seeding finish": store.find("backup.delete()", store.find("if (!temp.renameTo(target))")) > store.find("ensureBundledPharmacology()", store.find("if (!temp.renameTo(target))")) and "catch (failure: Throwable)" in store and "backup.copyTo(target, overwrite = true)" in store,
     "Library loads off the main thread before the home screen": "withContext(Dispatchers.IO) { library.all() }" in main and "startupComplete = true" in main,
     "Splash remains visible for at least four seconds": "minimumSplashDuration = 4_000L" in main and "startupStartedAt" in main,
     "Library loading stage has a visible two-and-a-half-second hold": "delay(2_500)" in main,
