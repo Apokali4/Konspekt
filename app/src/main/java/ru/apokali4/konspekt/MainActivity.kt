@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
 import kotlin.random.Random
 import com.styropyr0.prismal.PrismalBackdrop
 import com.styropyr0.prismal.PrismalGlassSurface
@@ -107,6 +108,7 @@ private fun KonspektApp(store: LibraryStore) {
     var selected by remember { mutableStateOf<Material?>(null) }
     var importMessage by remember { mutableStateOf("") }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val preferences = remember { context.getSharedPreferences("konspekt_settings", android.content.Context.MODE_PRIVATE) }
     var themeMode by remember { mutableStateOf(preferences.getString("theme_mode", "system") ?: "system") }
     val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
@@ -119,9 +121,18 @@ private fun KonspektApp(store: LibraryStore) {
 
     val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            runCatching { store.importStudyFile(uri); materials = store.all() }
-                .onSuccess { importMessage = "Файл добавлен в библиотеку. Материалов: $it" }
-                .onFailure { importMessage = it.message ?: "Не удалось добавить файл" }
+            scope.launch {
+                runCatching {
+                    val count = withContext(Dispatchers.IO) { store.importStudyFile(uri) }
+                    val updatedMaterials = withContext(Dispatchers.IO) { store.all() }
+                    updatedMaterials to count
+                }.onSuccess { (updatedMaterials, count) ->
+                    materials = updatedMaterials
+                    importMessage = "Файл добавлен в библиотеку. Материалов: $count"
+                }.onFailure {
+                    importMessage = it.message ?: "Не удалось добавить файл"
+                }
+            }
         }
     }
 
