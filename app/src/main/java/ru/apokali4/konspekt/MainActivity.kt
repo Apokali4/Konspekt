@@ -237,7 +237,10 @@ private fun KonspektApp() {
                     Brush.radialGradient(listOf(Color(0xFF6E9DBB).copy(alpha = 0.28f), Color.Transparent))
                 ))
             }
-            CompositionLocalProvider(LocalPrismalBackdrop provides backdrop) {
+            CompositionLocalProvider(
+                LocalPrismalBackdrop provides backdrop,
+                LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+            ) {
                 Scaffold(
                     containerColor = Color.Transparent,
                     bottomBar = {
