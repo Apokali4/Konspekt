@@ -39,12 +39,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlin.random.Random
-import com.styropyr0.prismal.PrismalBackdrop
-import com.styropyr0.prismal.PrismalGlassSurface
-import com.styropyr0.prismal.shapes.PrismalRoundedRectangle
-import com.styropyr0.prismal.sources.PrismalGlassLayer
-import com.styropyr0.prismal.sources.prismalGlassLayer
-import com.styropyr0.prismal.sources.rememberPrismalGlassLayer
+import io.github.itshedimisawi.vitro.Glass
+import io.github.itshedimisawi.vitro.GlassBackdrop
+import io.github.itshedimisawi.vitro.glassBackdrop
+import io.github.itshedimisawi.vitro.glassEffect
+import io.github.itshedimisawi.vitro.rememberGlassBackdrop
 import ru.apokali4.konspekt.data.LibraryStore
 import ru.apokali4.konspekt.data.Material
 import ru.apokali4.konspekt.data.StudyEntry
@@ -67,8 +66,8 @@ private object IllustrationBitmapCache {
     fun put(name: String, bitmap: Bitmap) { cache.put(name, bitmap) }
 }
 
-private val LocalPrismalBackdrop = staticCompositionLocalOf<PrismalBackdrop> {
-    error("Prismal backdrop is not provided")
+private val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop> {
+    error("Vitro glass backdrop is not provided")
 }
 
 private enum class Page(val key: String, val title: String) {
@@ -203,11 +202,11 @@ private fun KonspektApp() {
         )
     }
 
-    val backdrop = rememberPrismalGlassLayer()
+    val backdrop = rememberGlassBackdrop()
     MaterialTheme(colorScheme = appColorScheme) {
         Box(Modifier.fillMaxSize()) {
             Box(
-                Modifier.fillMaxSize().prismalGlassLayer(backdrop)
+                Modifier.fillMaxSize().glassBackdrop(backdrop)
             ) {
                 Box(
                     Modifier.fillMaxSize().background(
@@ -223,7 +222,7 @@ private fun KonspektApp() {
                     )
                 )
             }
-            CompositionLocalProvider(LocalPrismalBackdrop provides backdrop) {
+            CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
                 Scaffold(
                     containerColor = Color.Transparent,
                     bottomBar = {
@@ -277,24 +276,13 @@ private fun UltraGlassSurface(
 }
 
 @Composable
-private fun SoftGlassSurface(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    val backdrop = LocalPrismalBackdrop.current
-    val density = LocalDensity.current
-    PrismalGlassSurface(
-        backdrop = backdrop,
-        modifier = modifier.fillMaxWidth(),
-        shape = { PrismalRoundedRectangle(28.dp) },
-        blurRadius = 6.dp,
-        tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.035f,
-        saturation = 1.7f,
-        refractionHeightPx = with(density) { 12.dp.toPx() },
-        refractionAmountPx = with(density) { 24.dp.toPx() },
-        chromaticAberration = 0f,
-    ) {
+private fun SoftGlassSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val backdrop = LocalGlassBackdrop.current
+    Box(modifier.fillMaxWidth().glassEffect(backdrop, Glass.Regular.copy(
+        blurRadius = 5.dp, refractionHeight = 16.dp, refractionAmount = 24.dp,
+        saturation = 1.18f, brightness = 0.18f, highlightIntensity = 0.9f,
+        shadowOpacity = 0.12f
+    ), RoundedCornerShape(28.dp))) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
         }
@@ -302,24 +290,14 @@ private fun SoftGlassSurface(
 }
 
 @Composable
-private fun UltraGlassSurfaceFrame(
-    modifier: Modifier,
-    content: @Composable () -> Unit
-) {
-    val backdrop = LocalPrismalBackdrop.current
-    val density = LocalDensity.current
-    PrismalGlassSurface(
-        backdrop = backdrop,
-        modifier = modifier.fillMaxWidth(),
-        shape = { PrismalRoundedRectangle(28.dp) },
-        blurRadius = 8.dp,
-        tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.045f,
-        saturation = 1.8f,
-        refractionHeightPx = with(density) { 14.dp.toPx() },
-        refractionAmountPx = with(density) { 30.dp.toPx() },
-        chromaticAberration = 0f,
-    ) {
+private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -> Unit) {
+    val backdrop = LocalGlassBackdrop.current
+    Box(modifier.fillMaxWidth().glassEffect(backdrop, Glass.Regular.copy(
+        blurRadius = 7.dp, refractionHeight = 18.dp, refractionAmount = 30.dp,
+        dispersion = 0.018f, saturation = 1.24f, brightness = 0.12f,
+        highlightIntensity = 1f, shadowRadius = 22.dp, shadowOffset = 6.dp,
+        shadowOpacity = 0.14f
+    ), RoundedCornerShape(28.dp))) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
         }
@@ -327,26 +305,12 @@ private fun UltraGlassSurfaceFrame(
 }
 
 @Composable
-private fun GlassActionButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit
-) {
-    val backdrop = LocalPrismalBackdrop.current
-    val density = LocalDensity.current
-    PrismalGlassSurface(
-        backdrop = backdrop,
-        modifier = modifier,
-        shape = { PrismalRoundedRectangle(999.dp) },
-        onClick = onClick,
-        blurRadius = 4.dp,
-        tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.025f,
-        saturation = 1.6f,
-        refractionHeightPx = with(density) { 8.dp.toPx() },
-        refractionAmountPx = with(density) { 16.dp.toPx() },
-        chromaticAberration = 0f,
-    ) {
+private fun GlassActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val backdrop = LocalGlassBackdrop.current
+    Box(modifier.glassEffect(backdrop, Glass.Regular.interactive().copy(
+        blurRadius = 4.dp, refractionHeight = 12.dp, refractionAmount = 18.dp,
+        saturation = 1.15f, brightness = 0.16f, highlightIntensity = 0.9f
+    ), RoundedCornerShape(999.dp)).clickable(onClick = onClick)) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
                 content()
@@ -363,31 +327,28 @@ private fun GlassSegmentedControl(
     modifier: Modifier = Modifier,
     height: androidx.compose.ui.unit.Dp = 48.dp
 ) {
-    val backdrop = LocalPrismalBackdrop.current
-    val density = LocalDensity.current
-    PrismalGlassSurface(
-        backdrop = backdrop,
-        modifier = modifier,
-        shape = { PrismalRoundedRectangle(999.dp) },
-        blurRadius = 6.dp,
-        tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.035f,
-        saturation = 1.7f,
-        refractionHeightPx = with(density) { 12.dp.toPx() },
-        refractionAmountPx = with(density) { 24.dp.toPx() },
-        chromaticAberration = 0f,
-    ) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
-            items.forEach { (key, label) ->
-                Box(
-                    Modifier.weight(1f).height(height - 8.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(if (selected == key) Color.White.copy(alpha = 0.12f) else Color.Transparent)
-                        .clickable { onSelected(key) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(label, color = MaterialTheme.colorScheme.onSurface, fontWeight = if (selected == key) FontWeight.SemiBold else FontWeight.Normal)
-                }
+    val backdrop = LocalGlassBackdrop.current
+    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+        items.forEach { (key, label) ->
+            val isSelected = selected == key
+            Box(
+                Modifier.weight(1f).height(height).glassEffect(
+                    backdrop,
+                    (if (isSelected) Glass.Regular.copy(
+                        brightness = 0.22f, saturation = 1.25f, refractionHeight = 13.dp,
+                        refractionAmount = 22.dp, highlightIntensity = 1f
+                    ) else Glass.Regular.copy(
+                        blurRadius = 3.dp, brightness = 0.08f, saturation = 1.12f,
+                        refractionHeight = 10.dp, refractionAmount = 16.dp,
+                        highlightIntensity = 0.72f, shadowOpacity = 0.08f
+                    )).interactive(),
+                    RoundedCornerShape(999.dp)
+                ).clickable { onSelected(key) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(label, color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1, softWrap = false)
             }
         }
     }
