@@ -281,6 +281,7 @@ private fun KonspektApp() {
                             Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
                             Page.STUDY -> StudyScreen(
                                 material = selected ?: materials.firstOrNull(),
+                                store = store,
                                 onBack = { selected = null; page = Page.HOME },
                             )
                             Page.SETTINGS -> SettingsScreen(
@@ -445,7 +446,7 @@ private fun MaterialTile(material: Material, onOpen: (Material) -> Unit) {
 }
 
 @Composable
-private fun StudyScreen(material: Material?, onBack: () -> Unit) {
+private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () -> Unit) {
     if (material == null) { EmptyLibrary(); return }
     var kind by remember(material.id) { mutableStateOf("Конспект") }
     var search by remember(material.id) { mutableStateOf("") }
@@ -455,6 +456,9 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
     var quizSelected by remember(material.id) { mutableStateOf<String?>(null) }
     var quizCorrect by remember(material.id) { mutableIntStateOf(0) }
     var quizSeed by remember(material.id) { mutableIntStateOf(0) }
+    var quizSessionSaved by remember(material.id) { mutableStateOf(false) }
+    var quizStartedAt by remember(material.id) { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
+    val scope = rememberCoroutineScope()
     val quiz = remember(material.id, entries, quizSeed) {
         QuizGenerator.create(entries, random = Random(quizSeed))
     }
@@ -465,7 +469,7 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
             Spacer(Modifier.width(12.dp))
             Text(material.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
-        GlassSegmentedControl(items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Тест" to "Тест", "Словарь" to "Словарь"), selected = kind, onSelected = { kind = it; search = ""; expandedQuestion = null; quizIndex = 0; quizSelected = null; quizCorrect = 0; quizSeed++ }, modifier = Modifier.fillMaxWidth(), height = 46.dp)
+        GlassSegmentedControl(items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Тест" to "Тест", "Словарь" to "Словарь"), selected = kind, onSelected = { kind = it; search = ""; expandedQuestion = null; quizIndex = 0; quizSelected = null; quizCorrect = 0; quizSeed++; quizSessionSaved = false; if (it == "Тест") quizStartedAt = android.os.SystemClock.elapsedRealtime() }, modifier = Modifier.fillMaxWidth(), height = 46.dp)
         when (kind) {
             "Практика" -> LazyColumn(
                 Modifier.weight(1f),
@@ -532,8 +536,35 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                 selected = quizSelected,
                 correct = quizCorrect,
                 onAnswer = { answer -> if (quizSelected == null) { quizSelected = answer; if (answer == quiz.getOrNull(quizIndex)?.correctAnswer) quizCorrect++ } },
-                onNext = { if (quizIndex + 1 < quiz.size) { quizIndex++; quizSelected = null } else { quizIndex = quiz.size; quizSelected = null } },
-                onRestart = { quizSeed++; quizIndex = 0; quizSelected = null; quizCorrect = 0 }
+                onNext = {
+                    if (quizIndex + 1 < quiz.size) {
+                        quizIndex++
+                        quizSelected = null
+                    } else {
+                        if (!quizSessionSaved) {
+                            quizSessionSaved = true
+                            val duration = ((android.os.SystemClock.elapsedRealtime() - quizStartedAt) / 1000L)
+                                .coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+                            store?.let { library ->
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        library.saveSession(material.id, "test", quiz.size, quizCorrect, duration)
+                                    }
+                                }
+                            }
+                        }
+                        quizIndex = quiz.size
+                        quizSelected = null
+                    }
+                },
+                onRestart = {
+                    quizSeed++
+                    quizIndex = 0
+                    quizSelected = null
+                    quizCorrect = 0
+                    quizSessionSaved = false
+                    quizStartedAt = android.os.SystemClock.elapsedRealtime()
+                }
             )
             else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (material.sourceText.isNotBlank() && material.sourceText != "Встроенный учебный материал") {
