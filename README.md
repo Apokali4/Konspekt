@@ -27,15 +27,17 @@
 
 ## Локальная сборка
 
-**No Gradle Wrapper included:** в репозитории пока нет Gradle Wrapper. Установи Gradle 9.6.0 и выбери локальную установку Gradle 9.6.0 в настройках Gradle в Android Studio.
+В репозитории есть Gradle Wrapper **9.6.0**. Для сборки достаточно JDK 21 и Android SDK; Gradle будет загружен Wrapper автоматически.
 
 Команды из корня проекта:
 
 ```bash
-gradle :app:assembleDebug
-gradle :app:assembleRelease
-gradle :app:testDebugUnitTest
+./gradlew :app:assembleDebug
+./gradlew :app:assembleRelease
+./gradlew :app:testDebugUnitTest
 ```
+
+В Windows используй `gradlew.bat` вместо `./gradlew`.
 
 ## GitHub Actions
 

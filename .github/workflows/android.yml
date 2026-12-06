@@ -53,10 +53,10 @@ jobs:
           python3 verify_native_project.py
 
       - name: Resolve dependencies and compile debug and release variants
-        run: gradle :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
+        run: ./gradlew :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
 
       - name: Run all debug unit tests
-        run: gradle :app:testDebugUnitTest --stacktrace --no-daemon
+        run: ./gradlew :app:testDebugUnitTest --stacktrace --no-daemon
 
   release:
     name: Build, verify and publish optimized release APK
@@ -87,7 +87,7 @@ jobs:
           gradle-version: '9.6.0'
 
       - name: Build optimized release APK
-        run: gradle :app:assembleRelease --stacktrace --no-daemon
+        run: ./gradlew :app:assembleRelease --stacktrace --no-daemon
 
       - name: Verify APK integrity and signature
         run: |
