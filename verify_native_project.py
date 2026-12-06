@@ -14,7 +14,7 @@ questions = course.get("questions", [])
 glossary = course.get("glossary", {})
 workflow = (root / ".github/workflows/android.yml").read_text()
 checks = {
-    "Jetpack Compose activity": "setContent { KonspektApp(store) }" in main,
+    "Jetpack Compose activity": "setContent { KonspektApp() }" in main,
     "Native Compose glass UI uses PrismalAGSL backdrop and refractive surfaces": all(x in main for x in ("rememberPrismalGlassLayer()", ".prismalGlassLayer(backdrop)", "PrismalGlassSurface(", "PrismalRoundedRectangle(28.dp)", "chromaticAberration = 0.22f", "GlassSegmentedControl(")) and "Glasmio" not in main,
     "No WebView wrapper": "WebView" not in main and "android.webkit" not in main,
     "SQLite local materials": "CREATE TABLE IF NOT EXISTS materials" in store,
@@ -61,7 +61,7 @@ checks = {
     "SQLite helper and bundled seeding initialize off the main thread": "withContext(Dispatchers.IO) { LibraryStore(context.applicationContext) }" in main and "init {\\n        ensureBundledPharmacology()" not in store,
     "Imported text files are visible in the study screen": "material.sourceText.isNotBlank()" in main and "SelectionContainer" in main and "material.sourceText" in main,
     "Imported database backup is retained until validation and seeding finish": store.indexOf("backup.delete()") > store.indexOf("ensureBundledPharmacology()") and "catch (failure: Throwable)" in store and "backup.copyTo(target, overwrite = true)" in store,
-    "Library loads off the main thread before the home screen": "withContext(Dispatchers.IO) { store.all() }" in main and "startupComplete = true" in main,
+    "Library loads off the main thread before the home screen": "withContext(Dispatchers.IO) { library.all() }" in main and "startupComplete = true" in main,
     "Splash remains visible for at least four seconds": "minimumSplashDuration = 4_000L" in main and "startupStartedAt" in main,
     "Library loading stage has a visible two-and-a-half-second hold": "delay(2_500)" in main,
     "Startup animation includes a page turn and glow": all(x in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text() for x in ("pageTurn", "glow-pulse", "Подготавливаем материалы")),
