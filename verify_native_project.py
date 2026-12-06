@@ -33,7 +33,7 @@ compile(Path(__file__).read_text(encoding="utf-8"), __file__, "exec")
 
 checks = {
     "Jetpack Compose activity": "setContent { KonspektApp() }" in main,
-    "Vitro AGSL Liquid Glass replaces Prismal": all(x in main for x in ("rememberGlassBackdrop()", ".glassBackdrop(backdrop)", ".glassEffect(", "Glass.Regular.copy(", "refractionAmount = 30.dp")) and all(x not in main + gradle for x in ("Prismal", "prismal", "styropyr0")) and "io.github.itshedimisawi:vitro:0.1.0" in gradle,
+    "Vitro glass uses the app theme and strong refraction": all(x in main for x in ("rememberGlassBackdrop()", ".glassBackdrop(backdrop)", ".glassEffect(", "Glass.Clear.copy(", "refractionAmount = 48.dp", "dispersion = 0.085f", "LocalGlassDarkTheme provides darkTheme")) and all(x not in main + gradle for x in ("Prismal", "prismal", "styropyr0")) and "io.github.itshedimisawi:vitro:0.1.0" in gradle,
     "No WebView wrapper": "WebView" not in main and "android.webkit" not in main,
     "SQLite local materials": "CREATE TABLE IF NOT EXISTS materials" in store,
     "Bundled pharmacology asset exists": asset.is_file(),
@@ -53,7 +53,7 @@ checks = {
     "Quiz automatically advances after an answer": "delay(700)" in main and "LaunchedEffect(selected, index)" in main,
     "Settings omit the supported-format list": "Поддерживаются PDF" not in main,
     "Bottom navigation stays visible in the study screen": "bottomBar = {" in main,
-    "Study mode capsules have visible independent spacing": "horizontalArrangement = Arrangement.spacedBy(9.dp)" in main and ".height(height).glassEffect(" in main,
+    "Study mode capsules are spaced and labels remain readable": "horizontalArrangement = Arrangement.spacedBy(9.dp)" in main and ".height(height).glassEffect(" in main and "fontSize = 14.sp" in main and "heightIn(min = 68.dp)" in main,
     "Four-choice quiz starts immediately": '"Тест" -> QuizScreen' in main and "item.options.forEachIndexed" in main and "Настройка теста" not in main,
     "Original course glossary restored": len(glossary) >= 100 and all(str(k).strip() and str(v).strip() for k, v in glossary.items()),
     "Existing installs receive glossary migration": "UPDATE materials SET content_json = ? WHERE id = ?" in store,
