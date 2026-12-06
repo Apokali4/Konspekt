@@ -50,7 +50,7 @@ checks = {
     "Decorative sphere placeholders are not assigned": all(name not in store for name in ("general-items-09.webp", "general-items-10.webp", "general-items-11.webp", "general-items-12.webp", "general-items-13.webp", "general-items-14.webp", "general-items-15.webp", "receptors-channels-09.webp", "receptors-channels-10.webp", "receptors-channels-11.webp")),
     "Quiz always uses the complete question list": "QuizGenerator.create(entries, random = Random(quizSeed))" in main and "selectedQuizNumbers" not in main,
     "Quiz question and answer order is shuffled": ".shuffled(random)" in quiz,
-    "Quiz automatically advances after an answer": "delay(700)" in main and "LaunchedEffect(selected, index)" in main,
+    "Test automatically advances while Cards wait for manual next": "delay(700)" in main and "LaunchedEffect(selected, index, autoAdvance)" in main and "if (autoAdvance && selected != null)" in main and "Следующая карточка" in main,
     "Settings omit the supported-format list": "Поддерживаются PDF" not in main,
     "Bottom navigation stays visible in the study screen": "bottomBar = {" in main,
     "Study capsules use natural width and horizontal scrolling": "horizontalScroll(rememberScrollState())" in main and ".padding(horizontal = 15.dp)" in main and "Modifier.weight(1f).height(height)" not in main and "maxLines = 1" in main,
