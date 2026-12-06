@@ -291,6 +291,30 @@ private fun UltraGlassSurface(
 }
 
 @Composable
+private fun SoftGlassSurface(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    val backdrop = LocalPrismalBackdrop.current
+    val density = LocalDensity.current
+    PrismalGlassSurface(
+        backdrop = backdrop,
+        modifier = modifier.fillMaxWidth(),
+        shape = { PrismalRoundedRectangle(28.dp) },
+        blurRadius = 3.dp,
+        tint = MaterialTheme.colorScheme.surface,
+        tintAlpha = 0.045f,
+        refractionHeightPx = with(density) { 14.dp.toPx() },
+        refractionAmountPx = with(density) { 24.dp.toPx() },
+        chromaticAberration = 0.06f,
+    ) {
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            Box(Modifier.fillMaxWidth()) { content() }
+        }
+    }
+}
+
+@Composable
 private fun UltraGlassSurfaceFrame(
     modifier: Modifier,
     content: @Composable () -> Unit
@@ -328,12 +352,12 @@ private fun GlassActionButton(
         modifier = modifier,
         shape = { PrismalRoundedRectangle(999.dp) },
         onClick = onClick,
-        blurRadius = 4.dp,
+        blurRadius = 2.dp,
         tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.08f,
-        refractionHeightPx = with(density) { 14.dp.toPx() },
-        refractionAmountPx = with(density) { 28.dp.toPx() },
-        chromaticAberration = 0.12f,
+        tintAlpha = 0.035f,
+        refractionHeightPx = with(density) { 10.dp.toPx() },
+        refractionAmountPx = with(density) { 18.dp.toPx() },
+        chromaticAberration = 0.05f,
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
@@ -357,12 +381,12 @@ private fun GlassSegmentedControl(
         backdrop = backdrop,
         modifier = modifier,
         shape = { PrismalRoundedRectangle(999.dp) },
-        blurRadius = 4.dp,
+        blurRadius = 3.dp,
         tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.08f,
+        tintAlpha = 0.045f,
         refractionHeightPx = with(density) { 12.dp.toPx() },
-        refractionAmountPx = with(density) { 24.dp.toPx() },
-        chromaticAberration = 0.12f,
+        refractionAmountPx = with(density) { 20.dp.toPx() },
+        chromaticAberration = 0.06f,
     ) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
             items.forEach { (key, label) ->
@@ -709,7 +733,7 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item {
-            UltraGlassSurface(Modifier.fillMaxWidth()) {
+            SoftGlassSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("Режим оформления", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text("Выбери оформление приложения", color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -731,7 +755,7 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
         if (message.isNotBlank()) item { Text(message, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("О приложении", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item {
-            UltraGlassSurface(Modifier.fillMaxWidth()) {
+            SoftGlassSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Конспект", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text("Версия приложения: ${ru.apokali4.konspekt.BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyMedium)
