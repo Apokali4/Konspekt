@@ -5,9 +5,11 @@ on:
   push:
     branches:
       - main
+    paths-ignore:
+      - '.github/workflows/**'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: android-build-main
@@ -16,6 +18,8 @@ concurrency:
 jobs:
   preflight:
     name: Full source, dependency and test preflight
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -35,7 +39,7 @@ jobs:
           build-tools-version: '37.0.0'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'
 
@@ -56,6 +60,8 @@ jobs:
 
   release:
     name: Build, verify and publish optimized release APK
+    permissions:
+      contents: write
     needs: preflight
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -76,7 +82,7 @@ jobs:
           build-tools-version: '37.0.0'
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'
 
@@ -91,6 +97,18 @@ jobs:
           APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print -quit)"
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose app/build/outputs/apk/release/app-release.apk
+          ZIPALIGN="$(find "$SDK_ROOT/build-tools" -type f -name zipalign -print -quit)"
+          test -x "$ZIPALIGN"
+          "$ZIPALIGN" -c -v 4 app/build/outputs/apk/release/app-release.apk
+          sha256sum app/build/outputs/apk/release/app-release.apk
+
+      - name: Move rolling release tag and remove stale debug asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git tag -f latest-apk "$GITHUB_SHA"
+          git push --force origin refs/tags/latest-apk
+          gh release delete-asset latest-apk app-debug.apk --yes || true
 
       - name: Publish APK as rolling GitHub release
         uses: softprops/action-gh-release@v2
