@@ -258,7 +258,7 @@ private fun KonspektApp() {
                 LocalContentColor provides appColorScheme.onSurface
             ) {
                 Box(Modifier.fillMaxSize()) {
-                    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 18.dp).padding(bottom = 82.dp)) {
+                    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 18.dp)) {
                         if (page != Page.STUDY) {
                             Spacer(Modifier.height(12.dp))
                             Text("КОНСПЕКТ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
@@ -282,6 +282,10 @@ private fun KonspektApp() {
                         height = 58.dp
                     )
                 }
+            }
+        }
+    }
+}
 
 @Composable
 private fun appGlassMaterial(dark: Boolean, strong: Boolean): Glass =
@@ -556,7 +560,7 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
     val glossary = material.glossary.entries.filter { search.isBlank() || it.key.contains(search, true) || it.value.contains(search, true) }.sortedBy { it.key.lowercase() }
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            GlassActionButton(onClick = onBack) { Text("‹  Назад") }
+            GlassActionButton(onClick = onBack, modifier = Modifier.size(44.dp)) { Text("‹", fontSize = 30.sp) }
             Spacer(Modifier.width(12.dp))
             Text(material.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
@@ -576,7 +580,7 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                 } else { cardsIndex = cards.size; cardsSelected = null } },
                 onRestart = { cardsSeed++; cardsIndex = 0; cardsSelected = null; cardsCorrect = 0 }
             )
-            "Словарь" -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            "Словарь" -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск термина") }, singleLine = true) }
                 item { Text("${glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 if (glossary.isEmpty()) item { UltraGlassSurface(Modifier.fillMaxWidth()) { Text("В этом материале пока нет словаря.", Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurface) } }
@@ -624,7 +628,7 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                     quizStartedAt = android.os.SystemClock.elapsedRealtime()
                 }
             )
-            else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (material.sourceText.isNotBlank() && material.sourceText != "Встроенный учебный материал") {
                     item(key = "imported-source-text") {
                         UltraGlassSurface(Modifier.fillMaxWidth()) {
@@ -694,7 +698,7 @@ private fun QuizScreen(
     val item = questions[index]
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
+        contentPadding = PaddingValues(top = 8.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
