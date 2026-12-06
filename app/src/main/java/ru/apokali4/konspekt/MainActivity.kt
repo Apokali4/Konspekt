@@ -627,7 +627,7 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
         } else when (kind) {
             "Практика" -> LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 66.dp, bottom = 112.dp),
+                contentPadding = PaddingValues(top = 126.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
@@ -673,7 +673,7 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                 }
             }            "Словарь" -> LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 66.dp, bottom = 112.dp),
+                contentPadding = PaddingValues(top = 126.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item { OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск термина") }, singleLine = true) }
@@ -689,7 +689,7 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                 }
             }
             "Тест" -> QuizScreen(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.fillMaxSize().padding(top = 126.dp),
                 questions = quiz, index = quizIndex, selected = quizSelected, correct = quizCorrect,
                 onAnswer = { answer ->
                     if (quizSelected == null) {
@@ -726,7 +726,7 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
             )
             else -> LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 66.dp, bottom = 112.dp),
+                contentPadding = PaddingValues(top = 126.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (material.sourceText.isNotBlank() && material.sourceText != "Встроенный учебный материал") {
@@ -842,7 +842,7 @@ private fun QuizScreen(
     val item = questions[index]
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(top = 66.dp, bottom = 112.dp),
+        contentPadding = PaddingValues(top = 126.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
