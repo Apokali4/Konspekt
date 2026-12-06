@@ -230,7 +230,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             requireNotNull(input) { "Не удалось открыть файл базы" }
             FileOutputStream(temp).use { output -> input.copyTo(output) }
         }
-        try {
+        return try {
             validateLegacyDatabase(temp)
             close()
             val target = app.getDatabasePath("library.sqlite3")
