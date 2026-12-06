@@ -284,21 +284,21 @@ private fun KonspektApp() {
 @Composable
 private fun appGlassMaterial(dark: Boolean, strong: Boolean): Glass =
     Glass.Regular.copy(
-        // Deliberately high-impact Liquid Glass tuning: visible lensing, not flat translucent cards.
-        blurRadius = if (strong) 42.dp else 34.dp,
-        refractionHeight = if (strong) 76.dp else 62.dp,
-        refractionAmount = if (strong) 100.dp else 84.dp,
-        dispersion = if (strong) 0.22f else 0.16f,
-        magnification = if (strong) 1.32f else 1.22f,
-        saturation = 2.0f,
-        brightness = 0.12f,
-        dimming = if (dark) 0.06f else 0.015f,
-        tint = if (dark) Color(0xFF8FC8F0).copy(alpha = if (strong) 0.12f else 0.08f)
-            else Color(0xFFFFF8E9).copy(alpha = if (strong) 0.16f else 0.10f),
-        highlightIntensity = 2.0f,
-        shadowRadius = if (strong) 48.dp else 38.dp,
-        shadowOffset = 12.dp,
-        shadowOpacity = if (strong) 0.48f else 0.38f
+        // Balanced optical glass: preserve background detail without the heavy blue/rainbow fringe.
+        blurRadius = if (strong) 30.dp else 24.dp,
+        refractionHeight = if (strong) 48.dp else 38.dp,
+        refractionAmount = if (strong) 48.dp else 34.dp,
+        dispersion = if (strong) 0.055f else 0.035f,
+        magnification = if (strong) 1.12f else 1.08f,
+        saturation = 1.18f,
+        brightness = 0.035f,
+        dimming = if (dark) 0.12f else 0.035f,
+        tint = if (dark) Color(0xFF9FB5C8).copy(alpha = if (strong) 0.075f else 0.045f)
+            else Color(0xFFFFF8E9).copy(alpha = if (strong) 0.12f else 0.075f),
+        highlightIntensity = 0.95f,
+        shadowRadius = if (strong) 32.dp else 24.dp,
+        shadowOffset = 8.dp,
+        shadowOpacity = if (strong) 0.28f else 0.20f
     )
 
 @Composable
@@ -339,24 +339,24 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
 private fun Modifier.customGlassRim(dark: Boolean, corner: androidx.compose.ui.unit.Dp): Modifier {
     val transition = rememberInfiniteTransition(label = "custom-glass-light")
     val sweep = transition.animateFloat(
-        initialValue = -0.65f,
-        targetValue = 1.65f,
+        initialValue = -0.55f,
+        targetValue = 1.55f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 5200, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 7200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "glass-highlight-sweep"
     )
-    val rimTop = if (dark) Color(0xFFBDE7FF).copy(alpha = 0.62f) else Color.White.copy(alpha = 0.92f)
-    val rimBottom = if (dark) Color(0xFF6FA9D0).copy(alpha = 0.34f) else Color(0xFFFFFEF5).copy(alpha = 0.58f)
-    val innerGlow = if (dark) Color(0xFF9BD8FF).copy(alpha = 0.10f) else Color.White.copy(alpha = 0.20f)
+    val rimTop = if (dark) Color.White.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.72f)
+    val rimBottom = if (dark) Color(0xFFB7C9D8).copy(alpha = 0.16f) else Color(0xFFD8CCBA).copy(alpha = 0.28f)
+    val innerGlow = if (dark) Color.White.copy(alpha = 0.045f) else Color.White.copy(alpha = 0.10f)
     return this.drawWithContent {
         drawContent()
         val radius = corner.toPx()
-        val stroke = (1.35f * density).coerceAtLeast(1f)
+        val stroke = (0.9f * density).coerceAtLeast(0.8f)
         drawRoundRect(
             brush = Brush.linearGradient(
-                colors = listOf(rimTop, rimBottom, Color.Transparent, rimBottom.copy(alpha = 0.55f), rimTop.copy(alpha = 0.72f)),
+                colors = listOf(rimTop, rimBottom, Color.Transparent, rimBottom.copy(alpha = 0.65f), rimTop.copy(alpha = 0.55f)),
                 start = androidx.compose.ui.geometry.Offset(0f, 0f),
                 end = androidx.compose.ui.geometry.Offset(size.width, size.height)
             ),
@@ -366,24 +366,15 @@ private fun Modifier.customGlassRim(dark: Boolean, corner: androidx.compose.ui.u
         val x = size.width * sweep.value
         drawRoundRect(
             brush = Brush.linearGradient(
-                colors = listOf(Color.Transparent, innerGlow, rimTop.copy(alpha = if (dark) 0.28f else 0.42f), Color.Transparent),
-                start = androidx.compose.ui.geometry.Offset(x - size.width * 0.30f, 0f),
-                end = androidx.compose.ui.geometry.Offset(x + size.width * 0.30f, size.height * 0.22f)
+                colors = listOf(Color.Transparent, innerGlow, rimTop.copy(alpha = if (dark) 0.12f else 0.20f), Color.Transparent),
+                start = androidx.compose.ui.geometry.Offset(x - size.width * 0.24f, 0f),
+                end = androidx.compose.ui.geometry.Offset(x + size.width * 0.24f, size.height * 0.18f)
             ),
             cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
-            style = Stroke(width = stroke * 2.2f)
-        )
-        drawRoundRect(
-            brush = Brush.verticalGradient(
-                colors = listOf(innerGlow, Color.Transparent, Color.Transparent),
-                startY = 0f,
-                endY = size.height * 0.46f
-            ),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius)
+            style = Stroke(width = stroke * 1.5f)
         )
     }
 }
-
 @Composable
 private fun GlassActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
@@ -407,24 +398,40 @@ private fun GlassSegmentedControl(
 ) {
     val backdrop = LocalGlassBackdrop.current
     val dark = LocalGlassDarkTheme.current ?: false
+    val shape = RoundedCornerShape(999.dp)
+    // One continuous glass rail; individual pills caused clipping and rainbow edge artifacts.
     Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        modifier.fillMaxWidth()
+            .height(height)
+            .glassEffect(backdrop, appGlassMaterial(dark, strong = true), shape)
+            .customGlassRim(dark, 999.dp)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEach { (key, label) ->
             val isSelected = selected == key
             Box(
-                Modifier.height(height)
-                    .glassEffect(backdrop, appGlassMaterial(dark, strong = isSelected).interactive(), RoundedCornerShape(999.dp))
-                    .customGlassRim(dark, 999.dp)
+                Modifier.weight(1f).fillMaxHeight()
+                    .clip(shape)
+                    .then(
+                        if (isSelected) Modifier.background(
+                            if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.42f),
+                            shape
+                        ) else Modifier
+                    )
                     .clickable { onSelected(key) }
-                    .padding(horizontal = 15.dp),
+                    .padding(horizontal = 2.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(label, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp,
+                Text(
+                    label,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    fontSize = if (items.size >= 4) 13.sp else 14.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 1, softWrap = false)
+                    maxLines = 1,
+                    softWrap = false
+                )
             }
         }
     }
