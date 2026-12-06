@@ -60,7 +60,7 @@ jobs:
           gradle --version
           sdkmanager --list_installed
           adb version
-          python3 -m py_compile "$PROJECT_DIR/verify_native_project.py"
+          python3 -m py_compile "$VERIFY_DIR/verify_native_project.py"
           cd "$VERIFY_DIR"
           python3 verify_native_project.py
 
@@ -89,8 +89,9 @@ jobs:
           test -s Konspekt-glass-tuned.zip
           mkdir -p .build-source
           unzip -q Konspekt-glass-tuned.zip -d .build-source
-          PROJECT_DIR="$GITHUB_WORKSPACE/.build-source/Konspekt-main"
+          PROJECT_DIR="$GITHUB_WORKSPACE"
           test -f "$PROJECT_DIR/build.gradle.kts"
+          test -f "$PROJECT_DIR/app/src/main/java/ru/apokali4/konspekt/MainActivity.kt"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Set up JDK 21
