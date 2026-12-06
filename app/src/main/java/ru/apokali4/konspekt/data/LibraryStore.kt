@@ -21,7 +21,7 @@ data class Material(
 
 data class StudyEntry(val id: String, val number: String, val question: String, val answer: String, val recipe: String = "", val illustration: String = "", val options: List<String> = emptyList(), val correctAnswer: String = "")
 
-internal fun studyEntryId(section: String, number: String, index: Int): String {
+fun studyEntryId(section: String, number: String, index: Int): String {
     require(section.isNotBlank()) { "Section must not be blank" }
     require(index >= 0) { "Entry index must not be negative" }
     return "${section}_${number.ifBlank { "unnumbered" }}_${index}"
