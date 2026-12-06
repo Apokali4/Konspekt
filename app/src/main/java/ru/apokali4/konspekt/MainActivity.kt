@@ -339,39 +339,80 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
 private fun Modifier.customGlassRim(dark: Boolean, corner: androidx.compose.ui.unit.Dp): Modifier {
     val transition = rememberInfiniteTransition(label = "custom-glass-light")
     val sweep = transition.animateFloat(
-        initialValue = -0.55f,
-        targetValue = 1.55f,
+        initialValue = -0.65f,
+        targetValue = 1.65f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 7200, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis = 6200, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "glass-highlight-sweep"
     )
-    val rimTop = if (dark) Color.White.copy(alpha = 0.34f) else Color.White.copy(alpha = 0.72f)
-    val rimBottom = if (dark) Color(0xFFB7C9D8).copy(alpha = 0.16f) else Color(0xFFD8CCBA).copy(alpha = 0.28f)
-    val innerGlow = if (dark) Color.White.copy(alpha = 0.045f) else Color.White.copy(alpha = 0.10f)
+    val radiusColor = if (dark) Color.White.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.82f)
+    val lowerRim = if (dark) Color(0xFF9BC9E8).copy(alpha = 0.48f) else Color(0xFFB7A58B).copy(alpha = 0.34f)
+    val glassFill = if (dark) {
+        listOf(
+            Color(0xFF6FAED8).copy(alpha = 0.22f),
+            Color(0xFF294B68).copy(alpha = 0.18f),
+            Color(0xFF8BC5E8).copy(alpha = 0.14f)
+        )
+    } else {
+        listOf(
+            Color.White.copy(alpha = 0.34f),
+            Color(0xFFFFF8E9).copy(alpha = 0.24f),
+            Color(0xFFFFFFFF).copy(alpha = 0.30f)
+        )
+    }
     return this.drawWithContent {
-        drawContent()
         val radius = corner.toPx()
-        val stroke = (0.9f * density).coerceAtLeast(0.8f)
+        val shapeRadius = androidx.compose.ui.geometry.CornerRadius(radius)
+
+        // A visible translucent glass body remains even if the device's backdrop
+        // sampling is weak or unsupported. The backdrop effect underneath adds optics.
         drawRoundRect(
             brush = Brush.linearGradient(
-                colors = listOf(rimTop, rimBottom, Color.Transparent, rimBottom.copy(alpha = 0.65f), rimTop.copy(alpha = 0.55f)),
+                colors = glassFill,
                 start = androidx.compose.ui.geometry.Offset(0f, 0f),
                 end = androidx.compose.ui.geometry.Offset(size.width, size.height)
             ),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
+            cornerRadius = shapeRadius
+        )
+        drawContent()
+
+        val stroke = (1.25f * density).coerceAtLeast(1f)
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(radiusColor, lowerRim, Color.Transparent, lowerRim, radiusColor.copy(alpha = 0.72f)),
+                start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                end = androidx.compose.ui.geometry.Offset(size.width, size.height)
+            ),
+            cornerRadius = shapeRadius,
             style = Stroke(width = stroke)
         )
+
+        // Broad, soft specular reflection travelling across the glass face.
         val x = size.width * sweep.value
         drawRoundRect(
             brush = Brush.linearGradient(
-                colors = listOf(Color.Transparent, innerGlow, rimTop.copy(alpha = if (dark) 0.12f else 0.20f), Color.Transparent),
-                start = androidx.compose.ui.geometry.Offset(x - size.width * 0.24f, 0f),
-                end = androidx.compose.ui.geometry.Offset(x + size.width * 0.24f, size.height * 0.18f)
+                colors = listOf(
+                    Color.Transparent,
+                    (if (dark) Color(0xFFBFE8FF) else Color.White).copy(alpha = if (dark) 0.13f else 0.19f),
+                    Color.White.copy(alpha = if (dark) 0.07f else 0.11f),
+                    Color.Transparent
+                ),
+                start = androidx.compose.ui.geometry.Offset(x - size.width * 0.38f, 0f),
+                end = androidx.compose.ui.geometry.Offset(x + size.width * 0.38f, size.height)
             ),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
-            style = Stroke(width = stroke * 1.5f)
+            cornerRadius = shapeRadius
+        )
+        drawRoundRect(
+            color = radiusColor.copy(alpha = if (dark) 0.26f else 0.34f),
+            topLeft = androidx.compose.ui.geometry.Offset(stroke * 1.5f, stroke * 1.5f),
+            size = androidx.compose.ui.geometry.Size(
+                (size.width - stroke * 3f).coerceAtLeast(0f),
+                (size.height - stroke * 3f).coerceAtLeast(0f)
+            ),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius((radius - stroke).coerceAtLeast(0f)),
+            style = Stroke(width = stroke * 0.55f)
         )
     }
 }
