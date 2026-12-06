@@ -226,10 +226,10 @@ private fun KonspektApp() {
                     )
                 ))
                 Box(Modifier.align(Alignment.TopEnd).offset(x = 86.dp, y = 110.dp).size(300.dp).background(
-                    Brush.radialGradient(if (darkTheme) listOf(Color(0xFF5C9BC8).copy(alpha = 0.62f), Color.Transparent) else listOf(Color(0xFFFFF8E8).copy(alpha = 0.92f), Color.Transparent)), CircleShape
+                    Brush.radialGradient(if (darkTheme) listOf(Color(0xFF5C9BC8).copy(alpha = 0.30f), Color.Transparent) else listOf(Color(0xFFFFF8E8).copy(alpha = 0.92f), Color.Transparent)), CircleShape
                 ))
                 Box(Modifier.align(Alignment.BottomStart).offset(x = (-90).dp, y = (-150).dp).size(340.dp).background(
-                    Brush.radialGradient(if (darkTheme) listOf(Color(0xFF315D85).copy(alpha = 0.72f), Color.Transparent) else listOf(Color(0xFFC49B68).copy(alpha = 0.55f), Color.Transparent)), CircleShape
+                    Brush.radialGradient(if (darkTheme) listOf(Color(0xFF315D85).copy(alpha = 0.38f), Color.Transparent) else listOf(Color(0xFFC49B68).copy(alpha = 0.55f), Color.Transparent)), CircleShape
                 ))
             }
             CompositionLocalProvider(
@@ -285,20 +285,20 @@ private fun KonspektApp() {
 private fun appGlassMaterial(dark: Boolean, strong: Boolean): Glass =
     Glass.Regular.copy(
         // Balanced optical glass: preserve background detail without the heavy blue/rainbow fringe.
-        blurRadius = if (strong) 30.dp else 24.dp,
-        refractionHeight = if (strong) 48.dp else 38.dp,
-        refractionAmount = if (strong) 48.dp else 34.dp,
-        dispersion = if (strong) 0.055f else 0.035f,
-        magnification = if (strong) 1.12f else 1.08f,
-        saturation = 1.18f,
-        brightness = 0.035f,
-        dimming = if (dark) 0.12f else 0.035f,
-        tint = if (dark) Color(0xFF9FB5C8).copy(alpha = if (strong) 0.075f else 0.045f)
-            else Color(0xFFFFF8E9).copy(alpha = if (strong) 0.12f else 0.075f),
-        highlightIntensity = 0.95f,
-        shadowRadius = if (strong) 32.dp else 24.dp,
+        blurRadius = if (strong) 24.dp else 19.dp,
+        refractionHeight = if (strong) 34.dp else 27.dp,
+        refractionAmount = if (strong) 30.dp else 22.dp,
+        dispersion = if (strong) 0.012f else 0.008f,
+        magnification = if (strong) 1.055f else 1.035f,
+        saturation = 1.04f,
+        brightness = 0.015f,
+        dimming = if (dark) 0.08f else 0.025f,
+        tint = if (dark) Color(0xFFB8C8D6).copy(alpha = if (strong) 0.045f else 0.028f)
+            else Color(0xFFFFFCF4).copy(alpha = if (strong) 0.075f else 0.045f),
+        highlightIntensity = 0.62f,
+        shadowRadius = if (strong) 26.dp else 20.dp,
         shadowOffset = 8.dp,
-        shadowOpacity = if (strong) 0.28f else 0.20f
+        shadowOpacity = if (strong) 0.22f else 0.16f
     )
 
 @Composable
@@ -406,7 +406,7 @@ private fun GlassSegmentedControl(
             .glassEffect(backdrop, appGlassMaterial(dark, strong = true), shape)
             .customGlassRim(dark, 999.dp)
             .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEach { (key, label) ->
@@ -427,7 +427,7 @@ private fun GlassSegmentedControl(
                 Text(
                     label,
                     color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = if (items.size >= 4) 13.sp else 14.sp,
+                    fontSize = if (items.size >= 4) 11.sp else 13.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                     maxLines = 1,
                     softWrap = false
