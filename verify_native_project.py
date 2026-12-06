@@ -46,7 +46,7 @@ checks = {
     "Legacy SQLite import retained": "fun importDatabase(uri: Uri)" in store and "validateLegacyDatabase" in store,
     "No APK import feature": "importStudyApk" not in main + store and "StudyApkParser" not in main + store,
     "Questions and practice parsing": 'entries("questions")' in store and 'entries("practice")' in store,
-    "PrismalAGSL v1.0.7 dependency replaces Glasmio": "com.github.styropyr0:PrismalAGSL:Prismal:v1.0.7" in gradle and "glasmio-" not in gradle and "Glasmio" not in main,
+    "PrismalAGSL v1.0.7 dependency replaces Glasmio": "com.github.styropyr0:Prismal:1.0.7" in gradle and "glasmio-" not in gradle and "Glasmio" not in main,
     "Android launcher activity": "android.intent.action.MAIN" in manifest,
     "Branded launcher icon configured": "android:icon=\"@mipmap/ic_launcher\"" in manifest,
     "Native splash screen configured": "windowSplashScreenAnimatedIcon" in (root / "app/src/main/res/values/styles.xml").read_text(),
