@@ -428,7 +428,7 @@ private fun GlassActionButton(onClick: () -> Unit, modifier: Modifier = Modifier
     val dark = LocalGlassDarkTheme.current ?: false
     Box(modifier.glassEffect(backdrop, appGlassMaterial(dark, strong = false).interactive(), RoundedCornerShape(999.dp)).customGlassRim(dark, 999.dp).clickable(onClick = onClick)) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
                 content()
             }
         }
@@ -458,27 +458,24 @@ private fun GlassSegmentedControl(
     ) {
         items.forEach { (key, label) ->
             val isSelected = selected == key
-            Box(
-                Modifier.weight(1f).fillMaxHeight()
-                    .clip(shape)
-                    .then(
-                        if (isSelected) Modifier.background(
-                            if (dark) Color.White.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.42f),
-                            shape
-                        ) else Modifier
-                    )
-                    .clickable { onSelected(key) }
-                    .padding(horizontal = 2.dp),
-                contentAlignment = Alignment.Center
+            Surface(
+                onClick = { onSelected(key) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                shape = shape,
+                color = if (isSelected) {
+                    if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.44f)
+                } else Color.Transparent
             ) {
-                Text(
-                    label,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = if (items.size >= 4) 11.sp else 13.sp,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 1,
-                    softWrap = false
-                )
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 2.dp)) {
+                    Text(
+                        label,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontSize = if (items.size >= 4) 11.sp else 13.sp,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                }
             }
         }
     }
@@ -551,53 +548,57 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
     var cardsCorrect by remember(material.id) { mutableIntStateOf(0) }
     var cardsSeed by remember(material.id) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val quiz = remember(material.id, entries, quizSeed) {
-        QuizGenerator.create(entries, random = Random(quizSeed))
-    }
-    val cards = remember(material.id, entries, cardsSeed) {
-        QuizGenerator.create(entries, random = Random(cardsSeed))
-    }
-    val glossary = material.glossary.entries.filter { search.isBlank() || it.key.contains(search, true) || it.value.contains(search, true) }.sortedBy { it.key.lowercase() }
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            GlassActionButton(onClick = onBack, modifier = Modifier.size(44.dp)) { Text("‹", fontSize = 30.sp) }
-            Spacer(Modifier.width(12.dp))
-            Text(material.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-        }
-        GlassSegmentedControl(items = listOf("Конспект" to "Конспект", "Карточки" to "Карточки", "Тест" to "Тест", "Словарь" to "Словарь"), selected = kind, onSelected = { kind = it; search = ""; expandedQuestion = null; quizIndex = 0; quizSelected = null; quizCorrect = 0; quizSeed++; cardsIndex = 0; cardsSelected = null; cardsCorrect = 0; cardsSeed++; quizSessionSaved = false; if (it == "Тест") quizStartedAt = android.os.SystemClock.elapsedRealtime() }, modifier = Modifier.fillMaxWidth(), height = 48.dp)
+    val quiz = remember(material.id, entries, quizSeed) { QuizGenerator.create(entries, random = Random(quizSeed)) }
+    val cards = remember(material.id, entries, cardsSeed) { QuizGenerator.create(entries, random = Random(cardsSeed)) }
+    val glossary = material.glossary.entries.filter {
+        search.isBlank() || it.key.contains(search, true) || it.value.contains(search, true)
+    }.sortedBy { it.key.lowercase() }
+
+    Box(Modifier.fillMaxSize()) {
         when (kind) {
             "Карточки" -> QuizScreen(
-                modifier = Modifier.weight(1f), questions = cards, index = cardsIndex,
-                selected = cardsSelected, correct = cardsCorrect, autoAdvance = false,
-                modeTitle = "Карточка", finishTitle = "Карточки пройдены",
+                modifier = Modifier.fillMaxSize().padding(top = 122.dp),
+                questions = cards, index = cardsIndex, selected = cardsSelected, correct = cardsCorrect,
+                autoAdvance = false, modeTitle = "Карточка", finishTitle = "Карточки пройдены",
                 nextLabel = "Следующая карточка", restartLabel = "Перемешать карточки",
-                onAnswer = { answer -> if (cardsSelected == null) {
-                    cardsSelected = answer
-                    if (answer == cards.getOrNull(cardsIndex)?.correctAnswer) cardsCorrect++
-                } },
-                onNext = { if (cardsIndex + 1 < cards.size) {
-                    cardsIndex++; cardsSelected = null
-                } else { cardsIndex = cards.size; cardsSelected = null } },
+                onAnswer = { answer ->
+                    if (cardsSelected == null) {
+                        cardsSelected = answer
+                        if (answer == cards.getOrNull(cardsIndex)?.correctAnswer) cardsCorrect++
+                    }
+                },
+                onNext = {
+                    if (cardsIndex + 1 < cards.size) { cardsIndex++; cardsSelected = null }
+                    else { cardsIndex = cards.size; cardsSelected = null }
+                },
                 onRestart = { cardsSeed++; cardsIndex = 0; cardsSelected = null; cardsCorrect = 0 }
             )
-            "Словарь" -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            "Словарь" -> LazyColumn(
+                Modifier.fillMaxSize().padding(top = 122.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 item { OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск термина") }, singleLine = true) }
                 item { Text("${glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 if (glossary.isEmpty()) item { UltraGlassSurface(Modifier.fillMaxWidth()) { Text("В этом материале пока нет словаря.", Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurface) } }
                 items(glossary, key = { it.key }) { (term, definition) ->
-                    UltraGlassSurface(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(term, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                        Text(definition, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                    } }
+                    UltraGlassSurface(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text(term, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                            Text(definition, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
                 }
             }
             "Тест" -> QuizScreen(
-                modifier = Modifier.weight(1f),
-                questions = quiz,
-                index = quizIndex,
-                selected = quizSelected,
-                correct = quizCorrect,
-                onAnswer = { answer -> if (quizSelected == null) { quizSelected = answer; if (answer == quiz.getOrNull(quizIndex)?.correctAnswer) quizCorrect++ } },
+                modifier = Modifier.fillMaxSize().padding(top = 122.dp),
+                questions = quiz, index = quizIndex, selected = quizSelected, correct = quizCorrect,
+                onAnswer = { answer ->
+                    if (quizSelected == null) {
+                        quizSelected = answer
+                        if (answer == quiz.getOrNull(quizIndex)?.correctAnswer) quizCorrect++
+                    }
+                },
                 onNext = {
                     if (quizIndex + 1 < quiz.size) {
                         quizIndex++
@@ -620,15 +621,16 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                     }
                 },
                 onRestart = {
-                    quizSeed++
-                    quizIndex = 0
-                    quizSelected = null
-                    quizCorrect = 0
+                    quizSeed++; quizIndex = 0; quizSelected = null; quizCorrect = 0
                     quizSessionSaved = false
                     quizStartedAt = android.os.SystemClock.elapsedRealtime()
                 }
             )
-            else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            else -> LazyColumn(
+                Modifier.fillMaxSize().padding(top = 122.dp),
+                contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 if (material.sourceText.isNotBlank() && material.sourceText != "Встроенный учебный материал") {
                     item(key = "imported-source-text") {
                         UltraGlassSurface(Modifier.fillMaxWidth()) {
@@ -644,26 +646,65 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                 item { Text("${entries.size} вопросов · нажми на вопрос, чтобы раскрыть полный ответ", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(entries, key = { it.id }) { question ->
                     val expanded = expandedQuestion == question.id
-                    UltraGlassSurface(Modifier.fillMaxWidth()) { Column(Modifier.fillMaxWidth().clickable { expandedQuestion = if (expanded) null else question.id }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                            Text("Вопрос ${question.number}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                            Spacer(Modifier.weight(1f))
-                            Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                    UltraGlassSurface(Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().clickable { expandedQuestion = if (expanded) null else question.id }.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Вопрос ${question.number}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.weight(1f))
+                                Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                            }
+                            Text(question.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                            if (question.illustration.isNotBlank()) QuestionIllustration(question.illustration)
+                            if (expanded) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Text("Ответ и объяснение", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                Text(question.answer + if (question.recipe.isNotBlank()) "\n\nЛатинский рецепт: ${question.recipe}" else "", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                            }
                         }
-                        Text(question.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                        if (question.illustration.isNotBlank()) QuestionIllustration(question.illustration)
-                        if (expanded) {
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Text("Ответ и объяснение", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                            Text(question.answer + if (question.recipe.isNotBlank()) "\n\nЛатинский рецепт: ${question.recipe}" else "", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                        }
-                    } }
+                    }
                 }
             }
         }
+
+        Column(
+            Modifier.align(Alignment.TopCenter).fillMaxWidth()
+                .background(Color.Transparent)
+                .padding(horizontal = 0.dp)
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                GlassActionButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
+                    Text("‹", fontSize = 34.sp, fontWeight = FontWeight.Normal, lineHeight = 34.sp)
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    material.title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
+                )
+            }
+            GlassSegmentedControl(
+                items = listOf("Конспект" to "Конспект", "Карточки" to "Карточки", "Тест" to "Тест", "Словарь" to "Словарь"),
+                selected = kind,
+                onSelected = {
+                    kind = it
+                    search = ""
+                    expandedQuestion = null
+                    quizIndex = 0; quizSelected = null; quizCorrect = 0; quizSeed++
+                    cardsIndex = 0; cardsSelected = null; cardsCorrect = 0; cardsSeed++
+                    quizSessionSaved = false
+                    if (it == "Тест") quizStartedAt = android.os.SystemClock.elapsedRealtime()
+                },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                height = 48.dp
+            )
+        }
     }
 }
-
 @Composable
 private fun QuizScreen(
     modifier: Modifier = Modifier,
