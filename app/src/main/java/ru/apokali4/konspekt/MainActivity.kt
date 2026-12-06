@@ -15,6 +15,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -58,8 +59,7 @@ import ru.apokali4.konspekt.data.StudyEntry
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val store = LibraryStore(this)
-        setContent { KonspektApp(store) }
+        setContent { KonspektApp() }
     }
 }
 
@@ -83,7 +83,11 @@ private enum class Page(val key: String, val title: String) {
 }
 
 @Composable
-private fun KonspektApp(store: LibraryStore) {
+private fun KonspektApp() {
+    val context = LocalContext.current
+    val store by produceState<LibraryStore?>(initialValue = null) {
+        value = withContext(Dispatchers.IO) { LibraryStore(context.applicationContext) }
+    }
     var page by remember { mutableStateOf(Page.HOME) }
     var materials by remember { mutableStateOf<List<Material>>(emptyList()) }
     var startupStep by remember { mutableIntStateOf(0) }
@@ -91,8 +95,9 @@ private fun KonspektApp(store: LibraryStore) {
     val startupStartedAt = remember { android.os.SystemClock.elapsedRealtime() }
 
     LaunchedEffect(store) {
+        val library = store ?: return@LaunchedEffect
         startupStep = 1
-        val loadedMaterials = withContext(Dispatchers.IO) { store.all() }
+        val loadedMaterials = withContext(Dispatchers.IO) { library.all() }
         materials = loadedMaterials
         startupStep = 2
 
@@ -107,7 +112,6 @@ private fun KonspektApp(store: LibraryStore) {
     }
     var selected by remember { mutableStateOf<Material?>(null) }
     var importMessage by remember { mutableStateOf("") }
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val preferences = remember { context.getSharedPreferences("konspekt_settings", android.content.Context.MODE_PRIVATE) }
     var themeMode by remember { mutableStateOf(preferences.getString("theme_mode", "system") ?: "system") }
@@ -123,8 +127,9 @@ private fun KonspektApp(store: LibraryStore) {
         if (uri != null) {
             scope.launch {
                 runCatching {
-                    val count = withContext(Dispatchers.IO) { store.importStudyFile(uri) }
-                    val updatedMaterials = withContext(Dispatchers.IO) { store.all() }
+                    val library = checkNotNull(store) { "Библиотека ещё загружается" }
+                    val count = withContext(Dispatchers.IO) { library.importStudyFile(uri) }
+                    val updatedMaterials = withContext(Dispatchers.IO) { library.all() }
                     updatedMaterials to count
                 }.onSuccess { (updatedMaterials, count) ->
                     materials = updatedMaterials
@@ -136,7 +141,7 @@ private fun KonspektApp(store: LibraryStore) {
         }
     }
 
-    if (!startupComplete) {
+    if (!startupComplete || store == null) {
         StartupSplashScreen(step = startupStep, isDark = darkTheme)
         return
     }
@@ -487,6 +492,18 @@ private fun StudyScreen(material: Material?, onBack: () -> Unit) {
                 onRestart = { quizSeed++; quizIndex = 0; quizSelected = null; quizCorrect = 0 }
             )
             else -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (material.sourceText.isNotBlank() && material.sourceText != "Встроенный учебный материал") {
+                    item(key = "imported-source-text") {
+                        UltraGlassSurface(Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Содержимое файла", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                                SelectionContainer {
+                                    Text(material.sourceText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
+                        }
+                    }
+                }
                 item { Text("${entries.size} вопросов · нажми на вопрос, чтобы раскрыть полный ответ", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 items(entries, key = { it.id }) { question ->
                     val expanded = expandedQuestion == question.id
