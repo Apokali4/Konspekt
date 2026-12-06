@@ -291,6 +291,7 @@ private fun appGlassMaterial(dark: Boolean, strong: Boolean): Glass =
         shadowOpacity = if (strong) 0.34f else 0.26f
     )
 
+@Composable
 private fun UltraGlassSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
@@ -301,7 +302,7 @@ private fun UltraGlassSurface(
 @Composable
 private fun SoftGlassSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
-    val dark = LocalGlassDarkTheme.current
+    val dark = LocalGlassDarkTheme.current ?: false
     Box(modifier.fillMaxWidth().glassEffect(backdrop, appGlassMaterial(dark, strong = false), RoundedCornerShape(28.dp))) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
@@ -312,7 +313,7 @@ private fun SoftGlassSurface(modifier: Modifier = Modifier, content: @Composable
 @Composable
 private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
-    val dark = LocalGlassDarkTheme.current
+    val dark = LocalGlassDarkTheme.current ?: false
     Box(modifier.fillMaxWidth().glassEffect(backdrop, appGlassMaterial(dark, strong = true), RoundedCornerShape(28.dp))) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
@@ -323,7 +324,7 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
 @Composable
 private fun GlassActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
-    val dark = LocalGlassDarkTheme.current
+    val dark = LocalGlassDarkTheme.current ?: false
     Box(modifier.glassEffect(backdrop, appGlassMaterial(dark, strong = false).interactive(), RoundedCornerShape(999.dp)).clickable(onClick = onClick)) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
@@ -342,7 +343,7 @@ private fun GlassSegmentedControl(
     height: androidx.compose.ui.unit.Dp = 48.dp
 ) {
     val backdrop = LocalGlassBackdrop.current
-    val dark = LocalGlassDarkTheme.current
+    val dark = LocalGlassDarkTheme.current ?: false
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(9.dp),
