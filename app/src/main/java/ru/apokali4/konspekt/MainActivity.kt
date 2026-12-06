@@ -237,10 +237,7 @@ private fun KonspektApp() {
                     Brush.radialGradient(listOf(Color(0xFF6E9DBB).copy(alpha = 0.28f), Color.Transparent))
                 ))
             }
-            CompositionLocalProvider(
-                LocalPrismalBackdrop provides backdrop,
-                LocalContentColor provides MaterialTheme.colorScheme.onSurface,
-            ) {
+            CompositionLocalProvider(LocalPrismalBackdrop provides backdrop) {
                 Scaffold(
                     containerColor = Color.Transparent,
                     bottomBar = {
@@ -312,7 +309,9 @@ private fun UltraGlassSurfaceFrame(
         chromaticAberration = 0.22f,
         depthEffect = true,
     ) {
-        Box(Modifier.fillMaxWidth()) { content() }
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            Box(Modifier.fillMaxWidth()) { content() }
+        }
     }
 }
 
@@ -336,8 +335,10 @@ private fun GlassActionButton(
         refractionAmountPx = with(density) { 28.dp.toPx() },
         chromaticAberration = 0.12f,
     ) {
-        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
-            content()
+        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
+                content()
+            }
         }
     }
 }
@@ -383,11 +384,11 @@ private fun GlassSegmentedControl(
 private fun HomeScreen(materials: List<Material>, onOpen: (Material) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(top = 28.dp, bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item {
-            Text("Твоя учебная библиотека", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("Твоя учебная библиотека", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(8.dp))
             Text("Все материалы и конспекты в одном месте.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        item { Text("Мои материалы", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
+        item { Text("Мои материалы", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         items(materials, key = { it.id }) { MaterialTile(it, onOpen) }
         if (materials.isEmpty()) item { EmptyLibrary() }
     }
@@ -706,7 +707,7 @@ private fun QuestionIllustration(assetName: String) {
 private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange: (String) -> Unit, onAddFile: () -> Unit, onImportDatabase: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
-        item { Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
+        item { Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item {
             UltraGlassSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -722,13 +723,13 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
                 }
             }
         }
-        item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
+        item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Добавляй конспекты и учебные материалы. Каждый файл появится отдельной карточкой в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { GlassActionButton(onClick = onAddFile, modifier = Modifier.fillMaxWidth()) { Text("＋  Добавить файл") } }
         item { Text("Для переноса материалов из старой версии выбери файл library.sqlite3.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { GlassActionButton(onClick = onImportDatabase, modifier = Modifier.fillMaxWidth()) { Text("Перенести базу из старой версии") } }
         if (message.isNotBlank()) item { Text(message, color = MaterialTheme.colorScheme.onSurface) }
-        item { Text("О приложении", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
+        item { Text("О приложении", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item {
             UltraGlassSurface(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
