@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
@@ -277,7 +278,7 @@ private fun KonspektApp() {
                     GlassSegmentedControl(
                         items = Page.entries.map { it.key to it.title }, selected = page.key,
                         onSelected = { key -> page = Page.entries.first { it.key == key } },
-                        modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                        modifier = Modifier.align(Alignment.BottomCenter).zIndex(20f).fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 10.dp).navigationBarsPadding(),
                         height = 58.dp
                     )
@@ -424,13 +425,21 @@ private fun Modifier.customGlassRim(dark: Boolean, corner: androidx.compose.ui.u
 }
 @Composable
 private fun GlassActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val backdrop = LocalGlassBackdrop.current
     val dark = LocalGlassDarkTheme.current ?: false
-    Box(modifier.glassEffect(backdrop, appGlassMaterial(dark, strong = false).interactive(), RoundedCornerShape(999.dp)).customGlassRim(dark, 999.dp).clickable(onClick = onClick)) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-                content()
-            }
+    val shape = RoundedCornerShape(999.dp)
+    // Keep the click target as the outermost Compose node. The glass shader must
+    // never sit in front of the pointer input layer.
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = shape,
+        color = if (dark) Color(0xFF182A3A).copy(alpha = 0.72f) else Color(0xFFF8FBFF).copy(alpha = 0.72f),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)),
+        shadowElevation = 8.dp
+    ) {
+        Box(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+            content()
         }
     }
 }
@@ -443,17 +452,18 @@ private fun GlassSegmentedControl(
     modifier: Modifier = Modifier,
     height: androidx.compose.ui.unit.Dp = 48.dp
 ) {
-    val backdrop = LocalGlassBackdrop.current
     val dark = LocalGlassDarkTheme.current ?: false
     val shape = RoundedCornerShape(999.dp)
-    // One continuous glass rail; individual pills caused clipping and rainbow edge artifacts.
+    // The rail is visual only. Every segment owns its own independent click target;
+    // no backdrop/shader modifier is allowed to participate in pointer dispatch.
     Row(
         modifier.fillMaxWidth()
             .height(height)
-            .glassEffect(backdrop, appGlassMaterial(dark, strong = true), shape)
-            .customGlassRim(dark, 999.dp)
+            .clip(shape)
+            .background(if (dark) Color(0xFF142638).copy(alpha = 0.78f) else Color(0xFFF8FBFF).copy(alpha = 0.78f))
+            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f), shape)
             .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         items.forEach { (key, label) ->
@@ -461,15 +471,15 @@ private fun GlassSegmentedControl(
             Surface(
                 onClick = { onSelected(key) },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
-                shape = shape,
+                shape = RoundedCornerShape(999.dp),
                 color = if (isSelected) {
-                    if (dark) Color.White.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.44f)
-                } else Color.Transparent
+                    if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFF547B9B).copy(alpha = 0.20f)
+                } else Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface
             ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(horizontal = 2.dp)) {
+                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp)) {
                     Text(
                         label,
-                        color = MaterialTheme.colorScheme.onSurface,
                         fontSize = if (items.size >= 4) 11.sp else 13.sp,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
@@ -667,7 +677,7 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
         }
 
         Column(
-            Modifier.align(Alignment.TopCenter).fillMaxWidth()
+            Modifier.align(Alignment.TopCenter).zIndex(20f).fillMaxWidth()
                 .background(Color.Transparent)
                 .padding(horizontal = 0.dp)
         ) {
