@@ -88,6 +88,10 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
     }
     private val app = context.applicationContext
 
+    init {
+        ensureBundledPharmacology()
+    }
+
     @Synchronized
     private fun ensureBundledPharmacology() {
         val db = writableDatabase

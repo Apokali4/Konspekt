@@ -1,4 +1,4 @@
 # Third-party notices
 
-- **Glasmio 0.1.6** (`io.github.neoruaa.glasmio:*`): Apache License 2.0. Project: https://github.com/NEORUAA/Glasmio. Provides native Jetpack Compose Liquid Glass rendering, optical refraction, controls, lists, navigation and icons.
-- **Servier Medical Art** illustrations: local WebP assets retained from the existing Конспект project. Original attribution and license information are retained in `app/src/main/assets/servier-assets/` where supplied by the source project.
+- **PrismalAGSL 1.0.7** — нативный Liquid Glass renderer для Jetpack Compose. JitPack artifact: `com.github.styropyr0:PrismalAGSL:v1.0.7`. Upstream repository: https://github.com/styropyr0/PrismalAGSL. В корневом файле `LICENSE` исходного репозитория указана лицензия MIT, однако опубликованный Maven POM указывает Apache License 2.0. Это расхождение в upstream license metadata; перед публичным распространением следует уточнить лицензию у сопровождающего библиотеки.
+- **Servier Medical Art** — локальные иллюстрации в формате WebP, сохранённые из исходного проекта «Конспект». Следует сохранять исходную атрибуцию и условия лицензии Servier Medical Art при распространении приложения.

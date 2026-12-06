@@ -1,5 +1,7 @@
 from pathlib import Path
 import json
+import re
+import xml.etree.ElementTree as ET
 
 root = Path(__file__).parent
 main = (root / "app/src/main/java/ru/apokali4/konspekt/MainActivity.kt").read_text()
@@ -8,6 +10,18 @@ store = (root / "app/src/main/java/ru/apokali4/konspekt/data/LibraryStore.kt").r
 asset = root / "app/src/main/assets/pharmacology.json"
 gradle = (root / "app/build.gradle.kts").read_text()
 manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
+root_build = (root / "build.gradle.kts").read_text()
+readme = (root / "README.md").read_text(encoding="utf-8")
+notices = (root / "THIRD_PARTY_NOTICES.md").read_text(encoding="utf-8")
+illustration_assets = re.findall(r'"(\d+)" to "([^"]+\.webp)"', store)
+missing_illustrations = [name for _, name in illustration_assets if not (root / "app/src/main/assets/servier-assets" / name).is_file()]
+xml_files = [root / "app/src/main/AndroidManifest.xml", *list((root / "app/src/main/res").rglob("*.xml"))]
+xml_errors = []
+for xml_file in xml_files:
+    try:
+        ET.parse(xml_file)
+    except ET.ParseError as failure:
+        xml_errors.append(f"{xml_file}: {failure}")
 
 course = json.loads(asset.read_text(encoding="utf-8")) if asset.exists() else {}
 questions = course.get("questions", [])
@@ -44,13 +58,13 @@ checks = {
     "Every bundled question has a non-empty answer": all(str(x.get("q", "")).strip() and str(x.get("a", "")).strip() for x in questions),
     "Every question has four unique authored options and one correct answer": all(len(x.get("options", [])) == 4 and len(set(x.get("options", []))) == 4 and all(str(v).strip() for v in x.get("options", [])) and x.get("correctAnswer") in x.get("options", []) for x in questions),
     "Original question numbering preserved": len({str(x.get("n", "")) for x in questions}) == 70,
-    "Bundled material is seeded automatically": "ensureBundledPharmacology()" in store and '"bundled-pharmacology"' in store,
+    "Bundled material is seeded automatically during store construction": re.search(r"init\s*\{\s*ensureBundledPharmacology\(\)\s*\}", store) is not None and '"bundled-pharmacology"' in store,
     "Seed does not overwrite existing user material": "INSERT OR IGNORE INTO materials" in store,
     "Legacy SQLite import retained": "fun importDatabase(uri: Uri)" in store and "validateLegacyDatabase" in store,
     "No APK import feature": "importStudyApk" not in main + store and "StudyApkParser" not in main + store,
     "Questions and practice parsing": 'entries("questions")' in store and 'entries("practice")' in store,
     "JitPack repository is configured": 'maven(url = "https://jitpack.io")' in (root / "settings.gradle.kts").read_text(),
-    "PrismalAGSL official v1.0.7 multi-module coordinates replace Glasmio": "com.github.styropyr0.PrismalAGSL:Prismal:v1.0.7" in gradle and "glasmio-" not in gradle and "Glasmio" not in main,
+    "PrismalAGSL published v1.0.7 aggregate AAR coordinates are exact": 'implementation("com.github.styropyr0:PrismalAGSL:v1.0.7")' in gradle,
     "Android launcher activity": "android.intent.action.MAIN" in manifest,
     "Branded launcher icon configured": 'android:icon="@mipmap/ic_launcher"' in manifest,
     "Native splash screen configured": "windowSplashScreenAnimatedIcon" in (root / "app/src/main/res/values/styles.xml").read_text(),
@@ -62,7 +76,7 @@ checks = {
     "System appearance follows Android setting": "isSystemInDarkTheme()" in main and "else -> systemDark" in main,
     "Splash follows selected appearance": "StartupSplashScreen(step = startupStep, isDark = darkTheme)" in main and "if (isDark)" in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text(),
     "Animated Compose startup screen is implemented": "StartupSplashScreen(step = startupStep, isDark = darkTheme)" in main and "rememberInfiniteTransition" in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text(),
-    "SQLite helper and bundled seeding initialize off the main thread": "withContext(Dispatchers.IO) { LibraryStore(context.applicationContext) }" in main and "init {\\n        ensureBundledPharmacology()" not in store,
+    "SQLite helper and bundled seeding initialize off the main thread": "withContext(Dispatchers.IO) { LibraryStore(context.applicationContext) }" in main and re.search(r"init\s*\{\s*ensureBundledPharmacology\(\)\s*\}", store) is not None,
     "Imported text files are visible in the study screen": "material.sourceText.isNotBlank()" in main and "SelectionContainer" in main and "material.sourceText" in main,
     "Imported database backup is retained until validation and seeding finish": store.find("backup.delete()", store.find("if (!temp.renameTo(target))")) > store.find("ensureBundledPharmacology()", store.find("if (!temp.renameTo(target))")) and "catch (failure: Throwable)" in store and "backup.copyTo(target, overwrite = true)" in store,
     "Library loads off the main thread before the home screen": "withContext(Dispatchers.IO) { library.all() }" in main and "startupComplete = true" in main,
@@ -81,6 +95,15 @@ checks = {
     "Quiz uses authored per-question options without generated truncation": "entry.options" in (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text() and "MAX_OPTION_LENGTH" not in (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text() and "correctAnswer" in store,
     "CI builds and verifies the optimized installable release APK": all(x in workflow for x in (":app:assembleRelease", "app-release.apk", '"$APKSIGNER" verify --verbose')) and ":app:assembleDebug" not in workflow,
     "Release assembly is gated behind dependency resolution and unit tests": all(x in workflow for x in ("  preflight:", "  release:", "    needs: preflight", ":app:compileDebugKotlin :app:compileReleaseKotlin", ":app:testDebugUnitTest", ":app:assembleRelease")),
+    "AGP 9.4.1 uses the compatible Kotlin Compose compiler 2.5.0": 'id("com.android.application") version "9.4.1"' in root_build and 'id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"' in root_build,
+    "CI uses Gradle 9.6.0 and JDK 21": "gradle-version: '9.6.0'" in workflow and "java-version: '21'" in workflow,
+    "Legacy SQLite import is reachable from Settings": all(x in main for x in ("val importDatabaseFile =", "library.importDatabase(uri)", 'onImportDatabase = { importDatabaseFile.launch(arrayOf("*/*")) }', "onImportDatabase: () -> Unit", "Перенести базу из старой версии")),
+    "Startup failures are shown instead of leaving the splash screen stuck": "startupError" in main and "Не удалось запустить приложение" in main,
+    "All mapped question illustrations exist": bool(illustration_assets) and not missing_illustrations,
+    "All Android XML resources are well formed": not xml_errors,
+    "No stale Glasmio references remain": all(x not in main + gradle + readme + notices for x in ("Glasmio", "glasmio")),
+    "README matches the native app and CI output": all(x in readme for x in ("PrismalAGSL 1.0.7", "app-release.apk", "Gradle 9.6.0", "No Gradle Wrapper", "debug signing key")),
+    "Third-party notice discloses PrismalAGSL license metadata conflict": all(x in notices for x in ("PrismalAGSL 1.0.7", "MIT", "Apache License 2.0")),
 }
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + "  " + name)

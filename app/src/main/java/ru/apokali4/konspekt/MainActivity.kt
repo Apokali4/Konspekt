@@ -85,8 +85,16 @@ private enum class Page(val key: String, val title: String) {
 @Composable
 private fun KonspektApp() {
     val context = LocalContext.current
+    var startupError by remember { mutableStateOf<String?>(null) }
     val store by produceState<LibraryStore?>(initialValue = null) {
-        value = withContext(Dispatchers.IO) { LibraryStore(context.applicationContext) }
+        value = try {
+            withContext(Dispatchers.IO) { LibraryStore(context.applicationContext) }
+        } catch (failure: kotlinx.coroutines.CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            startupError = failure.message ?: "Не удалось создать локальную базу"
+            null
+        }
     }
     var page by remember { mutableStateOf(Page.HOME) }
     var materials by remember { mutableStateOf<List<Material>>(emptyList()) }
@@ -97,7 +105,14 @@ private fun KonspektApp() {
     LaunchedEffect(store) {
         val library = store ?: return@LaunchedEffect
         startupStep = 1
-        val loadedMaterials = withContext(Dispatchers.IO) { library.all() }
+        val loadedMaterials = try {
+            withContext(Dispatchers.IO) { library.all() }
+        } catch (failure: kotlinx.coroutines.CancellationException) {
+            throw failure
+        } catch (failure: Exception) {
+            startupError = failure.message ?: "Не удалось прочитать локальную базу"
+            return@LaunchedEffect
+        }
         materials = loadedMaterials
         startupStep = 2
 
@@ -139,6 +154,34 @@ private fun KonspektApp() {
                 }
             }
         }
+    }
+
+    val importDatabaseFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                runCatching {
+                    val library = checkNotNull(store) { "Библиотека ещё загружается" }
+                    val count = withContext(Dispatchers.IO) { library.importDatabase(uri) }
+                    val updatedMaterials = withContext(Dispatchers.IO) { library.all() }
+                    updatedMaterials to count
+                }.onSuccess { (updatedMaterials, count) ->
+                    materials = updatedMaterials
+                    importMessage = "База перенесена. Материалов: $count"
+                }.onFailure {
+                    importMessage = it.message ?: "Не удалось перенести базу"
+                }
+            }
+        }
+    }
+
+    if (startupError != null) {
+        Box(Modifier.fillMaxSize().background(if (darkTheme) Color(0xFF101923) else Color(0xFFF0E8DA)), contentAlignment = Alignment.Center) {
+            Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("Не удалось запустить приложение", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = if (darkTheme) Color(0xFFF4F6F8) else Color(0xFF302A24))
+                Text(startupError.orEmpty(), color = if (darkTheme) Color(0xFFB8C2CC) else Color(0xFF756A5D))
+            }
+        }
+        return
     }
 
     if (!startupComplete || store == null) {
@@ -248,6 +291,7 @@ private fun KonspektApp() {
                                     preferences.edit().putString("theme_mode", it).apply()
                                 },
                                 onAddFile = { importFile.launch(arrayOf("*/*")) },
+                                onImportDatabase = { importDatabaseFile.launch(arrayOf("*/*")) },
                             )
                         }
                     }
@@ -645,7 +689,7 @@ private fun QuestionIllustration(assetName: String) {
 }
 
 @Composable
-private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange: (String) -> Unit, onAddFile: () -> Unit) {
+private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange: (String) -> Unit, onAddFile: () -> Unit, onImportDatabase: () -> Unit) {
     LazyColumn(contentPadding = PaddingValues(top = 22.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Оформление", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
@@ -667,6 +711,8 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
         item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         item { Text("Добавляй конспекты и учебные материалы. Каждый файл появится отдельной карточкой в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { GlassActionButton(onClick = onAddFile, modifier = Modifier.fillMaxWidth()) { Text("＋  Добавить файл") } }
+        item { Text("Для переноса материалов и прогресса выбери файл library.sqlite3 из старой версии.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        item { GlassActionButton(onClick = onImportDatabase, modifier = Modifier.fillMaxWidth()) { Text("Перенести базу из старой версии") } }
         if (message.isNotBlank()) item { Text(message, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("О приложении", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
         item {
