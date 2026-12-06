@@ -287,11 +287,12 @@ private fun SoftGlassSurface(
         backdrop = backdrop,
         modifier = modifier.fillMaxWidth(),
         shape = { PrismalRoundedRectangle(28.dp) },
-        blurRadius = 2.dp,
+        blurRadius = 6.dp,
         tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.03f,
-        refractionHeightPx = with(density) { 8.dp.toPx() },
-        refractionAmountPx = with(density) { 12.dp.toPx() },
+        tintAlpha = 0.035f,
+        saturation = 1.7f,
+        refractionHeightPx = with(density) { 12.dp.toPx() },
+        refractionAmountPx = with(density) { 24.dp.toPx() },
         chromaticAberration = 0f,
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
@@ -311,11 +312,12 @@ private fun UltraGlassSurfaceFrame(
         backdrop = backdrop,
         modifier = modifier.fillMaxWidth(),
         shape = { PrismalRoundedRectangle(28.dp) },
-        blurRadius = 5.dp,
+        blurRadius = 8.dp,
         tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.065f,
-        refractionHeightPx = with(density) { 16.dp.toPx() },
-        refractionAmountPx = with(density) { 24.dp.toPx() },
+        tintAlpha = 0.045f,
+        saturation = 1.8f,
+        refractionHeightPx = with(density) { 14.dp.toPx() },
+        refractionAmountPx = with(density) { 30.dp.toPx() },
         chromaticAberration = 0f,
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
@@ -337,11 +339,12 @@ private fun GlassActionButton(
         modifier = modifier,
         shape = { PrismalRoundedRectangle(999.dp) },
         onClick = onClick,
-        blurRadius = 1.dp,
+        blurRadius = 4.dp,
         tint = MaterialTheme.colorScheme.surface,
         tintAlpha = 0.025f,
-        refractionHeightPx = with(density) { 6.dp.toPx() },
-        refractionAmountPx = with(density) { 10.dp.toPx() },
+        saturation = 1.6f,
+        refractionHeightPx = with(density) { 8.dp.toPx() },
+        refractionAmountPx = with(density) { 16.dp.toPx() },
         chromaticAberration = 0f,
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
@@ -366,11 +369,12 @@ private fun GlassSegmentedControl(
         backdrop = backdrop,
         modifier = modifier,
         shape = { PrismalRoundedRectangle(999.dp) },
-        blurRadius = 2.dp,
+        blurRadius = 6.dp,
         tint = MaterialTheme.colorScheme.surface,
-        tintAlpha = 0.03f,
-        refractionHeightPx = with(density) { 8.dp.toPx() },
-        refractionAmountPx = with(density) { 12.dp.toPx() },
+        tintAlpha = 0.035f,
+        saturation = 1.7f,
+        refractionHeightPx = with(density) { 12.dp.toPx() },
+        refractionAmountPx = with(density) { 24.dp.toPx() },
         chromaticAberration = 0f,
     ) {
         Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -378,7 +382,7 @@ private fun GlassSegmentedControl(
                 Box(
                     Modifier.weight(1f).height(height - 8.dp)
                         .clip(RoundedCornerShape(999.dp))
-                        .background(if (selected == key) Color.White.copy(alpha = 0.20f) else Color.Transparent)
+                        .background(if (selected == key) Color.White.copy(alpha = 0.12f) else Color.Transparent)
                         .clickable { onSelected(key) },
                     contentAlignment = Alignment.Center
                 ) {
