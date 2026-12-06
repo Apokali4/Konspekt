@@ -5,8 +5,6 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - '.github/workflows/**'
 
 permissions:
   contents: read
@@ -55,8 +53,11 @@ jobs:
       - name: Resolve dependencies and compile debug and release variants
         run: ./gradlew :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
 
-      - name: Run all debug unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace --no-daemon
+      - name: Run Android Lint on release variant
+        run: ./gradlew :app:lintRelease --stacktrace --no-daemon
+
+      - name: Run all unit tests
+        run: ./gradlew :app:testDebugUnitTest :app:testReleaseUnitTest --stacktrace --no-daemon
 
   release:
     name: Build, verify and publish optimized release APK
