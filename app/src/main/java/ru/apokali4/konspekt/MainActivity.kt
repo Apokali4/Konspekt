@@ -567,7 +567,7 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
     Box(Modifier.fillMaxSize()) {
         when (kind) {
             "Карточки" -> QuizScreen(
-                modifier = Modifier.fillMaxSize().padding(top = 122.dp),
+                modifier = Modifier.fillMaxSize(),
                 questions = cards, index = cardsIndex, selected = cardsSelected, correct = cardsCorrect,
                 autoAdvance = false, modeTitle = "Карточка", finishTitle = "Карточки пройдены",
                 nextLabel = "Следующая карточка", restartLabel = "Перемешать карточки",
@@ -584,8 +584,8 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                 onRestart = { cardsSeed++; cardsIndex = 0; cardsSelected = null; cardsCorrect = 0 }
             )
             "Словарь" -> LazyColumn(
-                Modifier.fillMaxSize().padding(top = 122.dp),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 66.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item { OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск термина") }, singleLine = true) }
@@ -601,7 +601,7 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                 }
             }
             "Тест" -> QuizScreen(
-                modifier = Modifier.fillMaxSize().padding(top = 122.dp),
+                modifier = Modifier.fillMaxSize(),
                 questions = quiz, index = quizIndex, selected = quizSelected, correct = quizCorrect,
                 onAnswer = { answer ->
                     if (quizSelected == null) {
@@ -637,8 +637,8 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                 }
             )
             else -> LazyColumn(
-                Modifier.fillMaxSize().padding(top = 122.dp),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 112.dp),
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 66.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (material.sourceText.isNotBlank() && material.sourceText != "Встроенный учебный материал") {
@@ -676,26 +676,15 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
             }
         }
 
-        Column(
+        Row(
             Modifier.align(Alignment.TopCenter).zIndex(20f).fillMaxWidth()
                 .background(Color.Transparent)
-                .padding(horizontal = 0.dp)
+                .padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                GlassActionButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Text("‹", fontSize = 34.sp, fontWeight = FontWeight.Normal, lineHeight = 34.sp)
-                }
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    material.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
-                )
+            GlassActionButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
+                Text("‹", fontSize = 32.sp, fontWeight = FontWeight.Normal, lineHeight = 32.sp)
             }
             GlassSegmentedControl(
                 items = listOf("Конспект" to "Конспект", "Карточки" to "Карточки", "Тест" to "Тест", "Словарь" to "Словарь"),
@@ -709,7 +698,7 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                     quizSessionSaved = false
                     if (it == "Тест") quizStartedAt = android.os.SystemClock.elapsedRealtime()
                 },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
+                modifier = Modifier.weight(1f),
                 height = 48.dp
             )
         }
@@ -749,7 +738,7 @@ private fun QuizScreen(
     val item = questions[index]
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(top = 8.dp, bottom = 112.dp),
+        contentPadding = PaddingValues(top = 66.dp, bottom = 112.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
