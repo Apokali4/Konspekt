@@ -65,10 +65,10 @@ jobs:
         run: gradle -p "$PROJECT_DIR" :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
 
       - name: Run Android Lint on release variant
-        run: cd "$PROJECT_DIR" && ./gradlew :app:lintRelease --stacktrace --no-daemon
+        run: gradle -p "$PROJECT_DIR" :app:lintRelease --stacktrace --no-daemon
 
       - name: Run all unit tests
-        run: cd "$PROJECT_DIR" && ./gradlew :app:testDebugUnitTest :app:testReleaseUnitTest --stacktrace --no-daemon
+        run: gradle -p "$PROJECT_DIR" :app:testDebugUnitTest :app:testReleaseUnitTest --stacktrace --no-daemon
 
   release:
     name: Build, verify and publish optimized release APK
@@ -87,7 +87,7 @@ jobs:
           mkdir -p .build-source
           unzip -q Konspekt-glass-tuned.zip -d .build-source
           PROJECT_DIR="$GITHUB_WORKSPACE/.build-source/Konspekt-main"
-          test -f "$PROJECT_DIR/gradlew"
+          test -f "$PROJECT_DIR/build.gradle.kts"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Set up JDK 21
@@ -108,7 +108,7 @@ jobs:
           gradle-version: '9.6.0'
 
       - name: Build optimized release APK
-        run: cd "$PROJECT_DIR" && ./gradlew :app:assembleRelease --stacktrace --no-daemon
+        run: gradle -p "$PROJECT_DIR" :app:assembleRelease --stacktrace --no-daemon
 
       - name: Verify APK integrity and signature
         run: |
