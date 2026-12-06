@@ -25,6 +25,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
@@ -305,7 +313,7 @@ private fun UltraGlassSurface(
 private fun SoftGlassSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
     val dark = LocalGlassDarkTheme.current ?: false
-    Box(modifier.fillMaxWidth().glassEffect(backdrop, appGlassMaterial(dark, strong = false), RoundedCornerShape(28.dp))) {
+    Box(modifier.fillMaxWidth().glassEffect(backdrop, appGlassMaterial(dark, strong = false), RoundedCornerShape(28.dp)).customGlassRim(dark, 28.dp)) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
         }
@@ -316,7 +324,11 @@ private fun SoftGlassSurface(modifier: Modifier = Modifier, content: @Composable
 private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
     val dark = LocalGlassDarkTheme.current ?: false
-    Box(modifier.fillMaxWidth().glassEffect(backdrop, appGlassMaterial(dark, strong = true), RoundedCornerShape(28.dp))) {
+    Box(
+        modifier.fillMaxWidth()
+            .glassEffect(backdrop, appGlassMaterial(dark, strong = true), RoundedCornerShape(28.dp))
+            .customGlassRim(dark, 28.dp)
+    ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
         }
@@ -324,10 +336,59 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
 }
 
 @Composable
+private fun Modifier.customGlassRim(dark: Boolean, corner: androidx.compose.ui.unit.Dp): Modifier {
+    val transition = rememberInfiniteTransition(label = "custom-glass-light")
+    val sweep = transition.animateFloat(
+        initialValue = -0.65f,
+        targetValue = 1.65f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 5200, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "glass-highlight-sweep"
+    )
+    val rimTop = if (dark) Color(0xFFBDE7FF).copy(alpha = 0.62f) else Color.White.copy(alpha = 0.92f)
+    val rimBottom = if (dark) Color(0xFF6FA9D0).copy(alpha = 0.34f) else Color(0xFFFFFEF5).copy(alpha = 0.58f)
+    val innerGlow = if (dark) Color(0xFF9BD8FF).copy(alpha = 0.10f) else Color.White.copy(alpha = 0.20f)
+    return this.drawWithContent {
+        drawContent()
+        val radius = corner.toPx()
+        val stroke = (1.35f * density).coerceAtLeast(1f)
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(rimTop, rimBottom, Color.Transparent, rimBottom.copy(alpha = 0.55f), rimTop.copy(alpha = 0.72f)),
+                start = androidx.compose.ui.geometry.Offset(0f, 0f),
+                end = androidx.compose.ui.geometry.Offset(size.width, size.height)
+            ),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
+            style = Stroke(width = stroke)
+        )
+        val x = size.width * sweep.value
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color.Transparent, innerGlow, rimTop.copy(alpha = if (dark) 0.28f else 0.42f), Color.Transparent),
+                start = androidx.compose.ui.geometry.Offset(x - size.width * 0.30f, 0f),
+                end = androidx.compose.ui.geometry.Offset(x + size.width * 0.30f, size.height * 0.22f)
+            ),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius),
+            style = Stroke(width = stroke * 2.2f)
+        )
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(innerGlow, Color.Transparent, Color.Transparent),
+                startY = 0f,
+                endY = size.height * 0.46f
+            ),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(radius)
+        )
+    }
+}
+
+@Composable
 private fun GlassActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
     val dark = LocalGlassDarkTheme.current ?: false
-    Box(modifier.glassEffect(backdrop, appGlassMaterial(dark, strong = false).interactive(), RoundedCornerShape(999.dp)).clickable(onClick = onClick)) {
+    Box(modifier.glassEffect(backdrop, appGlassMaterial(dark, strong = false).interactive(), RoundedCornerShape(999.dp)).customGlassRim(dark, 999.dp).clickable(onClick = onClick)) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
                 content()
