@@ -88,10 +88,6 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
     }
     private val app = context.applicationContext
 
-    init {
-        ensureBundledPharmacology()
-    }
-
     @Synchronized
     private fun ensureBundledPharmacology() {
         val db = writableDatabase
@@ -246,13 +242,24 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             wal.delete()
             shm.delete()
             if (target.exists() && !target.delete()) error("Не удалось подготовить замену базы")
-            if (!temp.renameTo(target)) {
-                if (backup.exists()) backup.copyTo(target, overwrite = true)
-                error("Не удалось заменить локальную базу")
+            try {
+                if (!temp.renameTo(target)) error("Не удалось заменить локальную базу")
+                ensureBundledPharmacology()
+                val importedCount = all().size
+                backup.delete()
+                importedCount
+            } catch (failure: Throwable) {
+                close()
+                File(target.path + "-wal").delete()
+                File(target.path + "-shm").delete()
+                if (target.exists() && !target.delete()) {
+                    failure.addSuppressed(IllegalStateException("Не удалось удалить повреждённую импортированную базу"))
+                }
+                if (backup.exists() && !backup.copyTo(target, overwrite = true).exists()) {
+                    failure.addSuppressed(IllegalStateException("Не удалось восстановить резервную копию базы"))
+                }
+                throw failure
             }
-            backup.delete()
-            ensureBundledPharmacology()
-            return all().size
         } finally {
             temp.delete()
         }
