@@ -417,6 +417,7 @@ private fun GlassSegmentedControl(
             Box(
                 Modifier.height(height)
                     .glassEffect(backdrop, appGlassMaterial(dark, strong = isSelected).interactive(), RoundedCornerShape(999.dp))
+                    .customGlassRim(dark, 999.dp)
                     .clickable { onSelected(key) }
                     .padding(horizontal = 15.dp),
                 contentAlignment = Alignment.Center
