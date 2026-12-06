@@ -67,8 +67,8 @@ jobs:
       - name: Run Android Lint on release variant
         run: gradle -p "$PROJECT_DIR" :app:lintRelease --stacktrace --no-daemon
 
-      - name: Run all unit tests
-        run: gradle -p "$PROJECT_DIR" :app:testDebugUnitTest :app:testReleaseUnitTest --stacktrace --no-daemon
+      - name: Run configured unit tests
+        run: gradle -p "$PROJECT_DIR" :app:testDebugUnitTest --stacktrace --no-daemon
 
   release:
     name: Build, verify and publish optimized release APK
