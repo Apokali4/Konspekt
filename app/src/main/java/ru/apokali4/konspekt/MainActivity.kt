@@ -790,20 +790,26 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                 height = 48.dp
             )
         }
-        SoftGlassSurface(
+        Box(
             Modifier.align(Alignment.TopCenter).zIndex(21f)
                 .fillMaxWidth(0.52f)
                 .padding(top = 58.dp)
+                .clip(RoundedCornerShape(999.dp))
+                .glassEffect(
+                    LocalGlassBackdrop.current,
+                    appGlassMaterial(LocalGlassDarkTheme.current ?: false, strong = false),
+                    RoundedCornerShape(999.dp)
+                )
         ) {
             Row(
-                Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 14.dp),
+                Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
                     if (search.isEmpty()) {
                         Text(
-                            "Поиск по вопросам и материалам",
+                            "Поиск...",
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             style = MaterialTheme.typography.bodyMedium
