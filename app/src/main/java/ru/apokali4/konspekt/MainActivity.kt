@@ -311,7 +311,7 @@ private fun UltraGlassSurfaceFrame(
         backdrop = backdrop,
         modifier = modifier.fillMaxWidth(),
         shape = { PrismalRoundedRectangle(28.dp) },
-        blurRadius = 4.dp,
+        blurRadius = 5.dp,
         tint = MaterialTheme.colorScheme.surface,
         tintAlpha = 0.065f,
         refractionHeightPx = with(density) { 16.dp.toPx() },
