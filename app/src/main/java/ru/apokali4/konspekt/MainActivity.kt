@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.runtime.*
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -554,12 +556,75 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
     var quizStartedAt by remember(material.id) { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
     val scope = rememberCoroutineScope()
     val quiz = remember(material.id, entries, quizSeed) { QuizGenerator.create(entries, random = Random(quizSeed)) }
-    val glossary = material.glossary.entries.filter {
-        search.isBlank() || it.key.contains(search, true) || it.value.contains(search, true)
-    }.sortedBy { it.key.lowercase() }
+    val query = search.trim()
+    val matches: (String) -> Boolean = { value -> query.isBlank() || value.contains(query, ignoreCase = true) }
+    val matchingQuestions = entries.filter { matches(it.question) || matches(it.answer) }
+        .filter { query.isNotBlank() && (it.question.contains(query, true) || it.answer.contains(query, true)) }
+    val matchingPractice = material.practice.filter { it.question.contains(query, true) || it.answer.contains(query, true) || it.recipe.contains(query, true) }
+    val matchingGlossary = material.glossary.entries.filter { it.key.contains(query, true) || it.value.contains(query, true) }
+        .sortedBy { it.key.lowercase() }
+    val matchingSource = query.isNotBlank() && material.sourceText.contains(query, true)
+    val glossary = if (query.isBlank()) material.glossary.entries.sortedBy { it.key.lowercase() } else matchingGlossary
 
     Box(Modifier.fillMaxSize()) {
-        when (kind) {
+        if (query.isNotBlank()) {
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = 122.dp, bottom = 112.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                item { Text("Результаты поиска", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                if (matchingQuestions.isEmpty() && matchingPractice.isEmpty() && matchingGlossary.isEmpty() && !matchingSource) {
+                    item { UltraGlassSurface(Modifier.fillMaxWidth()) { Text("Ничего не найдено по запросу «$query».", Modifier.padding(16.dp)) } }
+                }
+                if (matchingQuestions.isNotEmpty()) {
+                    item { Text("Вопросы и ответы · ${matchingQuestions.size}", color = MaterialTheme.colorScheme.primary) }
+                    items(matchingQuestions, key = { "search-question-${it.id}" }) { entry ->
+                        UltraGlassSurface(Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Вопрос №${entry.number}", fontWeight = FontWeight.SemiBold)
+                                Text(entry.question, color = MaterialTheme.colorScheme.onSurface)
+                                Text(entry.answer, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                if (matchingPractice.isNotEmpty()) {
+                    item { Text("Практика и рецепты · ${matchingPractice.size}", color = MaterialTheme.colorScheme.primary) }
+                    items(matchingPractice, key = { "search-practice-${it.id}" }) { entry ->
+                        UltraGlassSurface(Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("Практическое задание №${entry.number}", fontWeight = FontWeight.SemiBold)
+                                Text(entry.answer, color = MaterialTheme.colorScheme.onSurface)
+                                Text(entry.recipe, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                if (matchingGlossary.isNotEmpty()) {
+                    item { Text("Словарь · ${matchingGlossary.size}", color = MaterialTheme.colorScheme.primary) }
+                    items(matchingGlossary, key = { "search-glossary-${it.key}" }) { (term, definition) ->
+                        UltraGlassSurface(Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(term, fontWeight = FontWeight.SemiBold)
+                                Text(definition, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+                if (matchingSource) {
+                    item { Text("Импортированный текст", color = MaterialTheme.colorScheme.primary) }
+                    item {
+                        val index = material.sourceText.indexOf(query, ignoreCase = true)
+                        val from = (index - 180).coerceAtLeast(0)
+                        val to = (index + query.length + 300).coerceAtMost(material.sourceText.length)
+                        UltraGlassSurface(Modifier.fillMaxWidth()) {
+                            Text(material.sourceText.substring(from, to), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurface)
+                        }
+                    }
+                }
+            }
+        } else when (kind) {
             "Практика" -> LazyColumn(
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(top = 66.dp, bottom = 112.dp),
@@ -722,6 +787,23 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
                 },
                 modifier = Modifier.weight(1f),
                 height = 48.dp
+            )
+        }
+        SoftGlassSurface(
+            Modifier.align(Alignment.TopCenter).zIndex(21f).fillMaxWidth()
+                .padding(top = 58.dp, start = 10.dp, end = 10.dp)
+        ) {
+            OutlinedTextField(
+                value = search,
+                onValueChange = { search = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = { Text("Поиск по вопросам, ответам и материалам") },
+                singleLine = true,
+                trailingIcon = {
+                    if (search.isNotEmpty()) {
+                        TextButton(onClick = { search = "" }) { Text("Очистить") }
+                    } else Icon(Icons.Default.Search, contentDescription = "Поиск")
+                }
             )
         }
     }
