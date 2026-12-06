@@ -218,18 +218,38 @@ private fun KonspektApp() {
     val backdrop = rememberGlassBackdrop()
     MaterialTheme(colorScheme = appColorScheme) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().glassBackdrop(backdrop)) {
-                Box(Modifier.fillMaxSize().background(
-                    Brush.linearGradient(
-                        if (darkTheme) listOf(Color(0xFF080D14), Color(0xFF17212D), Color(0xFF202C39), Color(0xFF0A111A))
-                        else listOf(Color(0xFFE9E0D0), Color(0xFFD8CBB7), Color(0xFFF3EBDD), Color(0xFFE9E0D0))
+            Box(
+                Modifier.fillMaxSize()
+                    .glassBackdrop(backdrop)
+                    .background(
+                        Brush.linearGradient(
+                            if (darkTheme) listOf(
+                                Color(0xFF07111D), Color(0xFF18344A), Color(0xFF263B50), Color(0xFF091522)
+                            ) else listOf(
+                                Color(0xFFDCEAF2), Color(0xFFB8D0E0), Color(0xFFE8DDF0), Color(0xFFD4E4EA)
+                            )
+                        )
                     )
+            ) {
+                // High-contrast colour fields are intentional: glass needs detail and
+                // luminance changes behind it to make refraction visibly readable.
+                Box(Modifier.align(Alignment.TopEnd).offset(x = 92.dp, y = 100.dp).size(330.dp).background(
+                    Brush.radialGradient(
+                        if (darkTheme) listOf(Color(0xFF55B9F2).copy(alpha = 0.82f), Color(0xFF3577B8).copy(alpha = 0.24f), Color.Transparent)
+                        else listOf(Color(0xFF55B9E8).copy(alpha = 0.72f), Color(0xFF55B9E8).copy(alpha = 0.18f), Color.Transparent)
+                    ), CircleShape
                 ))
-                Box(Modifier.align(Alignment.TopEnd).offset(x = 86.dp, y = 110.dp).size(300.dp).background(
-                    Brush.radialGradient(if (darkTheme) listOf(Color(0xFF6FAED8).copy(alpha = 0.48f), Color.Transparent) else listOf(Color(0xFFFFF8E8).copy(alpha = 0.92f), Color.Transparent)), CircleShape
+                Box(Modifier.align(Alignment.BottomStart).offset(x = (-105).dp, y = (-135).dp).size(370.dp).background(
+                    Brush.radialGradient(
+                        if (darkTheme) listOf(Color(0xFF8A78D8).copy(alpha = 0.68f), Color(0xFF536DAA).copy(alpha = 0.20f), Color.Transparent)
+                        else listOf(Color(0xFFB58BE0).copy(alpha = 0.66f), Color(0xFFB58BE0).copy(alpha = 0.16f), Color.Transparent)
+                    ), CircleShape
                 ))
-                Box(Modifier.align(Alignment.BottomStart).offset(x = (-90).dp, y = (-150).dp).size(340.dp).background(
-                    Brush.radialGradient(if (darkTheme) listOf(Color(0xFF477EAA).copy(alpha = 0.48f), Color.Transparent) else listOf(Color(0xFFC49B68).copy(alpha = 0.55f), Color.Transparent)), CircleShape
+                Box(Modifier.align(Alignment.CenterEnd).offset(x = 120.dp, y = 10.dp).size(250.dp).background(
+                    Brush.radialGradient(
+                        if (darkTheme) listOf(Color(0xFF2C9B9A).copy(alpha = 0.42f), Color.Transparent)
+                        else listOf(Color(0xFF62BDAE).copy(alpha = 0.42f), Color.Transparent)
+                    ), CircleShape
                 ))
             }
             CompositionLocalProvider(
@@ -347,19 +367,19 @@ private fun Modifier.customGlassRim(dark: Boolean, corner: androidx.compose.ui.u
         ),
         label = "glass-highlight-sweep"
     )
-    val radiusColor = if (dark) Color.White.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.82f)
-    val lowerRim = if (dark) Color(0xFF9BC9E8).copy(alpha = 0.48f) else Color(0xFFB7A58B).copy(alpha = 0.34f)
+    val radiusColor = if (dark) Color.White.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.96f)
+    val lowerRim = if (dark) Color(0xFF9BC9E8).copy(alpha = 0.48f) else Color(0xFF5A9FC4).copy(alpha = 0.58f)
     val glassFill = if (dark) {
         listOf(
-            Color(0xFF6FAED8).copy(alpha = 0.22f),
-            Color(0xFF294B68).copy(alpha = 0.18f),
-            Color(0xFF8BC5E8).copy(alpha = 0.14f)
+            Color(0xFF78C9F5).copy(alpha = 0.15f),
+            Color(0xFF173B58).copy(alpha = 0.10f),
+            Color(0xFFB5E5FF).copy(alpha = 0.13f)
         )
     } else {
         listOf(
-            Color.White.copy(alpha = 0.34f),
-            Color(0xFFFFF8E9).copy(alpha = 0.24f),
-            Color(0xFFFFFFFF).copy(alpha = 0.30f)
+            Color(0xFFFFFFFF).copy(alpha = 0.20f),
+            Color(0xFFEAF7FF).copy(alpha = 0.12f),
+            Color(0xFFFFFFFF).copy(alpha = 0.17f)
         )
     }
     return this.drawWithContent {
@@ -395,8 +415,8 @@ private fun Modifier.customGlassRim(dark: Boolean, corner: androidx.compose.ui.u
             brush = Brush.linearGradient(
                 colors = listOf(
                     Color.Transparent,
-                    (if (dark) Color(0xFFBFE8FF) else Color.White).copy(alpha = if (dark) 0.13f else 0.19f),
-                    Color.White.copy(alpha = if (dark) 0.07f else 0.11f),
+                    (if (dark) Color(0xFFBFE8FF) else Color(0xFF6CBDE8)).copy(alpha = if (dark) 0.16f else 0.14f),
+                    Color.White.copy(alpha = if (dark) 0.08f else 0.07f),
                     Color.Transparent
                 ),
                 start = androidx.compose.ui.geometry.Offset(x - size.width * 0.38f, 0f),
