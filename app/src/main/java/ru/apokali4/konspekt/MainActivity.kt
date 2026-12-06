@@ -1,12 +1,6 @@
 package ru.apokali4.konspekt
 
 import android.os.Bundle
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -211,20 +205,6 @@ private fun KonspektApp() {
     }
 
     val backdrop = rememberPrismalGlassLayer()
-    val ambientMotion = rememberInfiniteTransition(label = "ambient-glass-motion")
-    val driftX by ambientMotion.animateFloat(
-        initialValue = -72f,
-        targetValue = 72f,
-        animationSpec = infiniteRepeatable(tween(26_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
-        label = "ambient-drift-x"
-    )
-    val driftY by ambientMotion.animateFloat(
-        initialValue = 52f,
-        targetValue = -52f,
-        animationSpec = infiniteRepeatable(tween(32_000, easing = LinearEasing), repeatMode = RepeatMode.Reverse),
-        label = "ambient-drift-y"
-    )
-
     MaterialTheme(colorScheme = appColorScheme) {
         Box(Modifier.fillMaxSize()) {
             Box(
@@ -245,14 +225,14 @@ private fun KonspektApp() {
                 )
                 val density = androidx.compose.ui.platform.LocalDensity.current.density
                 Box(Modifier.graphicsLayer {
-                    translationX = (-110f + driftX) * density
-                    translationY = (90f + driftY) * density
+                    translationX = -110f * density
+                    translationY = 90f * density
                 }.size(300.dp).background(
                     Brush.radialGradient(listOf(Color(0xFFB9D2E8).copy(alpha = 0.38f), Color.Transparent))
                 ))
                 Box(Modifier.graphicsLayer {
-                    translationX = (190f - driftX * 0.7f) * density
-                    translationY = (420f - driftY * 0.65f) * density
+                    translationX = 190f * density
+                    translationY = 420f * density
                 }.size(330.dp).background(
                     Brush.radialGradient(listOf(Color(0xFF6E9DBB).copy(alpha = 0.28f), Color.Transparent))
                 ))
