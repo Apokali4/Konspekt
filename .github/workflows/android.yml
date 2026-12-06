@@ -48,10 +48,10 @@ jobs:
           python3 -m py_compile verify_native_project.py
           python3 verify_native_project.py
 
-      - name: Resolve every release dependency
-        run: gradle :app:dependencies --configuration releaseRuntimeClasspath --refresh-dependencies --no-daemon
+      - name: Resolve dependencies and compile debug and release variants
+        run: gradle :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
 
-      - name: Compile app and run all unit tests
+      - name: Run all debug unit tests
         run: gradle :app:testDebugUnitTest --stacktrace --no-daemon
 
   release:
