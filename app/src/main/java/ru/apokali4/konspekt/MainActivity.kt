@@ -13,6 +13,8 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -24,6 +26,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
@@ -207,22 +210,19 @@ private fun KonspektApp() {
     val backdrop = rememberGlassBackdrop()
     MaterialTheme(colorScheme = appColorScheme) {
         Box(Modifier.fillMaxSize()) {
-            Box(
-                Modifier.fillMaxSize().glassBackdrop(backdrop)
-            ) {
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.linearGradient(
-                            if (darkTheme) listOf(
-                                Color(0xFF080D14), Color(0xFF17212D),
-                                Color(0xFF202C39), Color(0xFF0A111A)
-                            ) else listOf(
-                                Color(0xFFE9E0D0), Color(0xFFD8CBB7),
-                                Color(0xFFF3EBDD), Color(0xFFE9E0D0)
-                            )
-                        )
+            Box(Modifier.fillMaxSize().glassBackdrop(backdrop)) {
+                Box(Modifier.fillMaxSize().background(
+                    Brush.linearGradient(
+                        if (darkTheme) listOf(Color(0xFF080D14), Color(0xFF17212D), Color(0xFF202C39), Color(0xFF0A111A))
+                        else listOf(Color(0xFFE9E0D0), Color(0xFFD8CBB7), Color(0xFFF3EBDD), Color(0xFFE9E0D0))
                     )
-                )
+                ))
+                Box(Modifier.align(Alignment.TopEnd).offset(x = 86.dp, y = 110.dp).size(300.dp).background(
+                    Brush.radialGradient(if (darkTheme) listOf(Color(0xFF5C9BC8).copy(alpha = 0.62f), Color.Transparent) else listOf(Color(0xFFFFF8E8).copy(alpha = 0.92f), Color.Transparent)), CircleShape
+                ))
+                Box(Modifier.align(Alignment.BottomStart).offset(x = (-90).dp, y = (-150).dp).size(340.dp).background(
+                    Brush.radialGradient(if (darkTheme) listOf(Color(0xFF315D85).copy(alpha = 0.72f), Color.Transparent) else listOf(Color(0xFFC49B68).copy(alpha = 0.55f), Color.Transparent)), CircleShape
+                ))
             }
             CompositionLocalProvider(
                 LocalGlassBackdrop provides backdrop,
@@ -273,6 +273,25 @@ private fun KonspektApp() {
 }
 
 @Composable
+@Composable
+private fun appGlassMaterial(dark: Boolean, strong: Boolean): Glass =
+    Glass.Regular.copy(
+        blurRadius = if (strong) 24.dp else 18.dp,
+        refractionHeight = if (strong) 42.dp else 34.dp,
+        refractionAmount = if (strong) 64.dp else 52.dp,
+        dispersion = if (strong) 0.10f else 0.075f,
+        magnification = if (strong) 1.14f else 1.10f,
+        saturation = 1.55f,
+        brightness = 0.06f,
+        dimming = if (dark) 0.16f else 0.04f,
+        tint = if (dark) Color(0xFF8FC8F0).copy(alpha = if (strong) 0.22f else 0.16f)
+            else Color(0xFFFFF8E9).copy(alpha = if (strong) 0.34f else 0.24f),
+        highlightIntensity = 1f,
+        shadowRadius = if (strong) 34.dp else 26.dp,
+        shadowOffset = 10.dp,
+        shadowOpacity = if (strong) 0.34f else 0.26f
+    )
+
 private fun UltraGlassSurface(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
@@ -283,13 +302,8 @@ private fun UltraGlassSurface(
 @Composable
 private fun SoftGlassSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
-    Box(modifier.fillMaxWidth().glassEffect(backdrop, Glass.Clear.copy(
-        blurRadius = 14.dp, refractionHeight = 30.dp, refractionAmount = 44.dp,
-        dispersion = 0.075f, magnification = 1.08f, saturation = 1.45f,
-        brightness = 0.32f, dimming = 0.12f, tint = Color.White.copy(alpha = 0.16f),
-        highlightIntensity = 1f, shadowRadius = 28.dp, shadowOffset = 8.dp,
-        shadowOpacity = 0.26f
-    ), RoundedCornerShape(28.dp))) {
+    val dark = LocalGlassDarkTheme.current
+    Box(modifier.fillMaxWidth().glassEffect(backdrop, appGlassMaterial(dark, strong = false), RoundedCornerShape(28.dp))) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
         }
@@ -299,13 +313,8 @@ private fun SoftGlassSurface(modifier: Modifier = Modifier, content: @Composable
 @Composable
 private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
-    Box(modifier.fillMaxWidth().glassEffect(backdrop, Glass.Clear.copy(
-        blurRadius = 16.dp, refractionHeight = 32.dp, refractionAmount = 48.dp,
-        dispersion = 0.085f, magnification = 1.10f, saturation = 1.5f,
-        brightness = 0.34f, dimming = 0.14f, tint = Color.White.copy(alpha = 0.18f),
-        highlightIntensity = 1f, shadowRadius = 32.dp, shadowOffset = 10.dp,
-        shadowOpacity = 0.30f
-    ), RoundedCornerShape(28.dp))) {
+    val dark = LocalGlassDarkTheme.current
+    Box(modifier.fillMaxWidth().glassEffect(backdrop, appGlassMaterial(dark, strong = true), RoundedCornerShape(28.dp))) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
         }
@@ -315,12 +324,8 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
 @Composable
 private fun GlassActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val backdrop = LocalGlassBackdrop.current
-    Box(modifier.glassEffect(backdrop, Glass.Clear.interactive().copy(
-        blurRadius = 12.dp, refractionHeight = 24.dp, refractionAmount = 38.dp,
-        dispersion = 0.065f, magnification = 1.06f, saturation = 1.4f,
-        brightness = 0.30f, dimming = 0.08f, tint = Color.White.copy(alpha = 0.14f),
-        highlightIntensity = 1f, shadowRadius = 24.dp, shadowOffset = 7.dp, shadowOpacity = 0.24f
-    ), RoundedCornerShape(999.dp)).clickable(onClick = onClick)) {
+    val dark = LocalGlassDarkTheme.current
+    Box(modifier.glassEffect(backdrop, appGlassMaterial(dark, strong = false).interactive(), RoundedCornerShape(999.dp)).clickable(onClick = onClick)) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), contentAlignment = Alignment.Center) {
                 content()
@@ -338,38 +343,24 @@ private fun GlassSegmentedControl(
     height: androidx.compose.ui.unit.Dp = 48.dp
 ) {
     val backdrop = LocalGlassBackdrop.current
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp), verticalAlignment = Alignment.CenterVertically) {
+    val dark = LocalGlassDarkTheme.current
+    Row(
+        modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         items.forEach { (key, label) ->
             val isSelected = selected == key
             Box(
-                Modifier.weight(1f).height(height).glassEffect(
-                    backdrop,
-                    (if (isSelected) Glass.Clear.copy(
-                        blurRadius = 12.dp, brightness = 0.34f, saturation = 1.4f,
-                        refractionHeight = 24.dp, refractionAmount = 38.dp,
-                        dispersion = 0.065f, magnification = 1.06f,
-                        tint = Color.White.copy(alpha = 0.18f),
-                        highlightIntensity = 1f, shadowRadius = 20.dp, shadowOpacity = 0.24f
-                    ) else Glass.Clear.copy(
-                        blurRadius = 10.dp, brightness = 0.24f, saturation = 1.3f,
-                        refractionHeight = 20.dp, refractionAmount = 32.dp,
-                        dispersion = 0.05f, magnification = 1.04f,
-                        tint = Color.White.copy(alpha = 0.12f),
-                        highlightIntensity = 0.95f, shadowOpacity = 0.18f
-                    )).interactive(),
-                    RoundedCornerShape(999.dp)
-                ).clickable { onSelected(key) },
+                Modifier.height(height)
+                    .glassEffect(backdrop, appGlassMaterial(dark, strong = isSelected).interactive(), RoundedCornerShape(999.dp))
+                    .clickable { onSelected(key) }
+                    .padding(horizontal = 15.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    label,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 14.sp,
+                Text(label, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.padding(horizontal = 4.dp)
-                )
+                    maxLines = 1, softWrap = false)
             }
         }
     }
@@ -437,9 +428,16 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
     var quizSeed by remember(material.id) { mutableIntStateOf(0) }
     var quizSessionSaved by remember(material.id) { mutableStateOf(false) }
     var quizStartedAt by remember(material.id) { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
+    var cardsIndex by remember(material.id) { mutableIntStateOf(0) }
+    var cardsSelected by remember(material.id) { mutableStateOf<String?>(null) }
+    var cardsCorrect by remember(material.id) { mutableIntStateOf(0) }
+    var cardsSeed by remember(material.id) { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val quiz = remember(material.id, entries, quizSeed) {
         QuizGenerator.create(entries, random = Random(quizSeed))
+    }
+    val cards = remember(material.id, entries, cardsSeed) {
+        QuizGenerator.create(entries, random = Random(cardsSeed))
     }
     val glossary = material.glossary.entries.filter { search.isBlank() || it.key.contains(search, true) || it.value.contains(search, true) }.sortedBy { it.key.lowercase() }
     Column(Modifier.fillMaxSize()) {
@@ -448,55 +446,22 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
             Spacer(Modifier.width(12.dp))
             Text(material.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
-        GlassSegmentedControl(items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Тест" to "Тест", "Словарь" to "Словарь"), selected = kind, onSelected = { kind = it; search = ""; expandedQuestion = null; quizIndex = 0; quizSelected = null; quizCorrect = 0; quizSeed++; quizSessionSaved = false; if (it == "Тест") quizStartedAt = android.os.SystemClock.elapsedRealtime() }, modifier = Modifier.fillMaxWidth(), height = 46.dp)
+        GlassSegmentedControl(items = listOf("Конспект" to "Конспект", "Карточки" to "Карточки", "Тест" to "Тест", "Словарь" to "Словарь"), selected = kind, onSelected = { kind = it; search = ""; expandedQuestion = null; quizIndex = 0; quizSelected = null; quizCorrect = 0; quizSeed++; cardsIndex = 0; cardsSelected = null; cardsCorrect = 0; cardsSeed++; quizSessionSaved = false; if (it == "Тест") quizStartedAt = android.os.SystemClock.elapsedRealtime() }, modifier = Modifier.fillMaxWidth(), height = 48.dp)
         when (kind) {
-            "Практика" -> LazyColumn(
-                Modifier.weight(1f),
-                contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                item {
-                    Text(
-                        "${material.practice.size} практических заданий · рецепты на латинском языке",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                if (material.practice.isEmpty()) {
-                    item {
-                        UltraGlassSurface(Modifier.fillMaxWidth()) {
-                            Text("Практические задания пока отсутствуют.", Modifier.padding(18.dp))
-                        }
-                    }
-                }
-                items(material.practice, key = { it.id }) { task ->
-                    UltraGlassSurface(Modifier.fillMaxWidth()) {
-                        Column(
-                            Modifier.fillMaxWidth().padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Text(
-                                "Практическое задание №${task.number}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Text(
-                                "Рецепт на латинском",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                task.recipe,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-            }
+            "Карточки" -> QuizScreen(
+                modifier = Modifier.weight(1f), questions = cards, index = cardsIndex,
+                selected = cardsSelected, correct = cardsCorrect, autoAdvance = false,
+                modeTitle = "Карточка", finishTitle = "Карточки пройдены",
+                nextLabel = "Следующая карточка", restartLabel = "Перемешать карточки",
+                onAnswer = { answer -> if (cardsSelected == null) {
+                    cardsSelected = answer
+                    if (answer == cards.getOrNull(cardsIndex)?.correctAnswer) cardsCorrect++
+                } },
+                onNext = { if (cardsIndex + 1 < cards.size) {
+                    cardsIndex++; cardsSelected = null
+                } else { cardsIndex = cards.size; cardsSelected = null } },
+                onRestart = { cardsSeed++; cardsIndex = 0; cardsSelected = null; cardsCorrect = 0 }
+            )
             "Словарь" -> LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 item { OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск термина") }, singleLine = true) }
                 item { Text("${glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -590,7 +555,12 @@ private fun QuizScreen(
     correct: Int,
     onAnswer: (String) -> Unit,
     onNext: () -> Unit,
-    onRestart: () -> Unit
+    onRestart: () -> Unit,
+    autoAdvance: Boolean = true,
+    modeTitle: String = "Вопрос",
+    finishTitle: String = "Тест завершён",
+    nextLabel: String = "Следующий вопрос",
+    restartLabel: String = "Перемешать и повторить"
 ) {
     if (questions.isEmpty()) {
         UltraGlassSurface(Modifier.fillMaxWidth()) { Text("Недостаточно вопросов с вариантами ответов.", Modifier.padding(18.dp)) }
@@ -599,14 +569,14 @@ private fun QuizScreen(
     if (index >= questions.size) {
         UltraGlassSurface(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Тест завершён", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(finishTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("Правильных ответов: $correct из ${questions.size}", style = MaterialTheme.typography.titleLarge)
-                GlassActionButton(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text("Перемешать и повторить") }
+                GlassActionButton(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(restartLabel) }
             }
         }
         return
     }
-    LaunchedEffect(selected, index) { if (selected != null) { delay(700); onNext() } }
+    LaunchedEffect(selected, index, autoAdvance) { if (autoAdvance && selected != null) { delay(700); onNext() } }
     val item = questions[index]
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
@@ -615,7 +585,7 @@ private fun QuizScreen(
     ) {
         item {
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text("Вопрос ${index + 1} из ${questions.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("$modeTitle ${index + 1} из ${questions.size}", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
                 Text("Верно: $correct", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
             }
@@ -667,7 +637,11 @@ private fun QuizScreen(
                             Text("✕ Неверно", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                         }
                     }
-                    if (selected != null) {
+                    if (selected != null && !autoAdvance) {
+                        GlassActionButton(onClick = onNext, modifier = Modifier.fillMaxWidth()) {
+                            Text(if (index + 1 == questions.size) "Завершить карточки" else nextLabel)
+                        }
+                    } else if (selected != null) {
                         Text("Следующий вопрос…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
