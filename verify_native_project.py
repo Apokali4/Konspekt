@@ -33,7 +33,7 @@ compile(Path(__file__).read_text(encoding="utf-8"), __file__, "exec")
 
 checks = {
     "Jetpack Compose activity": "setContent { KonspektApp() }" in main,
-    "Native Compose glass UI uses PrismalAGSL backdrop and refractive surfaces": all(x in main for x in ("rememberPrismalGlassLayer()", ".prismalGlassLayer(backdrop)", "PrismalGlassSurface(", "PrismalRoundedRectangle(28.dp)", "chromaticAberration = 0.22f", "GlassSegmentedControl(")) and "Glasmio" not in main,
+    "Native Compose glass UI uses lightweight static glass surfaces": all(x in main for x in ("UltraGlassSurface(", "SoftGlassSurface(", "GlassActionButton(", "GlassSegmentedControl(", "Brush.verticalGradient(fill)", ".shadow(", ".border(")) and all(x not in main for x in ("PrismalGlassSurface(", "rememberPrismalGlassLayer(", ".prismalGlassLayer(", "graphicsLayer(", "rememberInfiniteTransition(")) and "Glasmio" not in main,
     "No WebView wrapper": "WebView" not in main and "android.webkit" not in main,
     "SQLite local materials": "CREATE TABLE IF NOT EXISTS materials" in store,
     "Bundled pharmacology asset exists": asset.is_file(),
