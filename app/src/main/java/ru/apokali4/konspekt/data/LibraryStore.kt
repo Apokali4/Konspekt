@@ -27,6 +27,28 @@ fun studyEntryId(section: String, number: String, index: Int): String {
     return "${section}_${number.ifBlank { "unnumbered" }}_${index}"
 }
 
+data class StudySessionRecord(
+    val materialId: String,
+    val mode: String,
+    val total: Int,
+    val correct: Int,
+    val durationSeconds: Int
+)
+
+fun createStudySessionRecord(
+    materialId: String,
+    mode: String,
+    total: Int,
+    correct: Int,
+    durationSeconds: Int
+): StudySessionRecord {
+    require(materialId.isNotBlank()) { "Material id must not be blank" }
+    require(mode.isNotBlank()) { "Session mode must not be blank" }
+    require(total >= 0) { "Total questions must not be negative" }
+    require(durationSeconds >= 0) { "Duration must not be negative" }
+    return StudySessionRecord(materialId, mode, total, correct.coerceIn(0, total), durationSeconds)
+}
+
 class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite3", null, 1) {
     companion object {
         private val pharmacologyIllustrations = mapOf(
@@ -334,9 +356,14 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
         return result
     }
 
-    fun saveSession(materialId: String, mode: String, total: Int, correct: Int) {
+    fun saveSession(record: StudySessionRecord) {
         val id = UUID.randomUUID().toString()
         writableDatabase.execSQL("INSERT INTO study_sessions VALUES(?,?,?,?,?,?,?,?)",
-            arrayOf<Any?>(id, materialId, mode, total, correct.coerceIn(0, total), 0, "[]", java.time.Instant.now().toString()))
+            arrayOf<Any?>(id, record.materialId, record.mode, record.total, record.correct,
+                record.durationSeconds, "[]", java.time.Instant.now().toString()))
+    }
+
+    fun saveSession(materialId: String, mode: String, total: Int, correct: Int, durationSeconds: Int) {
+        saveSession(createStudySessionRecord(materialId, mode, total, correct, durationSeconds))
     }
 }
