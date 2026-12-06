@@ -226,7 +226,8 @@ private fun KonspektApp() {
             }
             CompositionLocalProvider(
                 LocalGlassBackdrop provides backdrop,
-                LocalGlassDarkTheme provides darkTheme
+                LocalGlassDarkTheme provides darkTheme,
+                LocalContentColor provides appColorScheme.onSurface
             ) {
                 Scaffold(
                     containerColor = Color.Transparent,
@@ -275,20 +276,21 @@ private fun KonspektApp() {
 @Composable
 private fun appGlassMaterial(dark: Boolean, strong: Boolean): Glass =
     Glass.Regular.copy(
-        blurRadius = if (strong) 24.dp else 18.dp,
-        refractionHeight = if (strong) 42.dp else 34.dp,
-        refractionAmount = if (strong) 64.dp else 52.dp,
-        dispersion = if (strong) 0.10f else 0.075f,
-        magnification = if (strong) 1.14f else 1.10f,
-        saturation = 1.55f,
-        brightness = 0.06f,
-        dimming = if (dark) 0.16f else 0.04f,
-        tint = if (dark) Color(0xFF8FC8F0).copy(alpha = if (strong) 0.22f else 0.16f)
-            else Color(0xFFFFF8E9).copy(alpha = if (strong) 0.34f else 0.24f),
-        highlightIntensity = 1f,
-        shadowRadius = if (strong) 34.dp else 26.dp,
-        shadowOffset = 10.dp,
-        shadowOpacity = if (strong) 0.34f else 0.26f
+        // Deliberately high-impact Liquid Glass tuning: visible lensing, not flat translucent cards.
+        blurRadius = if (strong) 42.dp else 34.dp,
+        refractionHeight = if (strong) 76.dp else 62.dp,
+        refractionAmount = if (strong) 100.dp else 84.dp,
+        dispersion = if (strong) 0.22f else 0.16f,
+        magnification = if (strong) 1.32f else 1.22f,
+        saturation = 2.0f,
+        brightness = 0.12f,
+        dimming = if (dark) 0.06f else 0.015f,
+        tint = if (dark) Color(0xFF8FC8F0).copy(alpha = if (strong) 0.12f else 0.08f)
+            else Color(0xFFFFF8E9).copy(alpha = if (strong) 0.16f else 0.10f),
+        highlightIntensity = 2.0f,
+        shadowRadius = if (strong) 48.dp else 38.dp,
+        shadowOffset = 12.dp,
+        shadowOpacity = if (strong) 0.48f else 0.38f
     )
 
 @Composable
