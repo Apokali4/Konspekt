@@ -273,7 +273,6 @@ private fun KonspektApp() {
 }
 
 @Composable
-@Composable
 private fun appGlassMaterial(dark: Boolean, strong: Boolean): Glass =
     Glass.Regular.copy(
         blurRadius = if (strong) 24.dp else 18.dp,
