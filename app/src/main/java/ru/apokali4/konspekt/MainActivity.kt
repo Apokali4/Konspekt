@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
@@ -790,21 +791,42 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
             )
         }
         SoftGlassSurface(
-            Modifier.align(Alignment.TopCenter).zIndex(21f).fillMaxWidth()
-                .padding(top = 58.dp, start = 10.dp, end = 10.dp)
+            Modifier.align(Alignment.TopCenter).zIndex(21f)
+                .fillMaxWidth(0.52f)
+                .padding(top = 58.dp)
         ) {
-            OutlinedTextField(
-                value = search,
-                onValueChange = { search = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("Поиск по вопросам, ответам и материалам") },
-                singleLine = true,
-                trailingIcon = {
-                    if (search.isNotEmpty()) {
-                        TextButton(onClick = { search = "" }) { Text("Очистить") }
-                    } else Icon(Icons.Default.Search, contentDescription = "Поиск")
+            Row(
+                Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                    if (search.isEmpty()) {
+                        Text(
+                            "Поиск по вопросам и материалам",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                    BasicTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    )
                 }
-            )
+                if (search.isNotEmpty()) {
+                    Text("×", modifier = Modifier.clickable { search = "" }, fontSize = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Icon(Icons.Default.Search, contentDescription = "Поиск",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }
