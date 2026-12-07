@@ -32,33 +32,30 @@ import androidx.compose.ui.unit.sp
 
 /** Единые параметры материалов стекла для экранов приложения. */
 object GlassTuning {
-    // Единый материал из переданного Liquid Glass UI: мягкая кромка, без тяжёлого блюра.
     val edge = GlassEdge.None
-    val cardBlur = 3.dp
-    val cardRefraction = 8.dp
-    const val cardTintStrength = 0.14f
-
-    // Хром-панели используют умеренную линзу, без чёрных полумесяцев по краям.
+    val cardBlur = 0.dp
+    val cardRefraction = 0.dp
     val chromeBlur = 0.dp
-    val chromeRefraction = 8.dp
+    val chromeRefraction = 24.dp
     const val chromeMagnification = 1.16f
 
     // Контент списка не должен прокручиваться под плавающими панелями.
     val studyTopContentInset = 132.dp
     val studyBottomContentInset = 144.dp
 
+    // Светлый хром заметно матирует фон, чтобы изображения и текст не проступали сквозь панель.
     const val lightChromeTintStrength = 0.0f
     const val darkChromeTintStrength = 0.0f
 
-    // Широкая зона преломления делает переход плавным, а не превращает край в чёрный ободок.
-    val cardBezel = 16.dp
-    val chromeBezel = 16.dp
+    // Единственная тонкая фаска для всех панелей; оптическая сила линз остаётся прежней.
+    val cardBezel = 2.dp
+    val chromeBezel = 28.dp
     val lensBezel = 22.dp
-    const val softEdgeLight = 0.0f
-    const val softShadowScale = 0.0f
-    const val softContourTopAlpha = 0.0f
-    const val softContourMidAlpha = 0.0f
-    const val softContourBottomAlpha = 0.0f
+    const val softEdgeLight = 0.06f
+    const val softShadowScale = 0.035f
+    const val softContourTopAlpha = 0.06f
+    const val softContourMidAlpha = 0.02f
+    const val softContourBottomAlpha = 0.025f
     val softContourWidth = 0.35.dp
 }
 

@@ -354,7 +354,6 @@ fun LiquidGlassPanel(
                                 drawRect(style.tint.copy(alpha = style.tintStrength + 0.08f))
                             }
                         }
-                        // Exact demo geometry: expand the rendered layer AFTER the effect modifier.
                         .layout { measurable, constraints ->
                             val b = bleedPx.roundToInt()
                             val w = constraints.maxWidth
