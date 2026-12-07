@@ -137,6 +137,8 @@ private fun KonspektApp() {
         startupComplete = true
     }
     var selected by remember { mutableStateOf<Material?>(null) }
+    var studyKind by remember(selected?.id) { mutableStateOf("Конспект") }
+    var studySearch by remember(selected?.id) { mutableStateOf("") }
     var importMessage by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val preferences = remember { context.getSharedPreferences("konspekt_settings", android.content.Context.MODE_PRIVATE) }
@@ -228,47 +230,45 @@ private fun KonspektApp() {
 
     val backdrop = rememberGlassBackdrop()
     MaterialTheme(colorScheme = appColorScheme) {
-        Box(Modifier.fillMaxSize()) {
-            Box(
-                Modifier.fillMaxSize()
-                    .glassBackdrop(backdrop)
-                    .background(
-                        Brush.linearGradient(
-                            if (darkTheme) listOf(
-                                Color(0xFF07111D), Color(0xFF18344A), Color(0xFF263B50), Color(0xFF091522)
-                            ) else listOf(
-                                Color(0xFFDCEAF2), Color(0xFFB8D0E0), Color(0xFFE8DDF0), Color(0xFFD4E4EA)
+        CompositionLocalProvider(
+            LocalGlassBackdrop provides backdrop,
+            LocalGlassDarkTheme provides darkTheme,
+            LocalContentColor provides appColorScheme.onSurface
+        ) {
+            // LiquidGlassHost pattern: capture the complete scrolling screen first,
+            // then render floating glass chrome as siblings above that captured layer.
+            Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .glassBackdrop(backdrop)
+                        .background(
+                            Brush.linearGradient(
+                                if (darkTheme) listOf(
+                                    Color(0xFF07111D), Color(0xFF18344A), Color(0xFF263B50), Color(0xFF091522)
+                                ) else listOf(
+                                    Color(0xFFDCEAF2), Color(0xFFB8D0E0), Color(0xFFE8DDF0), Color(0xFFD4E4EA)
+                                )
                             )
                         )
-                    )
-            ) {
-                // High-contrast colour fields are intentional: glass needs detail and
-                // luminance changes behind it to make refraction visibly readable.
-                Box(Modifier.align(Alignment.TopEnd).offset(x = 92.dp, y = 100.dp).size(330.dp).background(
-                    Brush.radialGradient(
-                        if (darkTheme) listOf(Color(0xFF55B9F2).copy(alpha = 0.82f), Color(0xFF3577B8).copy(alpha = 0.24f), Color.Transparent)
-                        else listOf(Color(0xFF55B9E8).copy(alpha = 0.72f), Color(0xFF55B9E8).copy(alpha = 0.18f), Color.Transparent)
-                    ), CircleShape
-                ))
-                Box(Modifier.align(Alignment.BottomStart).offset(x = (-105).dp, y = (-135).dp).size(370.dp).background(
-                    Brush.radialGradient(
-                        if (darkTheme) listOf(Color(0xFF8A78D8).copy(alpha = 0.68f), Color(0xFF536DAA).copy(alpha = 0.20f), Color.Transparent)
-                        else listOf(Color(0xFFB58BE0).copy(alpha = 0.66f), Color(0xFFB58BE0).copy(alpha = 0.16f), Color.Transparent)
-                    ), CircleShape
-                ))
-                Box(Modifier.align(Alignment.CenterEnd).offset(x = 120.dp, y = 10.dp).size(250.dp).background(
-                    Brush.radialGradient(
-                        if (darkTheme) listOf(Color(0xFF2C9B9A).copy(alpha = 0.42f), Color.Transparent)
-                        else listOf(Color(0xFF62BDAE).copy(alpha = 0.42f), Color.Transparent)
-                    ), CircleShape
-                ))
-            }
-            CompositionLocalProvider(
-                LocalGlassBackdrop provides backdrop,
-                LocalGlassDarkTheme provides darkTheme,
-                LocalContentColor provides appColorScheme.onSurface
-            ) {
-                Box(Modifier.fillMaxSize()) {
+                ) {
+                    Box(Modifier.align(Alignment.TopEnd).offset(x = 92.dp, y = 100.dp).size(330.dp).background(
+                        Brush.radialGradient(
+                            if (darkTheme) listOf(Color(0xFF55B9F2).copy(alpha = 0.82f), Color(0xFF3577B8).copy(alpha = 0.24f), Color.Transparent)
+                            else listOf(Color(0xFF55B9E8).copy(alpha = 0.72f), Color(0xFF55B9E8).copy(alpha = 0.18f), Color.Transparent)
+                        ), CircleShape
+                    ))
+                    Box(Modifier.align(Alignment.BottomStart).offset(x = (-105).dp, y = (-135).dp).size(370.dp).background(
+                        Brush.radialGradient(
+                            if (darkTheme) listOf(Color(0xFF8A78D8).copy(alpha = 0.68f), Color(0xFF536DAA).copy(alpha = 0.20f), Color.Transparent)
+                            else listOf(Color(0xFFB58BE0).copy(alpha = 0.66f), Color(0xFFB58BE0).copy(alpha = 0.16f), Color.Transparent)
+                        ), CircleShape
+                    ))
+                    Box(Modifier.align(Alignment.CenterEnd).offset(x = 120.dp, y = 10.dp).size(250.dp).background(
+                        Brush.radialGradient(
+                            if (darkTheme) listOf(Color(0xFF2C9B9A).copy(alpha = 0.42f), Color.Transparent)
+                            else listOf(Color(0xFF62BDAE).copy(alpha = 0.42f), Color.Transparent)
+                        ), CircleShape
+                    ))
                     Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 18.dp)) {
                         if (page != Page.STUDY) {
                             Spacer(Modifier.height(12.dp))
@@ -277,7 +277,14 @@ private fun KonspektApp() {
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             when (page) {
                                 Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
-                                Page.STUDY -> StudyScreen(material = selected ?: materials.firstOrNull(), store = store, onBack = { selected = null; page = Page.HOME })
+                                Page.STUDY -> StudyScreen(
+                                    material = selected ?: materials.firstOrNull(),
+                                    store = store,
+                                    kind = studyKind,
+                                    search = studySearch,
+                                    onKindChange = { studyKind = it },
+                                    onSearchChange = { studySearch = it }
+                                )
                                 Page.SETTINGS -> SettingsScreen(
                                     message = importMessage, themeMode = themeMode,
                                     onThemeModeChange = { themeMode = it; preferences.edit().putString("theme_mode", it).apply() },
@@ -286,14 +293,65 @@ private fun KonspektApp() {
                             }
                         }
                     }
-                    GlassSegmentedControl(
-                        items = Page.entries.map { it.key to it.title }, selected = page.key,
-                        onSelected = { key -> page = Page.entries.first { it.key == key } },
-                        modifier = Modifier.align(Alignment.BottomCenter).zIndex(20f).fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp).navigationBarsPadding(),
-                        height = 58.dp
-                    )
                 }
+
+                // Floating chrome is intentionally outside the captured background.
+                if (page == Page.STUDY) {
+                    Column(
+                        Modifier.align(Alignment.TopCenter).zIndex(30f)
+                            .fillMaxWidth().statusBarsPadding()
+                            .padding(horizontal = 18.dp, vertical = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            GlassActionButton(
+                                onClick = { selected = null; page = Page.HOME },
+                                modifier = Modifier.size(44.dp)
+                            ) { Text("‹", fontSize = 32.sp, fontWeight = FontWeight.Normal, lineHeight = 32.sp) }
+                            GlassSegmentedControl(
+                                items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Тест" to "Тест", "Словарь" to "Словарь"),
+                                selected = studyKind,
+                                onSelected = { studyKind = it; studySearch = "" },
+                                modifier = Modifier.weight(1f),
+                                height = 48.dp
+                            )
+                        }
+                        Row(
+                            Modifier.fillMaxWidth(0.58f).align(Alignment.CenterHorizontally)
+                                .glassEffect(backdrop, appGlassMaterial(darkTheme, strong = false), RoundedCornerShape(999.dp))
+                                .customGlassRim(darkTheme, 999.dp)
+                                .clip(RoundedCornerShape(999.dp))
+                                .padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                                if (studySearch.isEmpty()) Text("Поиск...", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                BasicTextField(
+                                    value = studySearch,
+                                    onValueChange = { studySearch = it },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+                                )
+                            }
+                            if (studySearch.isNotEmpty()) {
+                                Text("×", modifier = Modifier.clickable { studySearch = "" }, fontSize = 22.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else {
+                                Icon(Icons.Default.Search, contentDescription = "Поиск", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+
+                GlassSegmentedControl(
+                    items = Page.entries.map { it.key to it.title }, selected = page.key,
+                    onSelected = { key -> page = Page.entries.first { it.key == key } },
+                    modifier = Modifier.align(Alignment.BottomCenter).zIndex(30f).fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 10.dp).navigationBarsPadding(),
+                    height = 58.dp
+                )
             }
         }
     }
@@ -310,9 +368,9 @@ private fun appGlassMaterial(dark: Boolean, strong: Boolean): Glass =
         magnification = if (strong) 1.10f else 1.075f,
         saturation = 1.12f,
         brightness = 0.035f,
-        dimming = if (dark) 0.025f else 0.012f,
-        tint = if (dark) Color(0xFFB8C8D6).copy(alpha = if (strong) 0.025f else 0.012f)
-            else Color(0xFFFFFCF4).copy(alpha = if (strong) 0.055f else 0.03f),
+        dimming = if (dark) 0.0075f else 0.0036f,
+        tint = if (dark) Color(0xFFB8C8D6).copy(alpha = if (strong) 0.0075f else 0.0036f)
+            else Color(0xFFFFFCF4).copy(alpha = if (strong) 0.0165f else 0.009f),
         highlightIntensity = 0.88f,
         shadowRadius = if (strong) 26.dp else 20.dp,
         shadowOffset = 8.dp,
@@ -329,23 +387,18 @@ private fun UltraGlassSurface(
 
 @Composable
 private fun SoftGlassSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val backdrop = LocalGlassBackdrop.current
-    val dark = LocalGlassDarkTheme.current ?: false
-    Box(modifier.fillMaxWidth().glassEffect(backdrop, appGlassMaterial(dark, strong = false), RoundedCornerShape(28.dp)).customGlassRim(dark, 28.dp)) {
-        CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            Box(Modifier.fillMaxWidth()) { content() }
-        }
-    }
+    UltraGlassSurfaceFrame(modifier = modifier, content = content)
 }
 
 @Composable
 private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -> Unit) {
-    val backdrop = LocalGlassBackdrop.current
     val dark = LocalGlassDarkTheme.current ?: false
+    val cardColor = if (dark) Color(0xFF1B2A38).copy(alpha = 0.82f) else Color(0xFFF8FAFC).copy(alpha = 0.88f)
     Box(
         modifier.fillMaxWidth()
-            .glassEffect(backdrop, appGlassMaterial(dark, strong = true), RoundedCornerShape(28.dp))
-            .customGlassRim(dark, 28.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(cardColor)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f), RoundedCornerShape(28.dp))
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
@@ -558,10 +611,15 @@ private fun MaterialTile(material: Material, onOpen: (Material) -> Unit) {
 }
 
 @Composable
-private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () -> Unit) {
+private fun StudyScreen(
+    material: Material?,
+    store: LibraryStore?,
+    kind: String,
+    search: String,
+    onKindChange: (String) -> Unit,
+    onSearchChange: (String) -> Unit
+) {
     if (material == null) { EmptyLibrary(); return }
-    var kind by remember(material.id) { mutableStateOf("Конспект") }
-    var search by remember(material.id) { mutableStateOf("") }
     var expandedQuestion by remember(material.id) { mutableStateOf<String?>(null) }
     val entries = material.questions
     var quizIndex by remember(material.id) { mutableIntStateOf(0) }
@@ -572,6 +630,15 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
     var quizStartedAt by remember(material.id) { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
     val scope = rememberCoroutineScope()
     val quiz = remember(material.id, entries, quizSeed) { QuizGenerator.create(entries, random = Random(quizSeed)) }
+    LaunchedEffect(kind) {
+        expandedQuestion = null
+        quizIndex = 0
+        quizSelected = null
+        quizCorrect = 0
+        quizSeed++
+        quizSessionSaved = false
+        if (kind == "Тест") quizStartedAt = android.os.SystemClock.elapsedRealtime()
+    }
     val query = search.trim()
     val matches: (String) -> Boolean = { value -> query.isBlank() || value.contains(query, ignoreCase = true) }
     val matchingQuestions = entries.filter { matches(it.question) || matches(it.answer) }
@@ -780,75 +847,7 @@ private fun StudyScreen(material: Material?, store: LibraryStore?, onBack: () ->
             }
         }
 
-        Row(
-            Modifier.align(Alignment.TopCenter).zIndex(20f).fillMaxWidth()
-                .background(Color.Transparent)
-                .padding(top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            GlassActionButton(onClick = onBack, modifier = Modifier.size(44.dp)) {
-                Text("‹", fontSize = 32.sp, fontWeight = FontWeight.Normal, lineHeight = 32.sp)
-            }
-            GlassSegmentedControl(
-                items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Тест" to "Тест", "Словарь" to "Словарь"),
-                selected = kind,
-                onSelected = {
-                    kind = it
-                    search = ""
-                    expandedQuestion = null
-                    quizIndex = 0; quizSelected = null; quizCorrect = 0; quizSeed++
-                    quizSessionSaved = false
-                    if (it == "Тест") quizStartedAt = android.os.SystemClock.elapsedRealtime()
-                },
-                modifier = Modifier.weight(1f),
-                height = 48.dp
-            )
-        }
-        Box(
-            Modifier.align(Alignment.TopCenter).zIndex(21f)
-                .fillMaxWidth(0.52f)
-                .padding(top = 58.dp)
-                .clip(RoundedCornerShape(999.dp))
-                .glassEffect(
-                    LocalGlassBackdrop.current,
-                    appGlassMaterial(LocalGlassDarkTheme.current ?: false, strong = false),
-                    RoundedCornerShape(999.dp)
-                )
-        ) {
-            Row(
-                Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                    if (search.isEmpty()) {
-                        Text(
-                            "Поиск...",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
-                    BasicTextField(
-                        value = search,
-                        onValueChange = { search = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    )
-                }
-                if (search.isNotEmpty()) {
-                    Text("×", modifier = Modifier.clickable { search = "" }, fontSize = 22.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    Icon(Icons.Default.Search, contentDescription = "Поиск",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
+        // Floating navigation and search live in the host overlay, not in scroll content.
     }
 }
 @Composable
