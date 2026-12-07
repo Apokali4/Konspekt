@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -219,15 +220,18 @@ fun LiquidGlassPanel(
             scope.launch { press.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = 420f)) }
             var moved = false
             var tapped = false
+            var draggedByUs = false
             var acc = Offset.Zero
             while (true) {
-                val event = awaitPointerEvent()
+                val event = awaitPointerEvent(PointerEventPass.Final)
                 val ch = event.changes.firstOrNull { it.id == down.id } ?: break
+                if (ch.isConsumed && !draggedByUs) break // родительский LazyColumn забрал вертикальный скролл
                 touch = ch.position
                 if (!moved && (ch.position - down.position).getDistance() > viewConfiguration.touchSlop) {
                     moved = true
                 }
                 if (draggable && moved) {
+                    draggedByUs = true
                     acc += ch.positionChange() * 0.55f // резинка
                     val target = acc
                     scope.launch { drag.snapTo(target) }
