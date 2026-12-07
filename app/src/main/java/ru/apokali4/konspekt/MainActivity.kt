@@ -410,16 +410,16 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
     val dark = LocalGlassDarkTheme.current ?: false
     val backdrop = LocalGlassBackdrop.current
     val shape = RoundedCornerShape(28.dp)
-    // Inner question/material panels use the SAME near-clear material as the
-    // floating navigation rail. Do not frost or whiten the content backdrop.
-    val cardColor = if (dark) Color(0xFF142638).copy(alpha = 0.035f) else Color(0xFFF4F8FC).copy(alpha = 0.045f)
+    // Inner cards use the same clear optical glass as the floating navigation.
+    // Keep the fill almost invisible; the backdrop, refraction and rim define the surface.
+    val cardColor = if (dark) Color(0xFF142638).copy(alpha = 0.012f) else Color(0xFFF4F8FC).copy(alpha = 0.018f)
     Box(
         modifier.fillMaxWidth()
             .clip(shape)
             .background(cardColor)
             .glassEffect(backdrop, appGlassMaterial(dark, strong = false), shape)
             .customGlassRim(dark, 28.dp)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (dark) 0.50f else 0.58f), shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (dark) 0.38f else 0.44f), shape)
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
@@ -571,9 +571,9 @@ private fun GlassSegmentedControl(
                 ) {
                     Text(
                         label,
-                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        fontSize = if (items.size >= 4) 11.sp else 13.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isSelected) 1f else 0.86f),
+                        fontSize = if (items.size >= 4) 12.sp else 14.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false
                     )
