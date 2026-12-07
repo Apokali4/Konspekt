@@ -108,6 +108,16 @@ fun rememberGlassStyle(dark: Boolean = isSystemInDarkTheme()): GlassStyle =
 
 // ───────────────────────── Качество ─────────────────────────
 
+/** Уровень выраженности фаски стекла. */
+enum class GlassEdge {
+    /** Без фаски и внешней тени. */
+    None,
+    /** Мягкий объём без нарисованной обводки. */
+    Soft,
+    /** Полная фаска и тонкий контур. */
+    Full,
+}
+
 enum class GlassQuality {
     /** Блюр + шейдер, 3 выборки (хроматическая аберрация). */
     HIGH,
@@ -172,6 +182,7 @@ fun LiquidGlassPanel(
     refraction: Dp = 30.dp,
     bezel: Dp = 30.dp,
     chroma: Float = 0f,
+    edge: GlassEdge = GlassEdge.Soft,
     onClick: (() -> Unit)? = null,
     draggable: Boolean = false,
     content: @Composable BoxScope.() -> Unit = {},
@@ -189,6 +200,11 @@ fun LiquidGlassPanel(
     val innerSpreadPx = with(density) { 5.dp.toPx() }
     val shiftX = with(density) { 1.5.dp.toPx() }
     val shiftY = with(density) { 2.dp.toPx() }
+    val edgeLight = when (edge) {
+        GlassEdge.None -> 0f
+        GlassEdge.Soft -> 0.32f
+        GlassEdge.Full -> 1f
+    }
 
     val blur = remember(blurPx) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurPx > 0f)
@@ -267,17 +283,25 @@ fun LiquidGlassPanel(
                     translationY = drag.value.y
                 }
                 .drawBehind {
-                    // внешняя тень: широкая мягкая + узкая контактная
-                    glassShadow(
-                        shadowPaint, radiusPx,
-                        style.shadow.copy(alpha = style.shadowStrength * 0.42f),
-                        blur = 22.dp.toPx(), dy = 8.dp.toPx(),
-                    )
-                    glassShadow(
-                        shadowPaint, radiusPx,
-                        style.shadow.copy(alpha = style.shadowStrength * 0.12f),
-                        blur = 3.dp.toPx(), dy = 1.dp.toPx(),
-                    )
+                    // Soft оставляет только едва заметную широкую тень. None не рисует её вовсе.
+                    if (edge == GlassEdge.Soft) {
+                        glassShadow(
+                            shadowPaint, radiusPx,
+                            style.shadow.copy(alpha = style.shadowStrength * 0.10f),
+                            blur = 18.dp.toPx(), dy = 5.dp.toPx(),
+                        )
+                    } else if (edge == GlassEdge.Full) {
+                        glassShadow(
+                            shadowPaint, radiusPx,
+                            style.shadow.copy(alpha = style.shadowStrength * 0.28f),
+                            blur = 22.dp.toPx(), dy = 8.dp.toPx(),
+                        )
+                        glassShadow(
+                            shadowPaint, radiusPx,
+                            style.shadow.copy(alpha = style.shadowStrength * 0.08f),
+                            blur = 3.dp.toPx(), dy = 1.dp.toPx(),
+                        )
+                    }
                 }
         ) {
             // стекло (обрезаем по форме; слой внутри больше панели на bleed)
@@ -307,6 +331,7 @@ fun LiquidGlassPanel(
                                         refraction = refractionPx, chroma = chroma,
                                         style = style,
                                         innerSpread = innerSpreadPx, shiftX = shiftX, shiftY = shiftY,
+                                        edgeLight = edgeLight,
                                         press = max(press.value, 0f),
                                         touchX = touch.x, touchY = touch.y,
                                     ).asComposeRenderEffect()
@@ -334,31 +359,31 @@ fun LiquidGlassPanel(
                 )
             }
 
-            // Один тонкий непрерывный кант. Объём формируется бликом сверху и мягкой тенью снизу,
-            // а не двумя вложенными контурами, которые выглядят как пластиковые обручи.
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .drawBehind {
-                        val sw = 0.9.dp.toPx()
-                        val rimBase = style.rim
-                        drawRoundRect(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    rimBase.copy(alpha = 0.52f * style.rimStrength),
-                                    rimBase.copy(alpha = 0.24f * style.rimStrength),
-                                    rimBase.copy(alpha = 0.08f * style.rimStrength),
+            // Контур существует только в Full. Soft и None не рисуют рамок.
+            if (edge == GlassEdge.Full) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .drawBehind {
+                            val sw = 0.75.dp.toPx()
+                            drawRoundRect(
+                                brush = Brush.verticalGradient(
+                                    colors = listOf(
+                                        style.rim.copy(alpha = 0.22f * style.rimStrength),
+                                        style.rim.copy(alpha = 0.06f * style.rimStrength),
+                                        style.rim.copy(alpha = 0.10f * style.rimStrength),
+                                    ),
+                                    startY = 0f,
+                                    endY = size.height,
                                 ),
-                                startY = 0f,
-                                endY = size.height,
-                            ),
-                            topLeft = Offset(sw / 2f, sw / 2f),
-                            size = androidx.compose.ui.geometry.Size(size.width - sw, size.height - sw),
-                            cornerRadius = CornerRadius(max(radiusPx - sw / 2f, 0f)),
-                            style = Stroke(sw),
-                        )
-                    }
-            )
+                                topLeft = Offset(sw / 2f, sw / 2f),
+                                size = androidx.compose.ui.geometry.Size(size.width - sw, size.height - sw),
+                                cornerRadius = CornerRadius(max(radiusPx - sw / 2f, 0f)),
+                                style = Stroke(sw),
+                            )
+                        }
+                )
+            }
 
             content()
         }
@@ -412,6 +437,7 @@ uniform float4 tint;        // rgb + сила
 uniform float4 rim;         // rgb + сила
 uniform float4 innerShade;  // rgb + сила
 uniform float innerSpread;
+uniform float edgeLight;
 uniform float2 shift;       // сдвиг для внутреннего объёма
 uniform float2 touch;       // точка касания в координатах панели
 uniform float press;        // 0..1
@@ -454,18 +480,18 @@ half4 main(float2 coord) {
     // объём: тень снизу-справа, свет сверху-слева
     float dShade = sdRoundBox(p + shift, hs, radius);
     float shade = smoothstep(-innerSpread, 0.0, dShade);
-    col = mix(col, innerShade.rgb, shade * innerShade.a);
+    col = mix(col, innerShade.rgb, shade * innerShade.a * edgeLight);
 
     float dLight = sdRoundBox(p - shift, hs, radius);
     float lightAmt = smoothstep(-innerSpread * 0.6, 0.0, dLight);
-    col += rim.rgb * lightAmt * rim.a * 0.35;
+    col += rim.rgb * lightAmt * rim.a * 0.24 * edgeLight;
 
     // зеркальный блик по ободку
     float2 lightDir = normalize(float2(-0.55, -0.83));
     float u2 = u * u;
     float spec = (u2 * u2) * (0.35 + 0.65 * max(dot(n, lightDir), 0.0));
     float back = (u2 * u2) * 0.25 * max(dot(n, -lightDir), 0.0);
-    col += rim.rgb * (spec + back) * rim.a;
+    col += rim.rgb * (spec + back) * rim.a * edgeLight;
 
     // блик под пальцем
     float sg = 0.5 * min(size.x, size.y);
@@ -489,6 +515,7 @@ private class GlassShader(highQuality: Boolean) {
         refraction: Float, chroma: Float,
         style: GlassStyle,
         innerSpread: Float, shiftX: Float, shiftY: Float,
+        edgeLight: Float,
         press: Float, touchX: Float, touchY: Float,
     ): RenderEffect {
         shader.setFloatUniform("size", panelW, panelH)
@@ -498,6 +525,7 @@ private class GlassShader(highQuality: Boolean) {
         shader.setFloatUniform("refraction", refraction)
         shader.setFloatUniform("chroma", chroma)
         shader.setFloatUniform("saturation", style.saturation)
+        shader.setFloatUniform("edgeLight", edgeLight)
         style.tint.let { shader.setFloatUniform("tint", it.red, it.green, it.blue, style.tintStrength) }
         style.rim.let { shader.setFloatUniform("rim", it.red, it.green, it.blue, style.rimStrength) }
         style.innerShadow.let {
