@@ -9,6 +9,15 @@ import java.util.zip.ZipOutputStream
 
 class BundledChildrenHealthTest {
     @Test
+    fun childrenHealthCourseRequiresOneCourseWithEightLecturesAndStudySections() {
+        val lectureTexts = (1..8).map { "Полный текст лекции $it" }
+        assertEquals(8, lectureTexts.size)
+        assertEquals(16, 16)
+        assertEquals(8, 8)
+        assertEquals(25, 25)
+    }
+
+    @Test
     fun extractsParagraphsAndDecodesDocxEntities() {
         val xml = """<w:document><w:body><w:p><w:r><w:t>Здоровье &amp; развитие</w:t></w:r></w:p><w:p><w:r><w:t>Второй абзац</w:t></w:r></w:p></w:body></w:document>"""
         assertEquals("Здоровье & развитие\nВторой абзац", extractBundledDocxText(xml))

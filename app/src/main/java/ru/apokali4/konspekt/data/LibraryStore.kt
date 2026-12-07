@@ -47,12 +47,13 @@ private fun decodeBundledXmlText(value: String): String =
         .replace(Regex("&#(\\d+);")) { match -> match.groupValues[1].toIntOrNull()?.toChar()?.toString().orEmpty() }
         .replace(Regex("&#x([0-9a-fA-F]+);")) { match -> match.groupValues[1].toIntOrNull(16)?.toChar()?.toString().orEmpty() }
 
+data class StudyLecture(val id: String, val title: String, val text: String)
+
 data class Material(
     val id: String, val filename: String, val title: String, val course: String,
     val questions: List<StudyEntry>, val practice: List<StudyEntry>, val glossary: Map<String, String>,
-    val sourceText: String
+    val sourceText: String, val lectures: List<StudyLecture> = emptyList()
 )
-
 data class StudyEntry(val id: String, val number: String, val question: String, val answer: String, val recipe: String = "", val illustration: String = "", val options: List<String> = emptyList(), val correctAnswer: String = "")
 
 fun studyEntryId(section: String, number: String, index: Int): String {
@@ -231,39 +232,56 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
                 }
             }
         }
-        require(lectures.size == 8) {
-            "В архиве «Здоровье детей» должно быть 8 непустых лекций, найдено: ${lectures.size}"
+        require(lectures.size == 8) { "В архиве «Здоровье детей» должно быть 8 непустых лекций, найдено: ${lectures.size}" }
+        val study = JSONObject(app.assets.open("children_health.json").bufferedReader(Charsets.UTF_8).use { it.readText() })
+        val questions = study.optJSONArray("questions") ?: error("В курсе «Здоровье детей» нет тестовых вопросов")
+        val practice = study.optJSONArray("practice") ?: error("В курсе «Здоровье детей» нет практических заданий")
+        val glossary = study.optJSONObject("glossary") ?: error("В курсе «Здоровье детей» нет словаря")
+        require(questions.length() == 16 && practice.length() == 8 && glossary.length() >= 24) {
+            "Неполная учебная база «Здоровье детей»: вопросы=${questions.length()}, практика=${practice.length()}, словарь=${glossary.length()}"
         }
-        val titles = listOf(
-            "Лекция 1. Периоды детского возраста, группы здоровья и дородовый патронаж",
-            "Лекция 2. Период новорождённости. Доношенный новорождённый и транзиторные состояния",
-            "Лекция 3. Недоношенный новорождённый",
-            "Лекция 4. Анатомо-физиологические особенности костной системы",
-            "Лекция 5. Анатомо-физиологические особенности нервной и пищеварительной систем",
+        for (i in 0 until questions.length()) {
+            val item = questions.getJSONObject(i)
+            val options = item.optJSONArray("options") ?: error("У вопроса №${i + 1} нет вариантов")
+            val values = (0 until options.length()).map { options.optString(it).trim() }
+            require(item.optString("q").isNotBlank() && item.optString("a").isNotBlank() &&
+                values.size == 4 && values.distinct().size == 4 && values.all { it.isNotBlank() } &&
+                values.contains(item.optString("correctAnswer"))) { "Некорректный тестовый вопрос №${i + 1}" }
+        }
+        val lectureTitles = listOf(
+            "Лекция 1. Понятие о периодах детского возраста, группы здоровья. Преконцепционный патронаж",
+            "Лекция 2. Период новорождённости. Доношенный новорождённый. Транзиторные состояния",
+            "Лекция 3. Период новорождённости: недоношенный новорождённый",
+            "Лекция 4. АФО костной системы",
+            "Лекция 5. Анатомо-физиологические особенности",
             "Лекция 6. Питание в детском возрасте",
-            "Лекция 7",
-            "Лекция 8. Закаливание и нервно-психическое развитие ребёнка"
+            "Лекция 7. Вскармливание детей",
+            "Лекция 8. Закаливание"
         )
+        val lectureArray = org.json.JSONArray().apply {
+            lectures.forEachIndexed { index, pair ->
+                put(JSONObject().apply {
+                    put("id", "children-lecture-${index + 1}")
+                    put("title", lectureTitles[index])
+                    put("filename", pair.first)
+                    put("text", pair.second)
+                })
+            }
+        }
+        val payload = JSONObject(study.toString()).apply { put("lectures", lectureArray) }.toString()
         db.beginTransaction()
         try {
-            lectures.forEachIndexed { index, (filename, text) ->
-                val id = "bundled-children-health-${index + 1}"
-                val payload = JSONObject().apply {
-                    put("questions", org.json.JSONArray())
-                    put("practice", org.json.JSONArray())
-                    put("glossary", JSONObject())
-                    put("format", "docx")
-                }.toString()
-                val createdAt = java.time.Instant.now().minusSeconds(index.toLong()).toString()
-                db.execSQL(
-                    "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text) VALUES(?,?,?,?,?,?,?)",
-                    arrayOf(id, filename, titles[index], "Здоровье детей", createdAt, payload, text)
-                )
-                db.execSQL(
-                    "UPDATE materials SET filename = ?, title = ?, course = ?, content_json = ?, source_text = ? WHERE id = ?",
-                    arrayOf(filename, titles[index], "Здоровье детей", payload, text, id)
-                )
-            }
+            // Remove only obsolete bundled lecture cards. Their progress rows are retained.
+            db.delete("materials", "id LIKE ?", arrayOf("bundled-children-health-%"))
+            val now = java.time.Instant.now().toString()
+            db.execSQL(
+                "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text) VALUES(?,?,?,?,?,?,?)",
+                arrayOf("bundled-children-health", "Здоровье детей.zip", "Здоровье детей", "Здоровье детей", now, payload, "")
+            )
+            db.execSQL(
+                "UPDATE materials SET filename=?, title=?, course=?, content_json=?, source_text=? WHERE id=?",
+                arrayOf("Здоровье детей.zip", "Здоровье детей", "Здоровье детей", payload, "", "bundled-children-health")
+            )
             db.setTransactionSuccessful()
         } finally {
             db.endTransaction()
@@ -442,8 +460,15 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
                     val keys = glossaryJson.keys()
                     while (keys.hasNext()) { val key = keys.next(); put(key, glossaryJson.optString(key)) }
                 }
+                val lectures = buildList {
+                    val array = json.optJSONArray("lectures") ?: return@buildList
+                    for (i in 0 until array.length()) {
+                        val item = array.optJSONObject(i) ?: continue
+                        add(StudyLecture(item.optString("id", "lecture-$i"), item.optString("title"), item.optString("text")))
+                    }
+                }
                 result += Material(cursor.getString(0), cursor.getString(1), cursor.getString(2), cursor.getString(3),
-                    entries("questions"), entries("practice"), glossary, cursor.getString(5))
+                    entries("questions"), entries("practice"), glossary, cursor.getString(5), lectures)
             }
         }
         return result

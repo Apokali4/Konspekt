@@ -558,7 +558,7 @@ private fun HomeScreen(materials: List<Material>, onOpen: (Material) -> Unit) {
             Text("Все материалы и конспекты в одном месте.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item { Text("Мои материалы", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
-        items(materials, key = { it.id }) { MaterialTile(it, onOpen) }
+        items(materials.sortedBy { when (it.id) { "bundled-pharmacology" -> 0; "bundled-children-health" -> 1; else -> 2 } }, key = { it.id }) { MaterialTile(it, onOpen) }
         if (materials.isEmpty()) item { EmptyLibrary() }
     }
 }
@@ -726,18 +726,13 @@ private fun StudyScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Text(
-                                "Рецепт на латинском",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            Text(
-                                task.recipe,
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            if (task.recipe.isNotBlank()) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Text("Рецепт на латинском", style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                Text(task.recipe, style = MaterialTheme.typography.bodyLarge,
+                                    color = MaterialTheme.colorScheme.onSurface)
+                            }
                         }
                     }
                 }
@@ -799,14 +794,33 @@ private fun StudyScreen(
                 contentPadding = PaddingValues(top = GlassTuning.studyTopContentInset, bottom = GlassTuning.studyBottomContentInset),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                if (material.sourceText.isNotBlank() && material.sourceText != "Встроенный учебный материал") {
+                if (material.lectures.isNotEmpty()) {
+                    items(material.lectures, key = { it.id }) { lecture ->
+                        var expanded by remember(material.id, lecture.id) { mutableStateOf(false) }
+                        UltraGlassSurface(Modifier.fillMaxWidth()) {
+                            Column(Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(lecture.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                    Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge)
+                                }
+                                if (expanded) {
+                                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                    SelectionContainer {
+                                        Text(lecture.text, style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurface)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else if (material.sourceText.isNotBlank() && material.sourceText != "Встроенный учебный материал") {
                     item(key = "imported-source-text") {
                         UltraGlassSurface(Modifier.fillMaxWidth()) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Содержимое файла", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                SelectionContainer {
-                                    Text(material.sourceText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                                }
+                                SelectionContainer { Text(material.sourceText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface) }
                             }
                         }
                     }
