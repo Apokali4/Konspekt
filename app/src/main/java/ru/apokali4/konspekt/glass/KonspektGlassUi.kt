@@ -1,13 +1,5 @@
 package ru.apokali4.konspekt.glass
 
-/** Единые параметры материалов стекла для экранов приложения. */
-object GlassTuning {
-    val edge = GlassEdge.Soft
-    val cardBlur = 5.dp
-    val cardRefraction = 0.dp
-    val chromeBlur = 1.5.dp
-    val chromeRefraction = 8.dp
-}
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -37,6 +29,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+/** Единые параметры материалов стекла для экранов приложения. */
+object GlassTuning {
+    val edge = GlassEdge.Soft
+    val cardBlur = 5.dp
+    val cardRefraction = 0.dp
+    val chromeBlur = 1.5.dp
+    val chromeRefraction = 8.dp
+}
 
 /*
  * Готовый UI-набор "Конспект" на жидком стекле.
