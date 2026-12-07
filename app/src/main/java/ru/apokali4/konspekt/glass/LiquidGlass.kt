@@ -88,16 +88,16 @@ data class GlassStyle(
 ) {
     companion object {
         val Light = GlassStyle(
-            tint = Color(0xFFF7F8F5), tintStrength = 0.025f, saturation = 1.08f,
-            rim = Color(0xFFFFFFFF), rimStrength = 0.72f,
-            innerShadow = Color(0xFF34464A), innerShadowStrength = 0.08f,
-            shadow = Color(0xFF253438), shadowStrength = 0.16f,
+            tint = Color(0xFFF5F5F2), tintStrength = 0.012f, saturation = 1.0f,
+            rim = Color(0xFFFFFFFF), rimStrength = 0.34f,
+            innerShadow = Color(0xFF465057), innerShadowStrength = 0.045f,
+            shadow = Color(0xFF30383D), shadowStrength = 0.13f,
         )
         val Dark = GlassStyle(
-            tint = Color(0xFFE8F0F0), tintStrength = 0.025f, saturation = 1.08f,
-            rim = Color(0xFFF5FAFA), rimStrength = 0.58f,
-            innerShadow = Color(0xFF050B0D), innerShadowStrength = 0.22f,
-            shadow = Color.Black, shadowStrength = 0.38f,
+            tint = Color(0xFFE8E9E8), tintStrength = 0.012f, saturation = 1.0f,
+            rim = Color(0xFFF7F8F8), rimStrength = 0.30f,
+            innerShadow = Color(0xFF080B0D), innerShadowStrength = 0.14f,
+            shadow = Color.Black, shadowStrength = 0.30f,
         )
     }
 }
@@ -171,7 +171,7 @@ fun LiquidGlassPanel(
     blurRadius: Dp = 3.dp,
     refraction: Dp = 30.dp,
     bezel: Dp = 30.dp,
-    chroma: Float = 0.025f,
+    chroma: Float = 0f,
     onClick: (() -> Unit)? = null,
     draggable: Boolean = false,
     content: @Composable BoxScope.() -> Unit = {},
@@ -339,22 +339,31 @@ fun LiquidGlassPanel(
                 Modifier
                     .matchParentSize()
                     .drawBehind {
-                        val sw = 1.dp.toPx()
+                        val sw = 0.85.dp.toPx()
                         val rimBase = style.rim
+                        // Ровный нейтральный кант: без диагонального цветового перепада и RGB-ореолов.
                         drawRoundRect(
-                            brush = Brush.linearGradient(
-                                listOf(
-                                    rimBase.copy(alpha = 0.90f * style.rimStrength),
-                                    rimBase.copy(alpha = 0.04f),
-                                    rimBase.copy(alpha = 0.35f * style.rimStrength),
-                                ),
-                                start = Offset.Zero,
-                                end = Offset(size.width, size.height),
-                            ),
+                            color = rimBase.copy(alpha = 0.34f * style.rimStrength),
                             topLeft = Offset(sw / 2f, sw / 2f),
                             size = androidx.compose.ui.geometry.Size(size.width - sw, size.height - sw),
                             cornerRadius = CornerRadius(max(radiusPx - sw / 2f, 0f)),
                             style = Stroke(sw),
+                        )
+                        val innerSw = 0.55.dp.toPx()
+                        drawRoundRect(
+                            brush = Brush.linearGradient(
+                                colors = listOf(
+                                    rimBase.copy(alpha = 0.48f * style.rimStrength),
+                                    rimBase.copy(alpha = 0.08f),
+                                    rimBase.copy(alpha = 0.22f * style.rimStrength),
+                                ),
+                                start = Offset(0f, 0f),
+                                end = Offset(size.width * 0.72f, size.height),
+                            ),
+                            topLeft = Offset(innerSw * 1.8f, innerSw * 1.8f),
+                            size = androidx.compose.ui.geometry.Size(size.width - innerSw * 3.6f, size.height - innerSw * 3.6f),
+                            cornerRadius = CornerRadius(max(radiusPx - innerSw * 1.8f, 0f)),
+                            style = Stroke(innerSw),
                         )
                     }
             )
