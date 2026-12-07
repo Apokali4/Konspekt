@@ -212,24 +212,24 @@ private fun KonspektApp() {
         return
     }
 
-    val appAccent = if (darkTheme) Color(0xFFD0B0FF) else Color(0xFF8154C7)
+    val appAccent = if (darkTheme) Color(0xFF9BBBC2) else Color(0xFF587781)
     val appColorScheme = remember(darkTheme, appAccent) {
         if (darkTheme) darkColorScheme(
             primary = appAccent,
             onPrimary = Color(0xFF17212D),
-            background = Color(0xFF100E18),
-            surface = Color(0xFF262036),
-            onSurface = Color(0xFFF7F4FF),
-            onSurfaceVariant = Color(0xFFB8B2C9),
-            outlineVariant = Color(0xFF76658F),
+            background = Color(0xFF11191D),
+            surface = Color(0xFF202A2F),
+            onSurface = Color(0xFFF0F4F2),
+            onSurfaceVariant = Color(0xFFB4C0C1),
+            outlineVariant = Color(0xFF536368),
         ) else lightColorScheme(
             primary = appAccent,
             onPrimary = Color.White,
-            background = Color(0xFFF0EAF7),
-            surface = Color(0xFFF8F3FF),
-            onSurface = Color(0xFF292238),
-            onSurfaceVariant = Color(0xFF70647F),
-            outlineVariant = Color(0xFFD6C9E8),
+            background = Color(0xFFE9E9E4),
+            surface = Color(0xFFF5F5F0),
+            onSurface = Color(0xFF252D30),
+            onSurfaceVariant = Color(0xFF606C70),
+            outlineVariant = Color(0xFFC9D0CE),
         )
     }
 
@@ -242,29 +242,29 @@ private fun KonspektApp() {
                     Modifier.fillMaxSize().background(
                         Brush.linearGradient(
                             if (darkTheme) listOf(
-                                Color(0xFF100E18), Color(0xFF302044), Color(0xFF382A55), Color(0xFF151126)
+                                Color(0xFF11191D), Color(0xFF26343A), Color(0xFF1E2A2F), Color(0xFF121B1F)
                             ) else listOf(
-                                Color(0xFFE8DDF5), Color(0xFFCAB6E4), Color(0xFFF2E8FA), Color(0xFFD9C9EF)
+                                Color(0xFFE7E8E3), Color(0xFFD2DAD8), Color(0xFFF2F1EC), Color(0xFFDCE2DF)
                             )
                         )
                     )
                 ) {
                     Box(Modifier.align(Alignment.TopEnd).offset(x = 92.dp, y = 100.dp).size(330.dp).background(
                         Brush.radialGradient(
-                            if (darkTheme) listOf(Color(0xFFB68CFF).copy(alpha = 0.88f), Color(0xFF7544B5).copy(alpha = 0.32f), Color.Transparent)
-                            else listOf(Color(0xFFB68CFF).copy(alpha = 0.78f), Color(0xFF9A69D0).copy(alpha = 0.24f), Color.Transparent)
+                            if (darkTheme) listOf(Color(0xFFB9D2D8).copy(alpha = 0.52f), Color(0xFF78949A).copy(alpha = 0.18f), Color.Transparent)
+                            else listOf(Color(0xFFC5D4D1).copy(alpha = 0.42f), Color(0xFF8DA8A6).copy(alpha = 0.14f), Color.Transparent)
                         ), CircleShape
                     ))
                     Box(Modifier.align(Alignment.BottomStart).offset(x = (-105).dp, y = (-135).dp).size(370.dp).background(
                         Brush.radialGradient(
-                            if (darkTheme) listOf(Color(0xFFB65FCB).copy(alpha = 0.74f), Color(0xFF684A9B).copy(alpha = 0.26f), Color.Transparent)
-                            else listOf(Color(0xFFB65FCB).copy(alpha = 0.70f), Color(0xFF9861C8).copy(alpha = 0.22f), Color.Transparent)
+                            if (darkTheme) listOf(Color(0xFFB5C9C4).copy(alpha = 0.38f), Color(0xFF718C89).copy(alpha = 0.14f), Color.Transparent)
+                            else listOf(Color(0xFFC5D2C9).copy(alpha = 0.32f), Color(0xFF8FA7A0).copy(alpha = 0.12f), Color.Transparent)
                         ), CircleShape
                     ))
                     Box(Modifier.align(Alignment.CenterEnd).offset(x = 120.dp, y = 10.dp).size(250.dp).background(
                         Brush.radialGradient(
-                            if (darkTheme) listOf(Color(0xFF6D63D8).copy(alpha = 0.52f), Color.Transparent)
-                            else listOf(Color(0xFF9A70D5).copy(alpha = 0.48f), Color.Transparent)
+                            if (darkTheme) listOf(Color(0xFF9FBBC0).copy(alpha = 0.30f), Color.Transparent)
+                            else listOf(Color(0xFFB9C9C4).copy(alpha = 0.24f), Color.Transparent)
                         ), CircleShape
                     ))
                 }
@@ -372,9 +372,9 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
         quality = rememberGlassQuality().let { if (it == GlassQuality.HIGH) GlassQuality.BALANCED else it },
         cornerRadius = 28.dp,
         blurRadius = 1.5.dp,
-        refraction = 20.dp,
-        bezel = 24.dp,
-        chroma = 0.10f
+        refraction = 13.dp,
+        bezel = 12.dp,
+        chroma = 0.025f
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth().padding(16.dp)) { content() }
@@ -396,8 +396,8 @@ private fun GlassBackButton(
         style = if (dark) GlassStyle.Dark else GlassStyle.Light,
         quality = quality,
         cornerRadius = 24.dp,
-        refraction = 22.dp,
-        bezel = 22.dp,
+        refraction = 13.dp,
+        bezel = 12.dp,
         onClick = onClick
     ) {
         Text("‹", fontSize = 32.sp, fontWeight = FontWeight.Normal, lineHeight = 32.sp,
@@ -465,9 +465,9 @@ private fun GlassSegmentedControl(
         quality = quality,
         cornerRadius = height / 2,
         blurRadius = 1.5.dp,
-        refraction = 20.dp,
-        bezel = 22.dp,
-        chroma = 0.10f
+        refraction = 13.dp,
+        bezel = 12.dp,
+        chroma = 0.025f
     ) {
         BoxWithConstraints(Modifier.matchParentSize().padding(4.dp)) {
             val tabWidth = maxWidth / items.size.coerceAtLeast(1)
@@ -484,9 +484,9 @@ private fun GlassSegmentedControl(
                 quality = if (quality == GlassQuality.HIGH) GlassQuality.BALANCED else quality,
                 cornerRadius = (height / 2 - 4.dp).coerceAtLeast(12.dp),
                 blurRadius = 0.dp,
-                refraction = 14.dp,
-                bezel = 16.dp,
-                chroma = 0.06f
+                refraction = 10.dp,
+                bezel = 9.dp,
+                chroma = 0.02f
             )
             Row(Modifier.matchParentSize(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 items.forEach { (key, label) ->
