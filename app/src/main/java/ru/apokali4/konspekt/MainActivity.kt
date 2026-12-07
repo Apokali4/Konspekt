@@ -374,7 +374,7 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
         blurRadius = 1.5.dp,
         refraction = 20.dp,
         bezel = 24.dp,
-        chroma = 0.08f
+        chroma = 0.10f
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth().padding(16.dp)) { content() }
@@ -467,7 +467,7 @@ private fun GlassSegmentedControl(
         blurRadius = 1.5.dp,
         refraction = 20.dp,
         bezel = 22.dp,
-        chroma = 0.08f
+        chroma = 0.10f
     ) {
         BoxWithConstraints(Modifier.matchParentSize().padding(4.dp)) {
             val tabWidth = maxWidth / items.size.coerceAtLeast(1)
