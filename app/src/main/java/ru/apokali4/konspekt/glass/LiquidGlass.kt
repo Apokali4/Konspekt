@@ -88,16 +88,16 @@ data class GlassStyle(
 ) {
     companion object {
         val Light = GlassStyle(
-            tint = Color.White, tintStrength = 0.05f, saturation = 1.30f,
-            rim = Color.White, rimStrength = 1.00f,
-            innerShadow = Color(0xFF14213D), innerShadowStrength = 0.16f,
-            shadow = Color(0xFF0B1B3A), shadowStrength = 0.22f,
+            tint = Color(0xFFF7F8F5), tintStrength = 0.025f, saturation = 1.08f,
+            rim = Color(0xFFFFFFFF), rimStrength = 0.72f,
+            innerShadow = Color(0xFF34464A), innerShadowStrength = 0.08f,
+            shadow = Color(0xFF253438), shadowStrength = 0.16f,
         )
         val Dark = GlassStyle(
-            tint = Color(0xFFDDE6FF), tintStrength = 0.06f, saturation = 1.25f,
-            rim = Color(0xFFEAF0FF), rimStrength = 0.75f,
-            innerShadow = Color(0xFF05060A), innerShadowStrength = 0.38f,
-            shadow = Color.Black, shadowStrength = 0.55f,
+            tint = Color(0xFFE8F0F0), tintStrength = 0.025f, saturation = 1.08f,
+            rim = Color(0xFFF5FAFA), rimStrength = 0.58f,
+            innerShadow = Color(0xFF050B0D), innerShadowStrength = 0.22f,
+            shadow = Color.Black, shadowStrength = 0.38f,
         )
     }
 }
@@ -171,7 +171,7 @@ fun LiquidGlassPanel(
     blurRadius: Dp = 3.dp,
     refraction: Dp = 30.dp,
     bezel: Dp = 30.dp,
-    chroma: Float = 0.14f,
+    chroma: Float = 0.025f,
     onClick: (() -> Unit)? = null,
     draggable: Boolean = false,
     content: @Composable BoxScope.() -> Unit = {},
@@ -186,9 +186,9 @@ fun LiquidGlassPanel(
     val bezelPx = with(density) { bezel.toPx() }
     // запас вокруг панели: блюр и преломление должны видеть фон ЗА краем, а не размазанный клэмп
     val bleedPx = refractionPx * 1.35f + blurPx * 2f
-    val innerSpreadPx = with(density) { 9.dp.toPx() }
-    val shiftX = with(density) { 3.dp.toPx() }
-    val shiftY = with(density) { 5.dp.toPx() }
+    val innerSpreadPx = with(density) { 5.dp.toPx() }
+    val shiftX = with(density) { 1.5.dp.toPx() }
+    val shiftY = with(density) { 2.dp.toPx() }
 
     val blur = remember(blurPx) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurPx > 0f)
