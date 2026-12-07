@@ -13,6 +13,24 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
 
+internal fun extractBundledDocxText(documentXml: String): String {
+    val paragraphPattern = Regex("<w:p(?:\\s[^>]*)?>(.*?)</w:p>", setOf(RegexOption.DOT_MATCHES_ALL))
+    val textPattern = Regex("<w:t(?:\\s[^>]*)?>(.*?)</w:t>", setOf(RegexOption.DOT_MATCHES_ALL))
+    return paragraphPattern.findAll(documentXml).mapNotNull { paragraph ->
+        val value = buildString {
+            textPattern.findAll(paragraph.groupValues[1]).forEach { append(decodeBundledXmlText(it.groupValues[1])) }
+            if (paragraph.groupValues[1].contains("<w:tab")) append(" ")
+        }.trim()
+        value.takeIf { it.isNotBlank() }
+    }.joinToString("\n")
+}
+
+private fun decodeBundledXmlText(value: String): String =
+    value.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
+        .replace("&quot;", String(charArrayOf(34))).replace("&apos;", "'")
+        .replace(Regex("&#(\\d+);")) { match -> match.groupValues[1].toIntOrNull()?.toChar()?.toString().orEmpty() }
+        .replace(Regex("&#x([0-9a-fA-F]+);")) { match -> match.groupValues[1].toIntOrNull(16)?.toChar()?.toString().orEmpty() }
+
 data class Material(
     val id: String, val filename: String, val title: String, val course: String,
     val questions: List<StudyEntry>, val practice: List<StudyEntry>, val glossary: Map<String, String>,
@@ -118,6 +136,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
 
     init {
         ensureBundledPharmacology()
+        ensureBundledChildrenHealth()
     }
 
     @Synchronized
@@ -176,6 +195,64 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             "UPDATE materials SET content_json = ? WHERE id = ?",
             arrayOf(content, "bundled-pharmacology")
         )
+    }
+
+    @Synchronized
+    private fun ensureBundledChildrenHealth() {
+        val db = writableDatabase
+        val archive = runCatching { app.assets.open("Здоровье детей.zip") }.getOrNull() ?: return
+        val lectures = mutableListOf<Pair<String, String>>()
+        archive.use { input ->
+            ZipInputStream(input).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    if (!entry.isDirectory && entry.name.endsWith(".docx", ignoreCase = true) &&
+                        entry.name.contains("Здоровье детей", ignoreCase = true)) {
+                        val documentXml = zip.bufferedReader(Charsets.UTF_8).readText()
+                        val text = extractBundledDocxText(documentXml).trim()
+                        if (text.isNotBlank()) lectures += entry.name.substringAfterLast('/') to text
+                    }
+                    zip.closeEntry()
+                }
+            }
+        }
+        require(lectures.size == 8) {
+            "В архиве «Здоровье детей» должно быть 8 непустых лекций, найдено: ${lectures.size}"
+        }
+        val titles = listOf(
+            "Лекция 1. Периоды детского возраста, группы здоровья и дородовый патронаж",
+            "Лекция 2. Период новорождённости. Доношенный новорождённый и транзиторные состояния",
+            "Лекция 3. Недоношенный новорождённый",
+            "Лекция 4. Анатомо-физиологические особенности костной системы",
+            "Лекция 5. Анатомо-физиологические особенности нервной и пищеварительной систем",
+            "Лекция 6. Питание в детском возрасте",
+            "Лекция 7",
+            "Лекция 8. Закаливание и нервно-психическое развитие ребёнка"
+        )
+        db.beginTransaction()
+        try {
+            lectures.forEachIndexed { index, (filename, text) ->
+                val id = "bundled-children-health-${index + 1}"
+                val payload = JSONObject().apply {
+                    put("questions", org.json.JSONArray())
+                    put("practice", org.json.JSONArray())
+                    put("glossary", JSONObject())
+                    put("format", "docx")
+                }.toString()
+                val createdAt = java.time.Instant.now().minusSeconds(index.toLong()).toString()
+                db.execSQL(
+                    "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text) VALUES(?,?,?,?,?,?,?)",
+                    arrayOf(id, filename, titles[index], "Здоровье детей", createdAt, payload, text)
+                )
+                db.execSQL(
+                    "UPDATE materials SET filename = ?, title = ?, course = ?, content_json = ?, source_text = ? WHERE id = ?",
+                    arrayOf(filename, titles[index], "Здоровье детей", payload, text, id)
+                )
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -289,6 +366,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             try {
                 if (!temp.renameTo(target)) error("Не удалось заменить локальную базу")
                 ensureBundledPharmacology()
+                ensureBundledChildrenHealth()
                 val importedCount = all().size
                 backup.delete()
                 importedCount
