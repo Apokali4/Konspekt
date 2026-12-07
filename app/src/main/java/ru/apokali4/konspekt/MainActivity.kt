@@ -281,9 +281,7 @@ private fun KonspektApp() {
                                     material = selected ?: materials.firstOrNull(),
                                     store = store,
                                     kind = studyKind,
-                                    search = studySearch,
-                                    onKindChange = { studyKind = it },
-                                    onSearchChange = { studySearch = it }
+                                    search = studySearch
                                 )
                                 Page.SETTINGS -> SettingsScreen(
                                     message = importMessage, themeMode = themeMode,
@@ -317,7 +315,7 @@ private fun KonspektApp() {
                             )
                         }
                         Row(
-                            Modifier.fillMaxWidth(0.58f).align(Alignment.CenterHorizontally)
+                            Modifier.fillMaxWidth(0.58f).align(Alignment.CenterHorizontally).height(48.dp)
                                 .glassEffect(backdrop, appGlassMaterial(darkTheme, strong = false), RoundedCornerShape(999.dp))
                                 .customGlassRim(darkTheme, 999.dp)
                                 .clip(RoundedCornerShape(999.dp))
@@ -606,7 +604,7 @@ private fun MaterialTile(material: Material, onOpen: (Material) -> Unit) {
                 Text("${material.questions.size} вопросов · ${material.practice.size} заданий · ${material.glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        GlassActionButton(onClick = { onOpen(material) }, modifier = Modifier.fillMaxWidth()) { Text("Открыть материал") }
+        Button(onClick = { onOpen(material) }, modifier = Modifier.fillMaxWidth()) { Text("Открыть материал") }
     }
 }
 
@@ -615,9 +613,7 @@ private fun StudyScreen(
     material: Material?,
     store: LibraryStore?,
     kind: String,
-    search: String,
-    onKindChange: (String) -> Unit,
-    onSearchChange: (String) -> Unit
+    search: String
 ) {
     if (material == null) { EmptyLibrary(); return }
     var expandedQuestion by remember(material.id) { mutableStateOf<String?>(null) }
@@ -875,7 +871,7 @@ private fun QuizScreen(
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(finishTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text("Правильных ответов: $correct из ${questions.size}", style = MaterialTheme.typography.titleLarge)
-                GlassActionButton(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(restartLabel) }
+                Button(onClick = onRestart, modifier = Modifier.fillMaxWidth()) { Text(restartLabel) }
             }
         }
         return
@@ -942,7 +938,7 @@ private fun QuizScreen(
                         }
                     }
                     if (selected != null && !autoAdvance) {
-                        GlassActionButton(onClick = onNext, modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) {
                             Text(if (index + 1 == questions.size) "Завершить карточки" else nextLabel)
                         }
                     } else if (selected != null) {
@@ -999,7 +995,7 @@ private fun SettingsScreen(message: String, themeMode: String, onThemeModeChange
         }
         item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Добавляй конспекты и учебные материалы. Каждый файл появится отдельной карточкой в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        item { GlassActionButton(onClick = onAddFile, modifier = Modifier.fillMaxWidth()) { Text("＋  Добавить файл") } }
+        item { Button(onClick = onAddFile, modifier = Modifier.fillMaxWidth()) { Text("＋  Добавить файл") } }
         if (message.isNotBlank()) item { Text(message, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("О приложении", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item {
