@@ -13,6 +13,8 @@ import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
 
+internal fun readBundledZipEntryText(zip: ZipInputStream): String = String(zip.readBytes(), Charsets.UTF_8)
+
 internal fun extractBundledDocxText(documentXml: String): String {
     val paragraphPattern = Regex("<w:p(?:\\s[^>]*)?>(.*?)</w:p>", setOf(RegexOption.DOT_MATCHES_ALL))
     val textPattern = Regex("<w:t(?:\\s[^>]*)?>(.*?)</w:t>", setOf(RegexOption.DOT_MATCHES_ALL))
@@ -27,7 +29,7 @@ internal fun extractBundledDocxText(documentXml: String): String {
 
 private fun decodeBundledXmlText(value: String): String =
     value.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">")
-        .replace("&quot;", String(charArrayOf(34))).replace("&apos;", "'")
+        .replace("&quot;", "\"").replace("&apos;", "'")
         .replace(Regex("&#(\\d+);")) { match -> match.groupValues[1].toIntOrNull()?.toChar()?.toString().orEmpty() }
         .replace(Regex("&#x([0-9a-fA-F]+);")) { match -> match.groupValues[1].toIntOrNull(16)?.toChar()?.toString().orEmpty() }
 
@@ -208,7 +210,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
                     val entry = zip.nextEntry ?: break
                     if (!entry.isDirectory && entry.name.endsWith(".docx", ignoreCase = true) &&
                         entry.name.contains("Здоровье детей", ignoreCase = true)) {
-                        val documentXml = zip.bufferedReader(Charsets.UTF_8).readText()
+                        val documentXml = readBundledZipEntryText(zip)
                         val text = extractBundledDocxText(documentXml).trim()
                         if (text.isNotBlank()) lectures += entry.name.substringAfterLast('/') to text
                     }

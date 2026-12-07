@@ -2,6 +2,10 @@ package ru.apokali4.konspekt.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipInputStream
+import java.util.zip.ZipOutputStream
 
 class BundledChildrenHealthTest {
     @Test
@@ -14,5 +18,27 @@ class BundledChildrenHealthTest {
     fun ignoresEmptyParagraphs() {
         val xml = """<w:document><w:body><w:p><w:r><w:t></w:t></w:r></w:p><w:p><w:r><w:t>Лекция</w:t></w:r></w:p></w:body></w:document>"""
         assertEquals("Лекция", extractBundledDocxText(xml))
+    }
+    
+    @Test
+    fun readsOnlyTheCurrentZipEntryAndLeavesFollowingEntriesAvailable() {
+        val bytes = ByteArrayOutputStream().use { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("first.docx"))
+                zip.write("first lecture".toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+                zip.putNextEntry(ZipEntry("second.docx"))
+                zip.write("second lecture".toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+            output.toByteArray()
+        }
+        ZipInputStream(bytes.inputStream()).use { zip ->
+            assertEquals("first.docx", zip.nextEntry.name)
+            assertEquals("first lecture", readBundledZipEntryText(zip))
+            zip.closeEntry()
+            assertEquals("second.docx", zip.nextEntry.name)
+            assertEquals("second lecture", readBundledZipEntryText(zip))
+        }
     }
 }
