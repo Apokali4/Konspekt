@@ -31,6 +31,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -465,30 +467,43 @@ private fun GlassSegmentedControl(
         bezel = 22.dp,
         chroma = 0.08f
     ) {
-        Row(Modifier.fillMaxSize().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            items.forEach { (key, label) ->
-                val active = selected == key
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().clip(shape)
-                        .then(if (active) Modifier.background(
-                            Brush.linearGradient(
-                                listOf(
-                                    Color.White.copy(alpha = if (dark) 0.20f else 0.34f),
-                                    Color.White.copy(alpha = if (dark) 0.08f else 0.16f)
-                                )
-                            ), shape
-                        ) else Modifier)
-                        .clickable { onSelected(key) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        label,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (active) 1f else 0.78f),
-                        fontSize = if (items.size >= 4) 12.sp else 14.sp,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false
-                    )
+        BoxWithConstraints(Modifier.matchParentSize().padding(4.dp)) {
+            val tabWidth = maxWidth / items.size.coerceAtLeast(1)
+            val selectedIndex = items.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+            val lensX by animateDpAsState(
+                targetValue = tabWidth * selectedIndex,
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f),
+                label = "glassTabLens"
+            )
+            LiquidGlassPanel(
+                backdrop = glassBackdrop,
+                modifier = Modifier.offset(x = lensX).width(tabWidth).fillMaxHeight(),
+                style = if (dark) GlassStyle.Dark else GlassStyle.Light,
+                quality = if (quality == GlassQuality.HIGH) GlassQuality.BALANCED else quality,
+                cornerRadius = (height / 2 - 4.dp).coerceAtLeast(12.dp),
+                blurRadius = 0.dp,
+                refraction = 14.dp,
+                bezel = 16.dp,
+                chroma = 0.06f
+            )
+            Row(Modifier.matchParentSize(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                items.forEach { (key, label) ->
+                    val active = selected == key
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .clip(shape)
+                            .clickable { onSelected(key) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            label,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (active) 1f else 0.78f),
+                            fontSize = if (items.size >= 4) 12.sp else 14.sp,
+                            fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
                 }
             }
         }
