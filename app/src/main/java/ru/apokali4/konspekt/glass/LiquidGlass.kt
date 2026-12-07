@@ -292,12 +292,13 @@ fun LiquidGlassPanel(
                         .graphicsLayer {
                             // этот блок перезапускается только при смене press/touch/размера, без рекомпозиции
                             renderEffect = when {
-                                blur == null -> null
                                 glassShader != null -> {
                                     val panelW = size.width - 2f * bleedPx
                                     val panelH = size.height - 2f * bleedPx
                                     glassShader.build(
-                                        inner = blur,
+                                        // A zero-blur lens still needs the AGSL shader. A zero-offset
+                                        // effect is the identity input when the user disables blur.
+                                        inner = blur ?: RenderEffect.createOffsetEffect(0f, 0f),
                                         panelW = panelW, panelH = panelH,
                                         radius = min(radiusPx, min(panelW, panelH) / 2f),
                                         bleed = bleedPx, bezel = bezelPx,
@@ -308,7 +309,8 @@ fun LiquidGlassPanel(
                                         touchX = touch.x, touchY = touch.y,
                                     ).asComposeRenderEffect()
                                 }
-                                else -> blur.asComposeRenderEffect()
+                                blur != null -> blur.asComposeRenderEffect()
+                                else -> null
                             }
                         }
                         .drawBehind {
@@ -331,30 +333,7 @@ fun LiquidGlassPanel(
                 )
             }
 
-            // обводка: светлый верх-лево, мягкий низ-право
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .drawBehind {
-                        val sw = 1.dp.toPx()
-                        val rimBase = style.rim
-                        drawRoundRect(
-                            brush = Brush.linearGradient(
-                                listOf(
-                                    rimBase.copy(alpha = 0.90f * style.rimStrength),
-                                    rimBase.copy(alpha = 0.04f),
-                                    rimBase.copy(alpha = 0.35f * style.rimStrength),
-                                ),
-                                start = Offset.Zero,
-                                end = Offset(size.width, size.height),
-                            ),
-                            topLeft = Offset(sw / 2f, sw / 2f),
-                            size = androidx.compose.ui.geometry.Size(size.width - sw, size.height - sw),
-                            cornerRadius = CornerRadius(max(radiusPx - sw / 2f, 0f)),
-                            style = Stroke(sw),
-                        )
-                    }
-            )
+            // No geometric contour: optical highlights are produced inside AGSL only.
 
             content()
         }

@@ -9,6 +9,8 @@ class GlassTuningTest {
     @Test
     fun importedGlassKeepsItsConfiguredOpticalParameters() {
         assertEquals(0.dp, GlassTuning.cardBlur)
+        assertTrue(GlassTuning.cardRefraction >= 20.dp)
+        assertTrue(GlassTuning.cardBezel >= 20.dp)
         assertEquals(0.dp, GlassTuning.chromeBlur)
         assertEquals(24.dp, GlassTuning.chromeRefraction)
         assertEquals(28.dp, GlassTuning.chromeBezel)
