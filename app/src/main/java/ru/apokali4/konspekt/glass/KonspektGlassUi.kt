@@ -1,4 +1,13 @@
 package ru.apokali4.konspekt.glass
+
+/** Единые параметры материалов стекла для экранов приложения. */
+object GlassTuning {
+    val edge = GlassEdge.Soft
+    val cardBlur = 5.dp
+    val cardRefraction = 0.dp
+    val chromeBlur = 1.5.dp
+    val chromeRefraction = 8.dp
+}
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
