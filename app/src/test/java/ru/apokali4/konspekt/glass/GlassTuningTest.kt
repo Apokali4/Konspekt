@@ -14,6 +14,14 @@ class GlassTuningTest {
     }
 
     @Test
+    fun floatingChromeHasReadableTintAndSafeStudyInsets() {
+        assertTrue(GlassTuning.lightChromeTintStrength >= 0.28f)
+        assertTrue(GlassTuning.darkChromeTintStrength in 0.08f..0.18f)
+        assertTrue(GlassTuning.studyTopContentInset >= 120.dp)
+        assertTrue(GlassTuning.studyBottomContentInset >= 136.dp)
+    }
+
+    @Test
     fun softGlassKeepsOpticalEffectsButRestrainsTheContour() {
         assertEquals(GlassEdge.Soft, GlassTuning.edge)
         assertEquals(8.dp, GlassTuning.chromeRefraction)
