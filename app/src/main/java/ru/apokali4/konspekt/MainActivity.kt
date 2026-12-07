@@ -406,12 +406,18 @@ private fun SoftGlassSurface(modifier: Modifier = Modifier, content: @Composable
 @Composable
 private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -> Unit) {
     val dark = LocalGlassDarkTheme.current ?: false
-    val cardColor = if (dark) Color(0xFF1B2A38).copy(alpha = 0.82f) else Color(0xFFF8FAFC).copy(alpha = 0.88f)
+    val backdrop = LocalGlassBackdrop.current
+    val shape = RoundedCornerShape(28.dp)
+    // Content cards get a restrained glass layer: enough background translucency
+    // to read as glass, while keeping question text and answers comfortably legible.
+    val cardColor = if (dark) Color(0xFF142638).copy(alpha = 0.48f) else Color(0xFFF4F8FC).copy(alpha = 0.62f)
     Box(
         modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+            .glassEffect(backdrop, appGlassMaterial(dark, strong = false), shape)
+            .clip(shape)
             .background(cardColor)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.42f), RoundedCornerShape(28.dp))
+            .customGlassRim(dark, 28.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (dark) 0.48f else 0.58f), shape)
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
@@ -563,8 +569,9 @@ private fun GlassSegmentedControl(
                 ) {
                     Text(
                         label,
+                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = if (items.size >= 4) 11.sp else 13.sp,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         maxLines = 1,
                         softWrap = false
                     )
