@@ -62,8 +62,10 @@ import ru.apokali4.konspekt.data.LibraryStore
 import ru.apokali4.konspekt.data.Material
 import ru.apokali4.konspekt.data.StudyEntry
 import ru.apokali4.konspekt.glass.GlassBackdrop
+import ru.apokali4.konspekt.glass.GlassEdge
 import ru.apokali4.konspekt.glass.GlassQuality
 import ru.apokali4.konspekt.glass.GlassStyle
+import ru.apokali4.konspekt.glass.GlassTuning
 import ru.apokali4.konspekt.glass.LiquidGlassPanel
 import ru.apokali4.konspekt.glass.LiquidGlassSceneHost
 import ru.apokali4.konspekt.glass.rememberGlassQuality
@@ -371,10 +373,11 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
         style = if (dark) GlassStyle.Dark else GlassStyle.Light,
         quality = rememberGlassQuality().let { if (it == GlassQuality.HIGH) GlassQuality.BALANCED else it },
         cornerRadius = 28.dp,
-        blurRadius = 1.5.dp,
-        refraction = 13.dp,
+        blurRadius = GlassTuning.cardBlur,
+        refraction = GlassTuning.cardRefraction,
         bezel = 12.dp,
-        chroma = 0f
+        chroma = 0f,
+        edge = GlassTuning.edge
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth().padding(16.dp)) { content() }
@@ -396,8 +399,9 @@ private fun GlassBackButton(
         style = if (dark) GlassStyle.Dark else GlassStyle.Light,
         quality = quality,
         cornerRadius = 24.dp,
-        refraction = 13.dp,
+        refraction = GlassTuning.chromeRefraction,
         bezel = 12.dp,
+        edge = GlassTuning.edge,
         onClick = onClick
     ) {
         Text("‹", fontSize = 32.sp, fontWeight = FontWeight.Normal, lineHeight = 32.sp,
@@ -420,8 +424,9 @@ private fun GlassSearchField(
         style = if (dark) GlassStyle.Dark else GlassStyle.Light,
         quality = quality,
         cornerRadius = 28.dp,
-        refraction = 22.dp,
-        bezel = 22.dp
+        refraction = GlassTuning.chromeRefraction,
+        bezel = 16.dp,
+        edge = GlassTuning.edge
     ) {
         Row(Modifier.matchParentSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -464,10 +469,11 @@ private fun GlassSegmentedControl(
         style = if (dark) GlassStyle.Dark else GlassStyle.Light,
         quality = quality,
         cornerRadius = height / 2,
-        blurRadius = 1.5.dp,
-        refraction = 13.dp,
+        blurRadius = GlassTuning.chromeBlur,
+        refraction = GlassTuning.chromeRefraction,
         bezel = 12.dp,
-        chroma = 0f
+        chroma = 0f,
+        edge = GlassTuning.edge
     ) {
         BoxWithConstraints(Modifier.matchParentSize().padding(4.dp)) {
             val tabWidth = maxWidth / items.size.coerceAtLeast(1)
@@ -484,9 +490,10 @@ private fun GlassSegmentedControl(
                 quality = if (quality == GlassQuality.HIGH) GlassQuality.BALANCED else quality,
                 cornerRadius = (height / 2 - 4.dp).coerceAtLeast(12.dp),
                 blurRadius = 0.dp,
-                refraction = 10.dp,
-                bezel = 9.dp,
-                chroma = 0f
+                refraction = GlassTuning.chromeRefraction,
+                bezel = 10.dp,
+                chroma = 0f,
+                edge = GlassTuning.edge
             )
             Row(Modifier.matchParentSize(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 items.forEach { (key, label) ->
