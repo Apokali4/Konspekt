@@ -1,0 +1,81 @@
+name: Liquid Glass demo APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "glass-demo/**"
+      - ".github/workflows/liquid-glass-demo.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: liquid-glass-demo-main
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Compile, lint and package standalone demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 35 SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Compile, lint and build signed APKs
+        working-directory: glass-demo
+        run: |
+          gradle :app:compileDebugKotlin :app:lintRelease :app:assembleDebug :app:assembleRelease --stacktrace --no-daemon
+
+      - name: Verify release APK
+        run: |
+          APK="glass-demo/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$APKSIGNER" verify --verbose "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -v 4 "$APK"
+          mkdir -p dist
+          cp "$APK" dist/LiquidGlassDemo.apk
+          sha256sum dist/LiquidGlassDemo.apk
+          ls -lh dist/LiquidGlassDemo.apk
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LiquidGlassDemo-APK
+          path: dist/LiquidGlassDemo.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish standalone demo release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: liquid-glass-demo-latest
+          name: Liquid Glass Demo APK
+          body: |
+            Отдельная демонстрационная сборка Liquid Glass.
+            Не затрагивает установленный пакет ru.apokali4.konspekt.
+          prerelease: true
+          make_latest: false
+          files: dist/LiquidGlassDemo.apk
+          fail_on_unmatched_files: true
