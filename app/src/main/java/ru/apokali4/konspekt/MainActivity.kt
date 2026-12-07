@@ -55,15 +55,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlin.random.Random
-import io.github.itshedimisawi.vitro.Glass
-import io.github.itshedimisawi.vitro.GlassBackdrop
-import io.github.itshedimisawi.vitro.LocalGlassDarkTheme
-import io.github.itshedimisawi.vitro.glassBackdrop
-import io.github.itshedimisawi.vitro.glassEffect
-import io.github.itshedimisawi.vitro.rememberGlassBackdrop
 import ru.apokali4.konspekt.data.LibraryStore
 import ru.apokali4.konspekt.data.Material
 import ru.apokali4.konspekt.data.StudyEntry
+import ru.apokali4.konspekt.glass.GlassBackdrop
+import ru.apokali4.konspekt.glass.GlassQuality
+import ru.apokali4.konspekt.glass.GlassStyle
+import ru.apokali4.konspekt.glass.LiquidGlassPanel
+import ru.apokali4.konspekt.glass.LiquidGlassSceneHost
+import ru.apokali4.konspekt.glass.rememberGlassQuality
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -84,8 +84,9 @@ private object IllustrationBitmapCache {
 }
 
 private val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop> {
-    error("Vitro glass backdrop is not provided")
+    error("Wallpaper glass backdrop is not provided")
 }
+private val LocalAppDarkTheme = staticCompositionLocalOf { false }
 
 private enum class Page(val key: String, val title: String) {
     HOME("home", "Главная"), STUDY("study", "Обучение"), SETTINGS("settings", "Настройки")
@@ -228,72 +229,75 @@ private fun KonspektApp() {
         )
     }
 
-    val backdrop = rememberGlassBackdrop()
+    val glassQuality = rememberGlassQuality()
     MaterialTheme(colorScheme = appColorScheme) {
-        CompositionLocalProvider(
-            LocalGlassBackdrop provides backdrop,
-            LocalGlassDarkTheme provides darkTheme,
-            LocalContentColor provides appColorScheme.onSurface
-        ) {
-            LiquidGlassHost(
-                backdrop = backdrop,
-                modifier = Modifier.fillMaxSize(),
-                background = {
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.linearGradient(
-                                if (darkTheme) listOf(
-                                    Color(0xFF100E18), Color(0xFF302044), Color(0xFF382A55), Color(0xFF151126)
-                                ) else listOf(
-                                    Color(0xFFE8DDF5), Color(0xFFCAB6E4), Color(0xFFF2E8FA), Color(0xFFD9C9EF)
-                                )
+        LiquidGlassSceneHost(
+            modifier = Modifier.fillMaxSize(),
+            wallpaper = {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.linearGradient(
+                            if (darkTheme) listOf(
+                                Color(0xFF100E18), Color(0xFF302044), Color(0xFF382A55), Color(0xFF151126)
+                            ) else listOf(
+                                Color(0xFFE8DDF5), Color(0xFFCAB6E4), Color(0xFFF2E8FA), Color(0xFFD9C9EF)
                             )
                         )
-                    ) {
-                        Box(Modifier.align(Alignment.TopEnd).offset(x = 92.dp, y = 100.dp).size(330.dp).background(
-                            Brush.radialGradient(
-                                if (darkTheme) listOf(Color(0xFFB68CFF).copy(alpha = 0.88f), Color(0xFF7544B5).copy(alpha = 0.32f), Color.Transparent)
-                                else listOf(Color(0xFFB68CFF).copy(alpha = 0.78f), Color(0xFF9A69D0).copy(alpha = 0.24f), Color.Transparent)
-                            ), CircleShape
-                        ))
-                        Box(Modifier.align(Alignment.BottomStart).offset(x = (-105).dp, y = (-135).dp).size(370.dp).background(
-                            Brush.radialGradient(
-                                if (darkTheme) listOf(Color(0xFFB65FCB).copy(alpha = 0.74f), Color(0xFF684A9B).copy(alpha = 0.26f), Color.Transparent)
-                                else listOf(Color(0xFFB65FCB).copy(alpha = 0.70f), Color(0xFF9861C8).copy(alpha = 0.22f), Color.Transparent)
-                            ), CircleShape
-                        ))
-                        Box(Modifier.align(Alignment.CenterEnd).offset(x = 120.dp, y = 10.dp).size(250.dp).background(
-                            Brush.radialGradient(
-                                if (darkTheme) listOf(Color(0xFF6D63D8).copy(alpha = 0.52f), Color.Transparent)
-                                else listOf(Color(0xFF9A70D5).copy(alpha = 0.48f), Color.Transparent)
-                            ), CircleShape
-                        ))
-                        Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 18.dp)) {
-                            if (page != Page.STUDY) {
-                                Spacer(Modifier.height(12.dp))
-                                Text("КОНСПЕКТ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                            }
-                            Box(Modifier.weight(1f).fillMaxWidth()) {
-                                when (page) {
-                                    Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
-                                    Page.STUDY -> StudyScreen(
-                                        material = selected ?: materials.firstOrNull(),
-                                        store = store,
-                                        kind = studyKind,
-                                        search = studySearch,
-                                        onSearchChange = { studySearch = it }
-                                    )
-                                    Page.SETTINGS -> SettingsScreen(
-                                        message = importMessage, themeMode = themeMode,
-                                        onThemeModeChange = { themeMode = it; preferences.edit().putString("theme_mode", it).apply() },
-                                        onAddFile = { importFile.launch(arrayOf("*/*")) },
-                                    )
-                                }
+                    )
+                ) {
+                    Box(Modifier.align(Alignment.TopEnd).offset(x = 92.dp, y = 100.dp).size(330.dp).background(
+                        Brush.radialGradient(
+                            if (darkTheme) listOf(Color(0xFFB68CFF).copy(alpha = 0.88f), Color(0xFF7544B5).copy(alpha = 0.32f), Color.Transparent)
+                            else listOf(Color(0xFFB68CFF).copy(alpha = 0.78f), Color(0xFF9A69D0).copy(alpha = 0.24f), Color.Transparent)
+                        ), CircleShape
+                    ))
+                    Box(Modifier.align(Alignment.BottomStart).offset(x = (-105).dp, y = (-135).dp).size(370.dp).background(
+                        Brush.radialGradient(
+                            if (darkTheme) listOf(Color(0xFFB65FCB).copy(alpha = 0.74f), Color(0xFF684A9B).copy(alpha = 0.26f), Color.Transparent)
+                            else listOf(Color(0xFFB65FCB).copy(alpha = 0.70f), Color(0xFF9861C8).copy(alpha = 0.22f), Color.Transparent)
+                        ), CircleShape
+                    ))
+                    Box(Modifier.align(Alignment.CenterEnd).offset(x = 120.dp, y = 10.dp).size(250.dp).background(
+                        Brush.radialGradient(
+                            if (darkTheme) listOf(Color(0xFF6D63D8).copy(alpha = 0.52f), Color.Transparent)
+                            else listOf(Color(0xFF9A70D5).copy(alpha = 0.48f), Color.Transparent)
+                        ), CircleShape
+                    ))
+                }
+            },
+            content = { wallpaperBackdrop ->
+                CompositionLocalProvider(
+                    LocalGlassBackdrop provides wallpaperBackdrop,
+                    LocalAppDarkTheme provides darkTheme,
+                    LocalContentColor provides appColorScheme.onSurface
+                ) {
+                    Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 18.dp)) {
+                        if (page != Page.STUDY) {
+                            Spacer(Modifier.height(12.dp))
+                            Text("КОНСПЕКТ", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+                        }
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            when (page) {
+                                Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
+                                Page.STUDY -> StudyScreen(
+                                    material = selected ?: materials.firstOrNull(),
+                                    store = store,
+                                    kind = studyKind,
+                                    search = studySearch,
+                                    onSearchChange = { studySearch = it }
+                                )
+                                Page.SETTINGS -> SettingsScreen(
+                                    message = importMessage, themeMode = themeMode,
+                                    onThemeModeChange = { themeMode = it; preferences.edit().putString("theme_mode", it).apply() },
+                                    onAddFile = { importFile.launch(arrayOf("*/*")) },
+                                )
                             }
                         }
                     }
-                },
-                glass = {
+                }
+            },
+            chrome = { sceneBackdrop ->
+                CompositionLocalProvider(LocalAppDarkTheme provides darkTheme) {
                     if (page == Page.STUDY) {
                         Column(
                             Modifier.align(Alignment.TopCenter).zIndex(30f)
@@ -302,44 +306,28 @@ private fun KonspektApp() {
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                GlassActionButton(
-                                    onClick = { selected = null; page = Page.HOME },
-                                    modifier = Modifier.size(44.dp)
-                                ) { Text("‹", fontSize = 32.sp, fontWeight = FontWeight.Normal, lineHeight = 32.sp) }
+                                GlassBackButton(
+                                    backdrop = sceneBackdrop,
+                                    quality = glassQuality,
+                                    modifier = Modifier.size(44.dp),
+                                    onClick = { selected = null; page = Page.HOME }
+                                )
                                 GlassSegmentedControl(
                                     items = listOf("Конспект" to "Конспект", "Практика" to "Практика", "Тест" to "Тест", "Словарь" to "Словарь"),
                                     selected = studyKind,
                                     onSelected = { studyKind = it; studySearch = "" },
                                     modifier = Modifier.weight(1f),
-                                    height = 48.dp
+                                    height = 48.dp,
+                                    backdrop = sceneBackdrop
                                 )
                             }
-                            Row(
-                                Modifier.fillMaxWidth(0.58f).align(Alignment.CenterHorizontally).height(48.dp)
-                                    .glassEffect(backdrop, appGlassMaterial(darkTheme, strong = false), RoundedCornerShape(999.dp))
-                                    .customGlassRim(darkTheme, 999.dp)
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .padding(horizontal = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                                    if (studySearch.isEmpty()) Text("Поиск...", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    BasicTextField(
-                                        value = studySearch,
-                                        onValueChange = { studySearch = it },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
-                                    )
-                                }
-                                if (studySearch.isNotEmpty()) {
-                                    Text("×", modifier = Modifier.clickable { studySearch = "" }, fontSize = 22.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                } else {
-                                    Icon(Icons.Default.Search, contentDescription = "Поиск", tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
+                            GlassSearchField(
+                                backdrop = sceneBackdrop,
+                                query = studySearch,
+                                onQueryChange = { studySearch = it },
+                                quality = glassQuality,
+                                modifier = Modifier.fillMaxWidth(0.58f).align(Alignment.CenterHorizontally).height(48.dp)
+                            )
                         }
                     }
                     GlassSegmentedControl(
@@ -347,50 +335,14 @@ private fun KonspektApp() {
                         onSelected = { key -> page = Page.entries.first { it.key == key } },
                         modifier = Modifier.align(Alignment.BottomCenter).zIndex(30f).fillMaxWidth()
                             .padding(horizontal = 12.dp, vertical = 10.dp).navigationBarsPadding(),
-                        height = 58.dp
+                        height = 58.dp,
+                        backdrop = sceneBackdrop
                     )
                 }
-            )
-        }
+            }
+        )
     }
 }
-
-@Composable
-private fun LiquidGlassHost(
-    backdrop: GlassBackdrop,
-    modifier: Modifier = Modifier,
-    background: @Composable BoxScope.() -> Unit,
-    glass: @Composable BoxScope.() -> Unit
-) {
-    Box(modifier) {
-        // Capture only the full-screen content. Floating controls are drawn afterwards
-        // and therefore never get baked into their own backdrop.
-        Box(Modifier.matchParentSize().glassBackdrop(backdrop), content = background)
-        glass()
-    }
-}
-
-@Composable
-private fun appGlassMaterial(dark: Boolean, strong: Boolean): Glass =
-    Glass.Regular.copy(
-        // Balanced optical glass: preserve background detail without the heavy blue/rainbow fringe.
-        // Keep the original crisp floating-panel optics: low blur, strong refraction,
-        // almost no tint, so the captured background remains clearly visible.
-        blurRadius = if (strong) 28.dp else 23.dp,
-        refractionHeight = if (strong) 82.dp else 70.dp,
-        refractionAmount = if (strong) 84.dp else 70.dp,
-        dispersion = if (strong) 0.060f else 0.045f,
-        magnification = if (strong) 1.16f else 1.12f,
-        saturation = 1.34f,
-        brightness = 0.065f,
-        dimming = if (dark) 0.0015f else 0.001f,
-        tint = if (dark) Color(0xFFB68CFF).copy(alpha = if (strong) 0.010f else 0.006f)
-            else Color(0xFFF4E9FF).copy(alpha = if (strong) 0.012f else 0.008f),
-        highlightIntensity = 1.0f,
-        shadowRadius = if (strong) 30.dp else 25.dp,
-        shadowOffset = 9.dp,
-        shadowOpacity = if (strong) 0.34f else 0.27f
-    )
 
 @Composable
 private fun UltraGlassSurface(
@@ -407,124 +359,84 @@ private fun SoftGlassSurface(modifier: Modifier = Modifier, content: @Composable
 
 @Composable
 private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -> Unit) {
-    val dark = LocalGlassDarkTheme.current ?: false
+    val dark = LocalAppDarkTheme.current
     val backdrop = LocalGlassBackdrop.current
-    val shape = RoundedCornerShape(28.dp)
-    // Inner cards use the same clear optical glass as the floating navigation.
-    // Keep the fill almost invisible; the backdrop, refraction and rim define the surface.
-    val cardColor = if (dark) Color(0xFFB68CFF).copy(alpha = 0.035f) else Color(0xFFFFFFFF).copy(alpha = 0.045f)
-    Box(
-        modifier.fillMaxWidth()
-            .clip(shape)
-            .background(cardColor)
-            .glassEffect(backdrop, appGlassMaterial(dark, strong = false), shape)
-            .customGlassRim(dark, 28.dp)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (dark) 0.38f else 0.44f), shape)
+    LiquidGlassPanel(
+        backdrop = backdrop,
+        modifier = modifier.fillMaxWidth(),
+        style = if (dark) GlassStyle.Dark else GlassStyle.Light,
+        quality = rememberGlassQuality().let { if (it == GlassQuality.HIGH) GlassQuality.BALANCED else it },
+        cornerRadius = 28.dp,
+        blurRadius = 1.5.dp,
+        refraction = 20.dp,
+        bezel = 24.dp,
+        chroma = 0.08f
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            Box(Modifier.fillMaxWidth()) { content() }
+            Box(Modifier.fillMaxWidth().padding(16.dp)) { content() }
         }
     }
 }
 
 @Composable
-private fun Modifier.customGlassRim(dark: Boolean, corner: androidx.compose.ui.unit.Dp): Modifier {
-    val transition = rememberInfiniteTransition(label = "custom-glass-light")
-    val sweep = transition.animateFloat(
-        initialValue = -0.65f,
-        targetValue = 1.65f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6200, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "glass-highlight-sweep"
-    )
-    val radiusColor = if (dark) Color.White.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.96f)
-    val lowerRim = if (dark) Color(0xFFD8B8FF).copy(alpha = 0.58f) else Color(0xFF9B6AD0).copy(alpha = 0.62f)
-    val glassFill = if (dark) {
-        listOf(
-            Color(0xFFD9B8FF).copy(alpha = 0.19f),
-            Color(0xFF4A286E).copy(alpha = 0.11f),
-            Color(0xFFF0DFFF).copy(alpha = 0.17f)
-        )
-    } else {
-        listOf(
-            Color(0xFFFFFFFF).copy(alpha = 0.23f),
-            Color(0xFFF1E5FF).copy(alpha = 0.14f),
-            Color(0xFFFFFFFF).copy(alpha = 0.19f)
-        )
-    }
-    return this.drawWithContent {
-        val radius = corner.toPx()
-        val shapeRadius = androidx.compose.ui.geometry.CornerRadius(radius)
-
-        // A visible translucent glass body remains even if the device's backdrop
-        // sampling is weak or unsupported. The backdrop effect underneath adds optics.
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                colors = glassFill,
-                start = androidx.compose.ui.geometry.Offset(0f, 0f),
-                end = androidx.compose.ui.geometry.Offset(size.width, size.height)
-            ),
-            cornerRadius = shapeRadius
-        )
-        drawContent()
-
-        val stroke = (1.25f * density).coerceAtLeast(1f)
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                colors = listOf(radiusColor, lowerRim, Color.Transparent, lowerRim, radiusColor.copy(alpha = 0.72f)),
-                start = androidx.compose.ui.geometry.Offset(0f, 0f),
-                end = androidx.compose.ui.geometry.Offset(size.width, size.height)
-            ),
-            cornerRadius = shapeRadius,
-            style = Stroke(width = stroke)
-        )
-
-        // Broad, soft specular reflection travelling across the glass face.
-        val x = size.width * sweep.value
-        drawRoundRect(
-            brush = Brush.linearGradient(
-                colors = listOf(
-                    Color.Transparent,
-                    (if (dark) Color(0xFFE6CEFF) else Color(0xFF9B6AD0)).copy(alpha = if (dark) 0.19f else 0.16f),
-                    Color.White.copy(alpha = if (dark) 0.08f else 0.07f),
-                    Color.Transparent
-                ),
-                start = androidx.compose.ui.geometry.Offset(x - size.width * 0.38f, 0f),
-                end = androidx.compose.ui.geometry.Offset(x + size.width * 0.38f, size.height)
-            ),
-            cornerRadius = shapeRadius
-        )
-        drawRoundRect(
-            color = radiusColor.copy(alpha = if (dark) 0.26f else 0.34f),
-            topLeft = androidx.compose.ui.geometry.Offset(stroke * 1.5f, stroke * 1.5f),
-            size = androidx.compose.ui.geometry.Size(
-                (size.width - stroke * 3f).coerceAtLeast(0f),
-                (size.height - stroke * 3f).coerceAtLeast(0f)
-            ),
-            cornerRadius = androidx.compose.ui.geometry.CornerRadius((radius - stroke).coerceAtLeast(0f)),
-            style = Stroke(width = stroke * 0.55f)
-        )
+private fun GlassBackButton(
+    backdrop: GlassBackdrop,
+    quality: GlassQuality,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val dark = LocalAppDarkTheme.current
+    LiquidGlassPanel(
+        backdrop = backdrop,
+        modifier = modifier,
+        style = if (dark) GlassStyle.Dark else GlassStyle.Light,
+        quality = quality,
+        cornerRadius = 24.dp,
+        refraction = 22.dp,
+        bezel = 22.dp,
+        onClick = onClick
+    ) {
+        Text("‹", fontSize = 32.sp, fontWeight = FontWeight.Normal, lineHeight = 32.sp,
+            color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.align(Alignment.Center))
     }
 }
+
 @Composable
-private fun GlassActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val dark = LocalGlassDarkTheme.current ?: false
-    val backdrop = LocalGlassBackdrop.current
-    val shape = RoundedCornerShape(999.dp)
-    // Keep the pointer target OUTSIDE the optical drawing modifiers. This prevents
-    // backdrop/effect layers from swallowing taps on some Compose/device combinations.
-    Box(
-        modifier = modifier
-            .glassEffect(backdrop, appGlassMaterial(dark, strong = true), shape)
-            .customGlassRim(dark, 999.dp)
-            .clip(shape)
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+private fun GlassSearchField(
+    backdrop: GlassBackdrop,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    quality: GlassQuality,
+    modifier: Modifier = Modifier
+) {
+    val dark = LocalAppDarkTheme.current
+    LiquidGlassPanel(
+        backdrop = backdrop,
+        modifier = modifier,
+        style = if (dark) GlassStyle.Dark else GlassStyle.Light,
+        quality = quality,
+        cornerRadius = 28.dp,
+        refraction = 22.dp,
+        bezel = 22.dp
     ) {
-        Box(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-            content()
+        Row(Modifier.matchParentSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                if (query.isEmpty()) Text("Поиск...", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface)
+                )
+            }
+            if (query.isNotEmpty()) {
+                Text("×", modifier = Modifier.clickable { onQueryChange("") }, fontSize = 22.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Icon(Icons.Default.Search, contentDescription = "Поиск", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -535,45 +447,45 @@ private fun GlassSegmentedControl(
     selected: String,
     onSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
-    height: androidx.compose.ui.unit.Dp = 48.dp
+    height: androidx.compose.ui.unit.Dp = 48.dp,
+    backdrop: GlassBackdrop? = null
 ) {
-    val dark = LocalGlassDarkTheme.current ?: false
-    val backdrop = LocalGlassBackdrop.current
-    val railShape = RoundedCornerShape(999.dp)
-    Box(modifier.fillMaxWidth().height(height)) {
-        // The rail is visual only. It never owns a pointer target.
-        Box(
-            Modifier.matchParentSize()
-                .glassEffect(backdrop, appGlassMaterial(dark, strong = false), railShape)
-                .customGlassRim(dark, 999.dp)
-                .clip(railShape)
-        )
-        Row(
-            Modifier.fillMaxSize().padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+    val dark = LocalAppDarkTheme.current
+    val glassBackdrop = backdrop ?: LocalGlassBackdrop.current
+    val quality = rememberGlassQuality()
+    val shape = RoundedCornerShape(999.dp)
+    LiquidGlassPanel(
+        backdrop = glassBackdrop,
+        modifier = modifier.fillMaxWidth().height(height),
+        style = if (dark) GlassStyle.Dark else GlassStyle.Light,
+        quality = quality,
+        cornerRadius = height / 2,
+        blurRadius = 1.5.dp,
+        refraction = 20.dp,
+        bezel = 22.dp,
+        chroma = 0.08f
+    ) {
+        Row(Modifier.fillMaxSize().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             items.forEach { (key, label) ->
-                val isSelected = selected == key
-                val segmentShape = RoundedCornerShape(999.dp)
+                val active = selected == key
                 Box(
-                    modifier = Modifier.weight(1f).fillMaxHeight()
-                        .clip(segmentShape)
-                        .then(
-                            if (isSelected) Modifier
-                                .glassEffect(backdrop, appGlassMaterial(dark, strong = true), segmentShape)
-                                .customGlassRim(dark, 999.dp)
-                            else Modifier
-                        )
-                        // clickable is deliberately last, above every drawing/effect modifier.
-                        .clickable(onClick = { onSelected(key) }),
+                    Modifier.weight(1f).fillMaxHeight().clip(shape)
+                        .then(if (active) Modifier.background(
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = if (dark) 0.20f else 0.34f),
+                                    Color.White.copy(alpha = if (dark) 0.08f else 0.16f)
+                                )
+                            ), shape
+                        ) else Modifier)
+                        .clickable { onSelected(key) },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
                         label,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (isSelected) 1f else 0.86f),
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (active) 1f else 0.78f),
                         fontSize = if (items.size >= 4) 12.sp else 14.sp,
-                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false
                     )
