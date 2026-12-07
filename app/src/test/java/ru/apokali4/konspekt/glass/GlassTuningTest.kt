@@ -7,26 +7,24 @@ import org.junit.Test
 
 class GlassTuningTest {
     @Test
-    fun everyVisibleSurfaceUsesACompactBezel() {
-        assertTrue(GlassTuning.cardBezel <= 2.dp)
-        assertTrue(GlassTuning.chromeBezel <= 2.dp)
-        assertTrue(GlassTuning.lensBezel <= 1.5.dp)
+    fun visibleGlassHasNoBlurOrDrawnContour() {
+        assertEquals(GlassEdge.None, GlassTuning.edge)
+        assertEquals(0.dp, GlassTuning.cardBlur)
+        assertEquals(0.dp, GlassTuning.chromeBlur)
+        assertEquals(0f, GlassTuning.lightChromeTintStrength, 0.0001f)
+        assertEquals(0f, GlassTuning.darkChromeTintStrength, 0.0001f)
     }
 
     @Test
-    fun floatingChromeHasReadableTintAndSafeStudyInsets() {
-        assertTrue(GlassTuning.lightChromeTintStrength >= 0.28f)
-        assertTrue(GlassTuning.darkChromeTintStrength in 0.08f..0.18f)
+    fun chromeUsesAConvexMagnifyingLens() {
+        assertTrue(GlassTuning.chromeMagnification >= 1.12f)
+        assertTrue(GlassTuning.chromeRefraction >= 20.dp)
+        assertTrue(GlassTuning.chromeBezel >= 20.dp)
+    }
+
+    @Test
+    fun studyContentKeepsClearanceFromFloatingChrome() {
         assertTrue(GlassTuning.studyTopContentInset >= 120.dp)
         assertTrue(GlassTuning.studyBottomContentInset >= 136.dp)
-    }
-
-    @Test
-    fun softGlassKeepsOpticalEffectsButRestrainsTheContour() {
-        assertEquals(GlassEdge.Soft, GlassTuning.edge)
-        assertEquals(8.dp, GlassTuning.chromeRefraction)
-        assertEquals(0.06f, GlassTuning.softEdgeLight, 0.0001f)
-        assertTrue(GlassTuning.softContourWidth <= 0.35.dp)
-        assertTrue(GlassTuning.softShadowScale < 0.05f)
     }
 }

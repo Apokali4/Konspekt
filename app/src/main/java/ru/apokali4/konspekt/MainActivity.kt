@@ -371,12 +371,16 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
         backdrop = backdrop,
         modifier = modifier.fillMaxWidth(),
         style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
-            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength
+            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength,
+            rimStrength = 0f,
+            innerShadowStrength = 0f,
+            shadowStrength = 0f
         ),
         quality = rememberGlassQuality().let { if (it == GlassQuality.HIGH) GlassQuality.BALANCED else it },
         cornerRadius = 28.dp,
         blurRadius = GlassTuning.cardBlur,
         refraction = GlassTuning.cardRefraction,
+        magnification = 1f,
         bezel = GlassTuning.cardBezel,
         chroma = 0f,
         edge = GlassTuning.edge
@@ -399,11 +403,17 @@ private fun GlassBackButton(
         backdrop = backdrop,
         modifier = modifier,
         style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
-            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength
+            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength,
+            rimStrength = 0f,
+            innerShadowStrength = 0f,
+            shadowStrength = 0f
         ),
         quality = quality,
         cornerRadius = 24.dp,
+        blurRadius = GlassTuning.chromeBlur,
         refraction = GlassTuning.chromeRefraction,
+
+        magnification = GlassTuning.chromeMagnification,
         bezel = GlassTuning.chromeBezel,
         edge = GlassTuning.edge,
         onClick = onClick
@@ -426,11 +436,17 @@ private fun GlassSearchField(
         backdrop = backdrop,
         modifier = modifier,
         style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
-            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength
+            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength,
+            rimStrength = 0f,
+            innerShadowStrength = 0f,
+            shadowStrength = 0f
         ),
         quality = quality,
         cornerRadius = 28.dp,
+        blurRadius = GlassTuning.chromeBlur,
         refraction = GlassTuning.chromeRefraction,
+
+        magnification = GlassTuning.chromeMagnification,
         bezel = GlassTuning.chromeBezel,
         edge = GlassTuning.edge
     ) {
@@ -473,12 +489,17 @@ private fun GlassSegmentedControl(
         backdrop = glassBackdrop,
         modifier = modifier.fillMaxWidth().height(height),
         style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
-            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength
+            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength,
+            rimStrength = 0f,
+            innerShadowStrength = 0f,
+            shadowStrength = 0f
         ),
         quality = quality,
         cornerRadius = height / 2,
         blurRadius = GlassTuning.chromeBlur,
         refraction = GlassTuning.chromeRefraction,
+
+        magnification = GlassTuning.chromeMagnification,
         bezel = GlassTuning.chromeBezel,
         chroma = 0f,
         edge = GlassTuning.edge
@@ -495,12 +516,17 @@ private fun GlassSegmentedControl(
                 backdrop = glassBackdrop,
                 modifier = Modifier.offset(x = lensX).width(tabWidth).fillMaxHeight(),
                 style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
-            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength
+            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength,
+            rimStrength = 0f,
+            innerShadowStrength = 0f,
+            shadowStrength = 0f
         ),
                 quality = if (quality == GlassQuality.HIGH) GlassQuality.BALANCED else quality,
                 cornerRadius = (height / 2 - 4.dp).coerceAtLeast(12.dp),
                 blurRadius = 0.dp,
                 refraction = GlassTuning.chromeRefraction,
+
+                magnification = GlassTuning.chromeMagnification,
                 bezel = GlassTuning.lensBezel,
                 chroma = 0f,
                 edge = GlassTuning.edge

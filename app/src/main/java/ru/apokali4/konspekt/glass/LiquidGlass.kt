@@ -180,6 +180,7 @@ fun LiquidGlassPanel(
     cornerRadius: Dp = 32.dp,
     blurRadius: Dp = 3.dp,
     refraction: Dp = 30.dp,
+    magnification: Float = 1.16f,
     bezel: Dp = 30.dp,
     chroma: Float = 0f,
     edge: GlassEdge = GlassEdge.Soft,
@@ -320,7 +321,6 @@ fun LiquidGlassPanel(
                         .graphicsLayer {
                             // этот блок перезапускается только при смене press/touch/размера, без рекомпозиции
                             renderEffect = when {
-                                blur == null -> null
                                 glassShader != null -> {
                                     val panelW = size.width - 2f * bleedPx
                                     val panelH = size.height - 2f * bleedPx
@@ -329,7 +329,7 @@ fun LiquidGlassPanel(
                                         panelW = panelW, panelH = panelH,
                                         radius = min(radiusPx, min(panelW, panelH) / 2f),
                                         bleed = bleedPx, bezel = bezelPx,
-                                        refraction = refractionPx, chroma = chroma,
+                                        refraction = refractionPx, magnification = magnification, chroma = chroma,
                                         style = style,
                                         innerSpread = innerSpreadPx, shiftX = shiftX, shiftY = shiftY,
                                         edgeLight = edgeLight,
@@ -337,7 +337,8 @@ fun LiquidGlassPanel(
                                         touchX = touch.x, touchY = touch.y,
                                     ).asComposeRenderEffect()
                                 }
-                                else -> blur.asComposeRenderEffect()
+                                blur != null -> blur.asComposeRenderEffect()
+                                else -> null
                             }
                         }
                         .drawBehind {
@@ -419,14 +420,14 @@ private fun DrawScope.glassShadow(
 
 private const val TAPS_HIGH = """
     float3 col = float3(
-        content.eval(clamp(coord + off * (1.0 + chroma), float2(0.0), hi)).r,
-        content.eval(clamp(coord + off, float2(0.0), hi)).g,
-        content.eval(clamp(coord + off * (1.0 - chroma), float2(0.0), hi)).b
+        content.eval(clamp(sourceCoord + off * chroma, float2(0.0), hi)).r,
+        content.eval(clamp(sourceCoord, float2(0.0), hi)).g,
+        content.eval(clamp(sourceCoord - off * chroma, float2(0.0), hi)).b
     );
 """
 
 private const val TAPS_LITE = """
-    float3 col = content.eval(clamp(coord + off, float2(0.0), hi)).rgb;
+    float3 col = content.eval(clamp(sourceCoord, float2(0.0), hi)).rgb;
 """
 
 private fun glassAgsl(highQuality: Boolean): String = """
@@ -436,6 +437,7 @@ uniform float radius;
 uniform float bleed;        // запас вокруг панели в слое, px
 uniform float bezel;        // ширина изогнутого края, px
 uniform float refraction;   // сила преломления, px
+uniform float magnification; // увеличение изображения внутри выпуклой линзы
 uniform float chroma;
 uniform float saturation;
 uniform float4 tint;        // rgb + сила
@@ -473,6 +475,9 @@ half4 main(float2 coord) {
     float bend = u * u * u * refraction * (1.0 + 0.35 * press);
     // семплим наружу: на ободке видно сжатый фон за краем (поэтому нужен bleed)
     float2 off = n * bend;
+    float lens = smoothstep(0.0, max(bezel, 1.0), -d);
+    float mag = mix(1.0, max(magnification, 1.0), lens);
+    float2 sourceCoord = coord + (p / mag - p) + off;
     float2 hi = size + float2(2.0 * bleed) - float2(1.0);
 
     //TAPS
@@ -502,7 +507,7 @@ half4 main(float2 coord) {
     float sg = 0.5 * min(size.x, size.y);
     float2 dt = (coord - float2(bleed)) - touch;
     float glow = exp(-dot(dt, dt) / (2.0 * sg * sg));
-    col += rim.rgb * glow * press * 0.22;
+
 
     return half4(half3(clamp(col, 0.0, 1.0)), 1.0);
 }
@@ -514,10 +519,10 @@ private class GlassShader(highQuality: Boolean) {
 
     @SuppressLint("NewApi")
     fun build(
-        inner: RenderEffect,
+        inner: RenderEffect?,
         panelW: Float, panelH: Float,
         radius: Float, bleed: Float, bezel: Float,
-        refraction: Float, chroma: Float,
+        refraction: Float, magnification: Float, chroma: Float,
         style: GlassStyle,
         innerSpread: Float, shiftX: Float, shiftY: Float,
         edgeLight: Float,
@@ -528,6 +533,7 @@ private class GlassShader(highQuality: Boolean) {
         shader.setFloatUniform("bleed", bleed)
         shader.setFloatUniform("bezel", bezel)
         shader.setFloatUniform("refraction", refraction)
+        shader.setFloatUniform("magnification", magnification)
         shader.setFloatUniform("chroma", chroma)
         shader.setFloatUniform("saturation", style.saturation)
         shader.setFloatUniform("edgeLight", edgeLight)
@@ -540,10 +546,8 @@ private class GlassShader(highQuality: Boolean) {
         shader.setFloatUniform("shift", shiftX, shiftY)
         shader.setFloatUniform("touch", touchX, touchY)
         shader.setFloatUniform("press", press)
-        return RenderEffect.createChainEffect(
-            RenderEffect.createRuntimeShaderEffect(shader, "content"),
-            inner,
-        )
+        val opticalEffect = RenderEffect.createRuntimeShaderEffect(shader, "content")
+        return if (inner == null) opticalEffect else RenderEffect.createChainEffect(opticalEffect, inner)
     }
 }
 
