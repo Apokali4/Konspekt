@@ -60,14 +60,6 @@ jobs:
           sha256sum dist/LiquidGlassDemo.apk
           ls -lh dist/LiquidGlassDemo.apk
 
-      - name: Upload build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: LiquidGlassDemo-APK
-          path: dist/LiquidGlassDemo.apk
-          if-no-files-found: error
-          retention-days: 30
-
       - name: Publish standalone demo release
         uses: softprops/action-gh-release@v2
         with:
@@ -80,3 +72,13 @@ jobs:
           make_latest: false
           files: dist/LiquidGlassDemo.apk
           fail_on_unmatched_files: true
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: LiquidGlassDemo-APK
+          path: dist/LiquidGlassDemo.apk
+          if-no-files-found: error
+          retention-days: 30
+
