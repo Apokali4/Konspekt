@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.sp
 /** Единые параметры материалов стекла для экранов приложения. */
 object GlassTuning {
     // Единый материал из переданного Liquid Glass UI: мягкая кромка, без тяжёлого блюра.
-    val edge = GlassEdge.Soft
+    val edge = GlassEdge.None
     val cardBlur = 3.dp
     val cardRefraction = 8.dp
     const val cardTintStrength = 0.14f
@@ -54,11 +54,11 @@ object GlassTuning {
     val cardBezel = 16.dp
     val chromeBezel = 16.dp
     val lensBezel = 22.dp
-    const val softEdgeLight = 0.06f
-    const val softShadowScale = 0.035f
-    const val softContourTopAlpha = 0.06f
-    const val softContourMidAlpha = 0.02f
-    const val softContourBottomAlpha = 0.025f
+    const val softEdgeLight = 0.0f
+    const val softShadowScale = 0.0f
+    const val softContourTopAlpha = 0.0f
+    const val softContourMidAlpha = 0.0f
+    const val softContourBottomAlpha = 0.0f
     val softContourWidth = 0.35.dp
 }
 

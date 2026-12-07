@@ -7,8 +7,8 @@ import org.junit.Test
 
 class GlassTuningTest {
     @Test
-    fun glassUsesSoftEdgeAndNoChromeBlur() {
-        assertEquals(GlassEdge.Soft, GlassTuning.edge)
+    fun glassUsesNoEdgeRenderingAndNoChromeBlur() {
+        assertEquals(GlassEdge.None, GlassTuning.edge)
         assertEquals(0.dp, GlassTuning.chromeBlur)
         assertEquals(0f, GlassTuning.lightChromeTintStrength, 0.0001f)
         assertEquals(0f, GlassTuning.darkChromeTintStrength, 0.0001f)
@@ -21,7 +21,7 @@ class GlassTuningTest {
         assertEquals(16.dp, GlassTuning.cardBezel)
         assertTrue(GlassTuning.cardTintStrength > 0f)
         assertEquals(0.14f, GlassTuning.cardTintStrength, 0.0001f)
-        assertEquals(GlassEdge.Soft, GlassTuning.edge)
+        assertEquals(GlassEdge.None, GlassTuning.edge)
     }
 
     @Test
@@ -29,6 +29,11 @@ class GlassTuningTest {
         assertTrue(GlassTuning.chromeMagnification >= 1.12f)
         assertEquals(8.dp, GlassTuning.chromeRefraction)
         assertEquals(16.dp, GlassTuning.chromeBezel)
+        assertEquals(0f, GlassTuning.softEdgeLight, 0.0001f)
+        assertEquals(0f, GlassTuning.softShadowScale, 0.0001f)
+        assertEquals(0f, GlassTuning.softContourTopAlpha, 0.0001f)
+        assertEquals(0f, GlassTuning.softContourMidAlpha, 0.0001f)
+        assertEquals(0f, GlassTuning.softContourBottomAlpha, 0.0001f)
     }
 
     @Test
