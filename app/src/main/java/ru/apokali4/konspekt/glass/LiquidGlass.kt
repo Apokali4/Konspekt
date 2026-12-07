@@ -200,9 +200,10 @@ fun LiquidGlassPanel(
     val innerSpreadPx = with(density) { 5.dp.toPx() }
     val shiftX = with(density) { 1.5.dp.toPx() }
     val shiftY = with(density) { 2.dp.toPx() }
+    // Soft keeps the optical lens intact; only the contour and edge shading are restrained.
     val edgeLight = when (edge) {
         GlassEdge.None -> 0f
-        GlassEdge.Soft -> 0.32f
+        GlassEdge.Soft -> 0.14f
         GlassEdge.Full -> 1f
     }
 
@@ -359,19 +360,23 @@ fun LiquidGlassPanel(
                 )
             }
 
-            // Контур существует только в Full. Soft и None не рисуют рамок.
-            if (edge == GlassEdge.Full) {
+            // Full keeps the pronounced contour; Soft gets one restrained hairline.
+            if (edge != GlassEdge.None) {
                 Box(
                     Modifier
                         .matchParentSize()
                         .drawBehind {
-                            val sw = 0.75.dp.toPx()
+                            val soft = edge == GlassEdge.Soft
+                            val sw = (if (soft) 0.45.dp else 0.75.dp).toPx()
+                            val topAlpha = if (soft) 0.075f else 0.22f
+                            val midAlpha = if (soft) 0.025f else 0.06f
+                            val lowAlpha = if (soft) 0.035f else 0.10f
                             drawRoundRect(
                                 brush = Brush.verticalGradient(
                                     colors = listOf(
-                                        style.rim.copy(alpha = 0.22f * style.rimStrength),
-                                        style.rim.copy(alpha = 0.06f * style.rimStrength),
-                                        style.rim.copy(alpha = 0.10f * style.rimStrength),
+                                        style.rim.copy(alpha = topAlpha * style.rimStrength),
+                                        style.rim.copy(alpha = midAlpha * style.rimStrength),
+                                        style.rim.copy(alpha = lowAlpha * style.rimStrength),
                                     ),
                                     startY = 0f,
                                     endY = size.height,
