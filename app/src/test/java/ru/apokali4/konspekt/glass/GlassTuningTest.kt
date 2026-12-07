@@ -7,8 +7,8 @@ import org.junit.Test
 
 class GlassTuningTest {
     @Test
-    fun glassHasNoDrawnContourOrChromeBlur() {
-        assertEquals(GlassEdge.None, GlassTuning.edge)
+    fun glassUsesSoftEdgeAndNoChromeBlur() {
+        assertEquals(GlassEdge.Soft, GlassTuning.edge)
         assertEquals(0.dp, GlassTuning.chromeBlur)
         assertEquals(0f, GlassTuning.lightChromeTintStrength, 0.0001f)
         assertEquals(0f, GlassTuning.darkChromeTintStrength, 0.0001f)
@@ -16,19 +16,19 @@ class GlassTuningTest {
 
     @Test
     fun contentCardsUseLightweightRefractionWithoutAnOpaqueFill() {
-        assertEquals(2.dp, GlassTuning.cardBlur)
+        assertEquals(3.dp, GlassTuning.cardBlur)
         assertEquals(8.dp, GlassTuning.cardRefraction)
         assertEquals(16.dp, GlassTuning.cardBezel)
         assertTrue(GlassTuning.cardTintStrength > 0f)
-        assertTrue(GlassTuning.cardTintStrength <= 0.05f)
-        assertEquals(GlassEdge.None, GlassTuning.edge)
+        assertEquals(0.14f, GlassTuning.cardTintStrength, 0.0001f)
+        assertEquals(GlassEdge.Soft, GlassTuning.edge)
     }
 
     @Test
     fun chromeUsesAConvexMagnifyingLens() {
         assertTrue(GlassTuning.chromeMagnification >= 1.12f)
-        assertTrue(GlassTuning.chromeRefraction >= 20.dp)
-        assertTrue(GlassTuning.chromeBezel >= 20.dp)
+        assertEquals(8.dp, GlassTuning.chromeRefraction)
+        assertEquals(16.dp, GlassTuning.chromeBezel)
     }
 
     @Test

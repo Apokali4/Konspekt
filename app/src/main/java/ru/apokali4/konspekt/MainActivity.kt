@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -483,26 +485,47 @@ private fun GlassSegmentedControl(
     val glassBackdrop = backdrop ?: LocalGlassBackdrop.current
     val quality = rememberGlassQuality()
     val shape = RoundedCornerShape(999.dp)
+    val panelStyle = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
+        tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength,
+        rimStrength = 0f,
+        innerShadowStrength = 0f,
+        shadowStrength = 0f
+    )
     LiquidGlassPanel(
         backdrop = glassBackdrop,
         modifier = modifier.fillMaxWidth().height(height),
-        style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
-            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength,
-            rimStrength = 0f,
-            innerShadowStrength = 0f,
-            shadowStrength = 0f
-        ),
+        style = panelStyle,
         quality = quality,
         cornerRadius = height / 2,
         blurRadius = GlassTuning.chromeBlur,
         refraction = GlassTuning.chromeRefraction,
-
         magnification = GlassTuning.chromeMagnification,
         bezel = GlassTuning.chromeBezel,
         chroma = 0f,
         edge = GlassTuning.edge
     ) {
-        Box(Modifier.matchParentSize().padding(4.dp)) {
+        BoxWithConstraints(Modifier.matchParentSize().padding(5.dp)) {
+            val tabWidth = maxWidth / items.size
+            val selectedIndex = items.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+            val lensX by animateDpAsState(
+                targetValue = tabWidth * selectedIndex,
+                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f),
+                label = "konspektSelectedGlassTab"
+            )
+            // Отдельная линза активной вкладки, как в переданном UI.
+            LiquidGlassPanel(
+                backdrop = glassBackdrop,
+                modifier = Modifier.offset(x = lensX).width(tabWidth).fillMaxHeight(),
+                style = panelStyle,
+                quality = quality,
+                cornerRadius = height / 2 - 5.dp,
+                blurRadius = 0.dp,
+                refraction = GlassTuning.chromeRefraction,
+                magnification = GlassTuning.chromeMagnification,
+                bezel = 14.dp,
+                chroma = 0f,
+                edge = GlassTuning.edge
+            )
             Row(Modifier.matchParentSize(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 items.forEach { (key, label) ->
                     val active = selected == key
