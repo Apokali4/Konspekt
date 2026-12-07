@@ -280,7 +280,8 @@ private fun KonspektApp() {
                                         material = selected ?: materials.firstOrNull(),
                                         store = store,
                                         kind = studyKind,
-                                        search = studySearch
+                                        search = studySearch,
+                                        onSearchChange = { studySearch = it }
                                     )
                                     Page.SETTINGS -> SettingsScreen(
                                         message = importMessage, themeMode = themeMode,
@@ -627,7 +628,8 @@ private fun StudyScreen(
     material: Material?,
     store: LibraryStore?,
     kind: String,
-    search: String
+    search: String,
+    onSearchChange: (String) -> Unit
 ) {
     if (material == null) { EmptyLibrary(); return }
     var expandedQuestion by remember(material.id) { mutableStateOf<String?>(null) }
@@ -769,7 +771,7 @@ private fun StudyScreen(
                 contentPadding = PaddingValues(top = 126.dp, bottom = 112.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                item { OutlinedTextField(value = search, onValueChange = { search = it }, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск термина") }, singleLine = true) }
+                item { OutlinedTextField(value = search, onValueChange = onSearchChange, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск термина") }, singleLine = true) }
                 item { Text("${glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 if (glossary.isEmpty()) item { UltraGlassSurface(Modifier.fillMaxWidth()) { Text("В этом материале пока нет словаря.", Modifier.padding(18.dp), color = MaterialTheme.colorScheme.onSurface) } }
                 items(glossary, key = { it.key }) { (term, definition) ->
