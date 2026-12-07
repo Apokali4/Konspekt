@@ -37,6 +37,17 @@ object GlassTuning {
     val cardRefraction = 0.dp
     val chromeBlur = 1.5.dp
     val chromeRefraction = 8.dp
+
+    // Единственная тонкая фаска для всех панелей; оптическая сила линз остаётся прежней.
+    val cardBezel = 2.dp
+    val chromeBezel = 2.dp
+    val lensBezel = 1.5.dp
+    const val softEdgeLight = 0.06f
+    const val softShadowScale = 0.035f
+    const val softContourTopAlpha = 0.06f
+    const val softContourMidAlpha = 0.02f
+    const val softContourBottomAlpha = 0.025f
+    val softContourWidth = 0.35.dp
 }
 
 /*

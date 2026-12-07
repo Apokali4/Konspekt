@@ -214,24 +214,24 @@ private fun KonspektApp() {
         return
     }
 
-    val appAccent = if (darkTheme) Color(0xFFD0B0FF) else Color(0xFF8154C7)
+    val appAccent = if (darkTheme) Color(0xFF72E0E2) else Color(0xFF168F98)
     val appColorScheme = remember(darkTheme, appAccent) {
         if (darkTheme) darkColorScheme(
             primary = appAccent,
-            onPrimary = Color(0xFF17212D),
-            background = Color(0xFF100E18),
-            surface = Color(0xFF262036),
-            onSurface = Color(0xFFF7F4FF),
-            onSurfaceVariant = Color(0xFFB8B2C9),
-            outlineVariant = Color(0xFF76658F),
+            onPrimary = Color(0xFF102331),
+            background = Color(0xFF080D14),
+            surface = Color(0xFF17212D),
+            onSurface = Color(0xFFF4F8FB),
+            onSurfaceVariant = Color(0xFFB8C8D5),
+            outlineVariant = Color(0xFF536B79),
         ) else lightColorScheme(
             primary = appAccent,
             onPrimary = Color.White,
-            background = Color(0xFFF0EAF7),
-            surface = Color(0xFFF8F3FF),
-            onSurface = Color(0xFF292238),
-            onSurfaceVariant = Color(0xFF70647F),
-            outlineVariant = Color(0xFFD6C9E8),
+            background = Color(0xFFE5ECF2),
+            surface = Color(0xFFF5FAFE),
+            onSurface = Color(0xFF1C2A36),
+            onSurfaceVariant = Color(0xFF64798A),
+            outlineVariant = Color(0xFFC9D8E2),
         )
     }
 
@@ -244,29 +244,29 @@ private fun KonspektApp() {
                     Modifier.fillMaxSize().background(
                         Brush.linearGradient(
                             if (darkTheme) listOf(
-                                Color(0xFF100E18), Color(0xFF302044), Color(0xFF382A55), Color(0xFF151126)
+                                Color(0xFF080D14), Color(0xFF17212D), Color(0xFF263746), Color(0xFF11191D)
                             ) else listOf(
-                                Color(0xFFE8DDF5), Color(0xFFCAB6E4), Color(0xFFF2E8FA), Color(0xFFD9C9EF)
+                                Color(0xFFE5ECF2), Color(0xFFD4E0E9), Color(0xFFF5F8FA), Color(0xFFE2E9EF)
                             )
                         )
                     )
                 ) {
                     Box(Modifier.align(Alignment.TopEnd).offset(x = 92.dp, y = 100.dp).size(330.dp).background(
                         Brush.radialGradient(
-                            if (darkTheme) listOf(Color(0xFFB68CFF).copy(alpha = 0.88f), Color(0xFF7544B5).copy(alpha = 0.32f), Color.Transparent)
-                            else listOf(Color(0xFFB68CFF).copy(alpha = 0.78f), Color(0xFF9A69D0).copy(alpha = 0.24f), Color.Transparent)
+                            if (darkTheme) listOf(Color(0xFF79A9C9).copy(alpha = 0.88f), Color(0xFF536F83).copy(alpha = 0.32f), Color.Transparent)
+                            else listOf(Color(0xFF79A9C9).copy(alpha = 0.78f), Color(0xFF7895AA).copy(alpha = 0.24f), Color.Transparent)
                         ), CircleShape
                     ))
                     Box(Modifier.align(Alignment.BottomStart).offset(x = (-105).dp, y = (-135).dp).size(370.dp).background(
                         Brush.radialGradient(
-                            if (darkTheme) listOf(Color(0xFFB65FCB).copy(alpha = 0.74f), Color(0xFF684A9B).copy(alpha = 0.26f), Color.Transparent)
-                            else listOf(Color(0xFFB65FCB).copy(alpha = 0.70f), Color(0xFF9861C8).copy(alpha = 0.22f), Color.Transparent)
+                            if (darkTheme) listOf(Color(0xFF72C9CC).copy(alpha = 0.74f), Color(0xFF607D8B).copy(alpha = 0.26f), Color.Transparent)
+                            else listOf(Color(0xFF72C9CC).copy(alpha = 0.70f), Color(0xFF9DB8CC).copy(alpha = 0.22f), Color.Transparent)
                         ), CircleShape
                     ))
                     Box(Modifier.align(Alignment.CenterEnd).offset(x = 120.dp, y = 10.dp).size(250.dp).background(
                         Brush.radialGradient(
-                            if (darkTheme) listOf(Color(0xFF6D63D8).copy(alpha = 0.52f), Color.Transparent)
-                            else listOf(Color(0xFF9A70D5).copy(alpha = 0.48f), Color.Transparent)
+                            if (darkTheme) listOf(Color(0xFF79A9C9).copy(alpha = 0.52f), Color.Transparent)
+                            else listOf(Color(0xFF7895AA).copy(alpha = 0.48f), Color.Transparent)
                         ), CircleShape
                     ))
                 }
@@ -375,7 +375,7 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
         cornerRadius = 28.dp,
         blurRadius = GlassTuning.cardBlur,
         refraction = GlassTuning.cardRefraction,
-        bezel = 12.dp,
+        bezel = GlassTuning.cardBezel,
         chroma = 0f,
         edge = GlassTuning.edge
     ) {
@@ -400,7 +400,7 @@ private fun GlassBackButton(
         quality = quality,
         cornerRadius = 24.dp,
         refraction = GlassTuning.chromeRefraction,
-        bezel = 12.dp,
+        bezel = GlassTuning.chromeBezel,
         edge = GlassTuning.edge,
         onClick = onClick
     ) {
@@ -425,7 +425,7 @@ private fun GlassSearchField(
         quality = quality,
         cornerRadius = 28.dp,
         refraction = GlassTuning.chromeRefraction,
-        bezel = 16.dp,
+        bezel = GlassTuning.chromeBezel,
         edge = GlassTuning.edge
     ) {
         Row(Modifier.matchParentSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically,
@@ -471,7 +471,7 @@ private fun GlassSegmentedControl(
         cornerRadius = height / 2,
         blurRadius = GlassTuning.chromeBlur,
         refraction = GlassTuning.chromeRefraction,
-        bezel = 12.dp,
+        bezel = GlassTuning.chromeBezel,
         chroma = 0f,
         edge = GlassTuning.edge
     ) {
@@ -491,7 +491,7 @@ private fun GlassSegmentedControl(
                 cornerRadius = (height / 2 - 4.dp).coerceAtLeast(12.dp),
                 blurRadius = 0.dp,
                 refraction = GlassTuning.chromeRefraction,
-                bezel = 10.dp,
+                bezel = GlassTuning.lensBezel,
                 chroma = 0f,
                 edge = GlassTuning.edge
             )

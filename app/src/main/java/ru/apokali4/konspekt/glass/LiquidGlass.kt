@@ -203,7 +203,7 @@ fun LiquidGlassPanel(
     // Soft keeps the optical lens intact; only the contour and edge shading are restrained.
     val edgeLight = when (edge) {
         GlassEdge.None -> 0f
-        GlassEdge.Soft -> 0.14f
+        GlassEdge.Soft -> GlassTuning.softEdgeLight
         GlassEdge.Full -> 1f
     }
 
@@ -288,8 +288,8 @@ fun LiquidGlassPanel(
                     if (edge == GlassEdge.Soft) {
                         glassShadow(
                             shadowPaint, radiusPx,
-                            style.shadow.copy(alpha = style.shadowStrength * 0.10f),
-                            blur = 18.dp.toPx(), dy = 5.dp.toPx(),
+                            style.shadow.copy(alpha = style.shadowStrength * GlassTuning.softShadowScale),
+                            blur = 14.dp.toPx(), dy = 2.5.dp.toPx(),
                         )
                     } else if (edge == GlassEdge.Full) {
                         glassShadow(
@@ -367,10 +367,10 @@ fun LiquidGlassPanel(
                         .matchParentSize()
                         .drawBehind {
                             val soft = edge == GlassEdge.Soft
-                            val sw = (if (soft) 0.45.dp else 0.75.dp).toPx()
-                            val topAlpha = if (soft) 0.075f else 0.22f
-                            val midAlpha = if (soft) 0.025f else 0.06f
-                            val lowAlpha = if (soft) 0.035f else 0.10f
+                            val sw = (if (soft) GlassTuning.softContourWidth else 0.75.dp).toPx()
+                            val topAlpha = if (soft) GlassTuning.softContourTopAlpha else 0.22f
+                            val midAlpha = if (soft) GlassTuning.softContourMidAlpha else 0.06f
+                            val lowAlpha = if (soft) GlassTuning.softContourBottomAlpha else 0.10f
                             drawRoundRect(
                                 brush = Brush.verticalGradient(
                                     colors = listOf(
