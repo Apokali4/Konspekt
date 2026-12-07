@@ -212,7 +212,7 @@ private fun KonspektApp() {
         return
     }
 
-    val appAccent = if (darkTheme) Color(0xFF9BBBC2) else Color(0xFF587781)
+    val appAccent = if (darkTheme) Color(0xFFB7BEC1) else Color(0xFF687378)
     val appColorScheme = remember(darkTheme, appAccent) {
         if (darkTheme) darkColorScheme(
             primary = appAccent,
@@ -242,29 +242,29 @@ private fun KonspektApp() {
                     Modifier.fillMaxSize().background(
                         Brush.linearGradient(
                             if (darkTheme) listOf(
-                                Color(0xFF11191D), Color(0xFF26343A), Color(0xFF1E2A2F), Color(0xFF121B1F)
+                                Color(0xFF111416), Color(0xFF292E31), Color(0xFF202528), Color(0xFF121618)
                             ) else listOf(
-                                Color(0xFFE7E8E3), Color(0xFFD2DAD8), Color(0xFFF2F1EC), Color(0xFFDCE2DF)
+                                Color(0xFFECECE9), Color(0xFFD9DBD9), Color(0xFFF7F7F4), Color(0xFFE2E3E0)
                             )
                         )
                     )
                 ) {
                     Box(Modifier.align(Alignment.TopEnd).offset(x = 92.dp, y = 100.dp).size(330.dp).background(
                         Brush.radialGradient(
-                            if (darkTheme) listOf(Color(0xFFB9D2D8).copy(alpha = 0.52f), Color(0xFF78949A).copy(alpha = 0.18f), Color.Transparent)
-                            else listOf(Color(0xFFC5D4D1).copy(alpha = 0.42f), Color(0xFF8DA8A6).copy(alpha = 0.14f), Color.Transparent)
+                            if (darkTheme) listOf(Color(0xFFD9DEDF).copy(alpha = 0.34f), Color(0xFF9CA5A8).copy(alpha = 0.12f), Color.Transparent)
+                            else listOf(Color(0xFFFFFFFF).copy(alpha = 0.30f), Color(0xFFB7BDBD).copy(alpha = 0.10f), Color.Transparent)
                         ), CircleShape
                     ))
                     Box(Modifier.align(Alignment.BottomStart).offset(x = (-105).dp, y = (-135).dp).size(370.dp).background(
                         Brush.radialGradient(
-                            if (darkTheme) listOf(Color(0xFFB5C9C4).copy(alpha = 0.38f), Color(0xFF718C89).copy(alpha = 0.14f), Color.Transparent)
-                            else listOf(Color(0xFFC5D2C9).copy(alpha = 0.32f), Color(0xFF8FA7A0).copy(alpha = 0.12f), Color.Transparent)
+                            if (darkTheme) listOf(Color(0xFFD1D5D5).copy(alpha = 0.26f), Color(0xFF929A9D).copy(alpha = 0.10f), Color.Transparent)
+                            else listOf(Color(0xFFFFFFFF).copy(alpha = 0.24f), Color(0xFFB8BDBB).copy(alpha = 0.08f), Color.Transparent)
                         ), CircleShape
                     ))
                     Box(Modifier.align(Alignment.CenterEnd).offset(x = 120.dp, y = 10.dp).size(250.dp).background(
                         Brush.radialGradient(
-                            if (darkTheme) listOf(Color(0xFF9FBBC0).copy(alpha = 0.30f), Color.Transparent)
-                            else listOf(Color(0xFFB9C9C4).copy(alpha = 0.24f), Color.Transparent)
+                            if (darkTheme) listOf(Color(0xFFD0D5D6).copy(alpha = 0.22f), Color.Transparent)
+                            else listOf(Color(0xFFFFFFFF).copy(alpha = 0.18f), Color.Transparent)
                         ), CircleShape
                     ))
                 }
