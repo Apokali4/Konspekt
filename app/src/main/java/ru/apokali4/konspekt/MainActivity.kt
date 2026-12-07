@@ -370,7 +370,9 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
     LiquidGlassPanel(
         backdrop = backdrop,
         modifier = modifier.fillMaxWidth(),
-        style = if (dark) GlassStyle.Dark else GlassStyle.Light,
+        style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
+            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength
+        ),
         quality = rememberGlassQuality().let { if (it == GlassQuality.HIGH) GlassQuality.BALANCED else it },
         cornerRadius = 28.dp,
         blurRadius = GlassTuning.cardBlur,
@@ -396,7 +398,9 @@ private fun GlassBackButton(
     LiquidGlassPanel(
         backdrop = backdrop,
         modifier = modifier,
-        style = if (dark) GlassStyle.Dark else GlassStyle.Light,
+        style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
+            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength
+        ),
         quality = quality,
         cornerRadius = 24.dp,
         refraction = GlassTuning.chromeRefraction,
@@ -421,7 +425,9 @@ private fun GlassSearchField(
     LiquidGlassPanel(
         backdrop = backdrop,
         modifier = modifier,
-        style = if (dark) GlassStyle.Dark else GlassStyle.Light,
+        style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
+            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength
+        ),
         quality = quality,
         cornerRadius = 28.dp,
         refraction = GlassTuning.chromeRefraction,
@@ -466,7 +472,9 @@ private fun GlassSegmentedControl(
     LiquidGlassPanel(
         backdrop = glassBackdrop,
         modifier = modifier.fillMaxWidth().height(height),
-        style = if (dark) GlassStyle.Dark else GlassStyle.Light,
+        style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
+            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength
+        ),
         quality = quality,
         cornerRadius = height / 2,
         blurRadius = GlassTuning.chromeBlur,
@@ -486,7 +494,9 @@ private fun GlassSegmentedControl(
             LiquidGlassPanel(
                 backdrop = glassBackdrop,
                 modifier = Modifier.offset(x = lensX).width(tabWidth).fillMaxHeight(),
-                style = if (dark) GlassStyle.Dark else GlassStyle.Light,
+                style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
+            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength
+        ),
                 quality = if (quality == GlassQuality.HIGH) GlassQuality.BALANCED else quality,
                 cornerRadius = (height / 2 - 4.dp).coerceAtLeast(12.dp),
                 blurRadius = 0.dp,
@@ -610,7 +620,7 @@ private fun StudyScreen(
         if (query.isNotBlank()) {
             LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 122.dp, bottom = 112.dp),
+                contentPadding = PaddingValues(top = GlassTuning.studyTopContentInset, bottom = GlassTuning.studyBottomContentInset),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item { Text("Результаты поиска", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
@@ -667,7 +677,7 @@ private fun StudyScreen(
         } else when (kind) {
             "Практика" -> LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 126.dp, bottom = 112.dp),
+                contentPadding = PaddingValues(top = GlassTuning.studyTopContentInset, bottom = GlassTuning.studyBottomContentInset),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
@@ -713,7 +723,7 @@ private fun StudyScreen(
                 }
             }            "Словарь" -> LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 126.dp, bottom = 112.dp),
+                contentPadding = PaddingValues(top = GlassTuning.studyTopContentInset, bottom = GlassTuning.studyBottomContentInset),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 item { OutlinedTextField(value = search, onValueChange = onSearchChange, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Поиск термина") }, singleLine = true) }
