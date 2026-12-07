@@ -32,9 +32,13 @@ import androidx.compose.ui.unit.sp
 
 /** Единые параметры материалов стекла для экранов приложения. */
 object GlassTuning {
+    // Карточки получают лёгкую линзу и минимальный матовый слой, без нарисованной кромки.
     val edge = GlassEdge.None
-    val cardBlur = 0.dp
-    val cardRefraction = 0.dp
+    val cardBlur = 2.dp
+    val cardRefraction = 8.dp
+    const val cardTintStrength = 0.045f
+
+    // Верхние и нижние панели сильнее увеличивают фон, но не рисуют контур.
     val chromeBlur = 0.dp
     val chromeRefraction = 24.dp
     const val chromeMagnification = 1.16f
@@ -43,12 +47,11 @@ object GlassTuning {
     val studyTopContentInset = 132.dp
     val studyBottomContentInset = 144.dp
 
-    // Светлый хром заметно матирует фон, чтобы изображения и текст не проступали сквозь панель.
     const val lightChromeTintStrength = 0.0f
     const val darkChromeTintStrength = 0.0f
 
-    // Единственная тонкая фаска для всех панелей; оптическая сила линз остаётся прежней.
-    val cardBezel = 2.dp
+    // Широкая зона преломления делает переход плавным, а не превращает край в чёрный ободок.
+    val cardBezel = 16.dp
     val chromeBezel = 28.dp
     val lensBezel = 22.dp
     const val softEdgeLight = 0.06f

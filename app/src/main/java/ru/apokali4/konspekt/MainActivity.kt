@@ -369,7 +369,7 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
         backdrop = backdrop,
         modifier = modifier.fillMaxWidth(),
         style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
-            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength,
+            tintStrength = GlassTuning.cardTintStrength,
             rimStrength = 0f,
             innerShadowStrength = 0f,
             shadowStrength = 0f
