@@ -776,7 +776,7 @@ private fun StudyScreen(
             )
             else -> LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = 126.dp, bottom = 112.dp),
+                contentPadding = PaddingValues(top = GlassTuning.studyTopContentInset, bottom = GlassTuning.studyBottomContentInset),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (material.sourceText.isNotBlank() && material.sourceText != "Встроенный учебный материал") {
@@ -851,7 +851,7 @@ private fun QuizScreen(
     val item = questions[index]
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(top = 126.dp, bottom = 112.dp),
+        contentPadding = PaddingValues(top = GlassTuning.studyTopContentInset, bottom = GlassTuning.studyBottomContentInset),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
