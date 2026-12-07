@@ -62,13 +62,39 @@ import ru.apokali4.konspekt.data.LibraryStore
 import ru.apokali4.konspekt.data.Material
 import ru.apokali4.konspekt.data.StudyEntry
 import ru.apokali4.konspekt.glass.GlassBackdrop
-import ru.apokali4.konspekt.glass.GlassEdge
 import ru.apokali4.konspekt.glass.GlassQuality
 import ru.apokali4.konspekt.glass.GlassStyle
 import ru.apokali4.konspekt.glass.GlassTuning
 import ru.apokali4.konspekt.glass.LiquidGlassPanel
 import ru.apokali4.konspekt.glass.LiquidGlassSceneHost
 import ru.apokali4.konspekt.glass.rememberGlassQuality
+
+/**
+ * App adapter: two instances of the uploaded demo host keep wallpaper and page content
+ * as separate backdrops, without retaining the previous custom glass renderer.
+ */
+@Composable
+private fun LiquidGlassSceneHost(
+    modifier: Modifier = Modifier,
+    wallpaper: @Composable () -> Unit,
+    content: @Composable BoxScope.(wallpaperBackdrop: GlassBackdrop) -> Unit,
+    chrome: @Composable BoxScope.(sceneBackdrop: GlassBackdrop) -> Unit,
+) {
+    LiquidGlassHost(
+        modifier = modifier,
+        background = wallpaper,
+    ) { wallpaperBackdrop ->
+        CompositionLocalProvider(LocalGlassBackdrop provides wallpaperBackdrop) {
+            LiquidGlassHost(
+                modifier = Modifier.fillMaxSize(),
+                background = {
+                    Box(Modifier.fillMaxSize()) { content(wallpaperBackdrop) }
+                },
+                glass = { sceneBackdrop -> chrome(sceneBackdrop) }
+            )
+        }
+    }
+}
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -370,20 +396,13 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
     LiquidGlassPanel(
         backdrop = backdrop,
         modifier = modifier.fillMaxWidth(),
-        style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
-            tintStrength = 0f,
-            rimStrength = 0f,
-            innerShadowStrength = 0f,
-            shadowStrength = 0f
-        ),
+        style = if (dark) GlassStyle.Dark else GlassStyle.Light,
         quality = rememberGlassQuality().let { if (it == GlassQuality.HIGH) GlassQuality.BALANCED else it },
         cornerRadius = 28.dp,
         blurRadius = GlassTuning.cardBlur,
         refraction = GlassTuning.cardRefraction,
-        magnification = 1f,
         bezel = GlassTuning.cardBezel,
         chroma = 0f,
-        edge = GlassTuning.edge
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth().padding(16.dp)) { content() }
@@ -402,20 +421,12 @@ private fun GlassBackButton(
     LiquidGlassPanel(
         backdrop = backdrop,
         modifier = modifier,
-        style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
-            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength,
-            rimStrength = 0f,
-            innerShadowStrength = 0f,
-            shadowStrength = 0f
-        ),
+        style = if (dark) GlassStyle.Dark else GlassStyle.Light,
         quality = quality,
         cornerRadius = 24.dp,
         blurRadius = GlassTuning.chromeBlur,
         refraction = GlassTuning.chromeRefraction,
-
-        magnification = GlassTuning.chromeMagnification,
         bezel = GlassTuning.chromeBezel,
-        edge = GlassTuning.edge,
         onClick = onClick
     ) {
         Text("‹", fontSize = 32.sp, fontWeight = FontWeight.Normal, lineHeight = 32.sp,
@@ -435,20 +446,12 @@ private fun GlassSearchField(
     LiquidGlassPanel(
         backdrop = backdrop,
         modifier = modifier,
-        style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
-            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength,
-            rimStrength = 0f,
-            innerShadowStrength = 0f,
-            shadowStrength = 0f
-        ),
+        style = if (dark) GlassStyle.Dark else GlassStyle.Light,
         quality = quality,
         cornerRadius = 28.dp,
         blurRadius = GlassTuning.chromeBlur,
         refraction = GlassTuning.chromeRefraction,
-
-        magnification = GlassTuning.chromeMagnification,
         bezel = GlassTuning.chromeBezel,
-        edge = GlassTuning.edge
     ) {
         Row(Modifier.matchParentSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -499,10 +502,8 @@ private fun GlassSegmentedControl(
         cornerRadius = height / 2,
         blurRadius = GlassTuning.chromeBlur,
         refraction = GlassTuning.chromeRefraction,
-        magnification = GlassTuning.chromeMagnification,
         bezel = GlassTuning.chromeBezel,
         chroma = 0f,
-        edge = GlassTuning.edge
     ) {
         BoxWithConstraints(Modifier.matchParentSize().padding(5.dp)) {
             val tabWidth = maxWidth / items.size
@@ -521,10 +522,8 @@ private fun GlassSegmentedControl(
                 cornerRadius = height / 2 - 5.dp,
                 blurRadius = 0.dp,
                 refraction = GlassTuning.chromeRefraction,
-                magnification = GlassTuning.chromeMagnification,
                 bezel = 14.dp,
                 chroma = 0f,
-                edge = GlassTuning.edge
             )
             Row(Modifier.matchParentSize(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 items.forEach { (key, label) ->
