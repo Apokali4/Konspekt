@@ -169,6 +169,9 @@ fun LiquidGlassHost(
     }
 }
 
+// Размер слоя включает bleed с обеих сторон, чтобы шейдер видел фон за краем панели.
+internal fun lensLayerExtent(panelExtent: Int, bleed: Int): Int = panelExtent + 2 * bleed
+
 // ───────────────────────── Панель ─────────────────────────
 
 @Composable
@@ -311,13 +314,6 @@ fun LiquidGlassPanel(
                 Box(
                     Modifier
                         .matchParentSize()
-                        .layout { measurable, constraints ->
-                            val b = bleedPx.roundToInt()
-                            val w = constraints.maxWidth
-                            val h = constraints.maxHeight
-                            val placeable = measurable.measure(Constraints.fixed(w + 2 * b, h + 2 * b))
-                            layout(w, h) { placeable.place(-b, -b) }
-                        }
                         .graphicsLayer {
                             // этот блок перезапускается только при смене press/touch/размера, без рекомпозиции
                             renderEffect = when {
@@ -357,6 +353,15 @@ fun LiquidGlassPanel(
                             if (glassShader == null) {
                                 drawRect(style.tint.copy(alpha = style.tintStrength + 0.08f))
                             }
+                        }
+                        .layout { measurable, constraints ->
+                            val b = bleedPx.roundToInt()
+                            val w = constraints.maxWidth
+                            val h = constraints.maxHeight
+                            val placeable = measurable.measure(
+                                Constraints.fixed(lensLayerExtent(w, b), lensLayerExtent(h, b))
+                            )
+                            layout(w, h) { placeable.place(-b, -b) }
                         }
                 )
             }

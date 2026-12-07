@@ -23,6 +23,12 @@ class GlassTuningTest {
     }
 
     @Test
+    fun shaderLayerIncludesBleedOutsideTheVisiblePanel() {
+        assertEquals(148, lensLayerExtent(100, 24))
+        assertEquals(196, lensLayerExtent(120, 38))
+    }
+
+    @Test
     fun studyContentKeepsClearanceFromFloatingChrome() {
         assertTrue(GlassTuning.studyTopContentInset >= 120.dp)
         assertTrue(GlassTuning.studyBottomContentInset >= 136.dp)

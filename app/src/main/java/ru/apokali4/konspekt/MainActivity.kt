@@ -32,8 +32,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -505,32 +503,6 @@ private fun GlassSegmentedControl(
         edge = GlassTuning.edge
     ) {
         BoxWithConstraints(Modifier.matchParentSize().padding(4.dp)) {
-            val tabWidth = maxWidth / items.size.coerceAtLeast(1)
-            val selectedIndex = items.indexOfFirst { it.first == selected }.coerceAtLeast(0)
-            val lensX by animateDpAsState(
-                targetValue = tabWidth * selectedIndex,
-                animationSpec = spring(dampingRatio = 0.62f, stiffness = 320f),
-                label = "glassTabLens"
-            )
-            LiquidGlassPanel(
-                backdrop = glassBackdrop,
-                modifier = Modifier.offset(x = lensX).width(tabWidth).fillMaxHeight(),
-                style = (if (dark) GlassStyle.Dark else GlassStyle.Light).copy(
-            tintStrength = if (dark) GlassTuning.darkChromeTintStrength else GlassTuning.lightChromeTintStrength,
-            rimStrength = 0f,
-            innerShadowStrength = 0f,
-            shadowStrength = 0f
-        ),
-                quality = if (quality == GlassQuality.HIGH) GlassQuality.BALANCED else quality,
-                cornerRadius = (height / 2 - 4.dp).coerceAtLeast(12.dp),
-                blurRadius = 0.dp,
-                refraction = GlassTuning.chromeRefraction,
-
-                magnification = GlassTuning.chromeMagnification,
-                bezel = GlassTuning.lensBezel,
-                chroma = 0f,
-                edge = GlassTuning.edge
-            )
             Row(Modifier.matchParentSize(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 items.forEach { (key, label) ->
                     val active = selected == key
