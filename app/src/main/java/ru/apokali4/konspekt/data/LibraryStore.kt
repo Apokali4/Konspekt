@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.net.Uri
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
@@ -14,6 +15,19 @@ import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
 
 internal fun readBundledZipEntryText(zip: ZipInputStream): String = String(zip.readBytes(), Charsets.UTF_8)
+
+internal fun extractBundledDocxEntryText(docxBytes: ByteArray): String {
+    ZipInputStream(ByteArrayInputStream(docxBytes)).use { document ->
+        while (true) {
+            val entry = document.nextEntry ?: break
+            if (entry.name == "word/document.xml") {
+                return extractBundledDocxText(document.bufferedReader(Charsets.UTF_8).readText())
+            }
+            document.closeEntry()
+        }
+    }
+    return ""
+}
 
 internal fun extractBundledDocxText(documentXml: String): String {
     val paragraphPattern = Regex("<w:p(?:\\s[^>]*)?>(.*?)</w:p>", setOf(RegexOption.DOT_MATCHES_ALL))
@@ -210,8 +224,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
                     val entry = zip.nextEntry ?: break
                     if (!entry.isDirectory && entry.name.endsWith(".docx", ignoreCase = true) &&
                         entry.name.contains("Здоровье детей", ignoreCase = true)) {
-                        val documentXml = readBundledZipEntryText(zip)
-                        val text = extractBundledDocxText(documentXml).trim()
+                        val text = extractBundledDocxEntryText(zip.readBytes()).trim()
                         if (text.isNotBlank()) lectures += entry.name.substringAfterLast('/') to text
                     }
                     zip.closeEntry()
