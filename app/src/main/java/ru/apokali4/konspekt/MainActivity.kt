@@ -66,7 +66,7 @@ import ru.apokali4.konspekt.glass.GlassQuality
 import ru.apokali4.konspekt.glass.GlassStyle
 import ru.apokali4.konspekt.glass.GlassTuning
 import ru.apokali4.konspekt.glass.LiquidGlassPanel
-import ru.apokali4.konspekt.glass.LiquidGlassSceneHost
+import ru.apokali4.konspekt.glass.LiquidGlassHost
 import ru.apokali4.konspekt.glass.rememberGlassQuality
 
 /**

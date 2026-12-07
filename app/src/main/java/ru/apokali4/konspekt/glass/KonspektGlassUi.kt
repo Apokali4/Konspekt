@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.sp
 
 /** Единые параметры материалов стекла для экранов приложения. */
 object GlassTuning {
-    val edge = GlassEdge.None
     val cardBlur = 0.dp
     val cardRefraction = 0.dp
     val chromeBlur = 0.dp
