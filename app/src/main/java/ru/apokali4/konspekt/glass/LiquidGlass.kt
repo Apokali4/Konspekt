@@ -89,15 +89,15 @@ data class GlassStyle(
     companion object {
         val Light = GlassStyle(
             tint = Color(0xFFF5F5F2), tintStrength = 0.012f, saturation = 1.0f,
-            rim = Color(0xFFFFFFFF), rimStrength = 0.34f,
-            innerShadow = Color(0xFF465057), innerShadowStrength = 0.045f,
-            shadow = Color(0xFF30383D), shadowStrength = 0.13f,
+            rim = Color(0xFFFFFFFF), rimStrength = 0.18f,
+            innerShadow = Color(0xFF465057), innerShadowStrength = 0.018f,
+            shadow = Color(0xFF30383D), shadowStrength = 0.055f,
         )
         val Dark = GlassStyle(
             tint = Color(0xFFE8E9E8), tintStrength = 0.012f, saturation = 1.0f,
-            rim = Color(0xFFF7F8F8), rimStrength = 0.30f,
-            innerShadow = Color(0xFF080B0D), innerShadowStrength = 0.14f,
-            shadow = Color.Black, shadowStrength = 0.30f,
+            rim = Color(0xFFF7F8F8), rimStrength = 0.20f,
+            innerShadow = Color(0xFF080B0D), innerShadowStrength = 0.085f,
+            shadow = Color.Black, shadowStrength = 0.18f,
         )
     }
 }
@@ -270,13 +270,13 @@ fun LiquidGlassPanel(
                     // внешняя тень: широкая мягкая + узкая контактная
                     glassShadow(
                         shadowPaint, radiusPx,
-                        style.shadow.copy(alpha = style.shadowStrength * 0.55f),
-                        blur = 28.dp.toPx(), dy = 14.dp.toPx(),
+                        style.shadow.copy(alpha = style.shadowStrength * 0.42f),
+                        blur = 22.dp.toPx(), dy = 8.dp.toPx(),
                     )
                     glassShadow(
                         shadowPaint, radiusPx,
-                        style.shadow.copy(alpha = style.shadowStrength * 0.45f),
-                        blur = 6.dp.toPx(), dy = 2.dp.toPx(),
+                        style.shadow.copy(alpha = style.shadowStrength * 0.12f),
+                        blur = 3.dp.toPx(), dy = 1.dp.toPx(),
                     )
                 }
         ) {
@@ -334,36 +334,28 @@ fun LiquidGlassPanel(
                 )
             }
 
-            // обводка: светлый верх-лево, мягкий низ-право
+            // Один тонкий непрерывный кант. Объём формируется бликом сверху и мягкой тенью снизу,
+            // а не двумя вложенными контурами, которые выглядят как пластиковые обручи.
             Box(
                 Modifier
                     .matchParentSize()
                     .drawBehind {
-                        val sw = 0.85.dp.toPx()
+                        val sw = 0.9.dp.toPx()
                         val rimBase = style.rim
-                        // Ровный нейтральный кант: без диагонального цветового перепада и RGB-ореолов.
                         drawRoundRect(
-                            color = rimBase.copy(alpha = 0.34f * style.rimStrength),
+                            brush = Brush.verticalGradient(
+                                colors = listOf(
+                                    rimBase.copy(alpha = 0.52f * style.rimStrength),
+                                    rimBase.copy(alpha = 0.24f * style.rimStrength),
+                                    rimBase.copy(alpha = 0.08f * style.rimStrength),
+                                ),
+                                startY = 0f,
+                                endY = size.height,
+                            ),
                             topLeft = Offset(sw / 2f, sw / 2f),
                             size = androidx.compose.ui.geometry.Size(size.width - sw, size.height - sw),
                             cornerRadius = CornerRadius(max(radiusPx - sw / 2f, 0f)),
                             style = Stroke(sw),
-                        )
-                        val innerSw = 0.55.dp.toPx()
-                        drawRoundRect(
-                            brush = Brush.linearGradient(
-                                colors = listOf(
-                                    rimBase.copy(alpha = 0.48f * style.rimStrength),
-                                    rimBase.copy(alpha = 0.08f),
-                                    rimBase.copy(alpha = 0.22f * style.rimStrength),
-                                ),
-                                start = Offset(0f, 0f),
-                                end = Offset(size.width * 0.72f, size.height),
-                            ),
-                            topLeft = Offset(innerSw * 1.8f, innerSw * 1.8f),
-                            size = androidx.compose.ui.geometry.Size(size.width - innerSw * 3.6f, size.height - innerSw * 3.6f),
-                            cornerRadius = CornerRadius(max(radiusPx - innerSw * 1.8f, 0f)),
-                            style = Stroke(innerSw),
                         )
                     }
             )
