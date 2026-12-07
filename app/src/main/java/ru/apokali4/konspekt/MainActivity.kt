@@ -483,11 +483,13 @@ private fun GlassSegmentedControl(
             val isSelected = selected == key
             Surface(
                 onClick = { onSelected(key) },
-                modifier = Modifier.weight(1f).fillMaxHeight(),
+                modifier = Modifier.weight(1f).fillMaxHeight().then(
+                    if (isSelected) Modifier
+                        .glassEffect(backdrop, appGlassMaterial(dark, strong = true), RoundedCornerShape(999.dp))
+                        .customGlassRim(dark, 999.dp)
+                    else Modifier
+                ),
                 shape = RoundedCornerShape(999.dp),
-                modifier = if (isSelected) Modifier
-                    .glassEffect(backdrop, appGlassMaterial(dark, strong = true), RoundedCornerShape(999.dp))
-                    .customGlassRim(dark, 999.dp) else Modifier,
                 color = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
