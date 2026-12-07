@@ -634,3 +634,44 @@ fun LiquidGlassDemo() {
  *    }
  *    Сравни HIGH vs BALANCED vs LITE на своём телефоне, цифры решают, а не мои слова.
  */
+
+// ───────────────────────── Двухуровневая сцена ─────────────────────────
+
+/**
+ * Два независимых backdrop-слоя:
+ * wallpaperBackdrop видит только обои и используется карточками;
+ * sceneBackdrop видит обои вместе с контентом и используется плавающими панелями.
+ */
+@Composable
+fun LiquidGlassSceneHost(
+    modifier: Modifier = Modifier,
+    wallpaper: @Composable () -> Unit,
+    content: @Composable BoxScope.(wallpaperBackdrop: GlassBackdrop) -> Unit,
+    chrome: @Composable BoxScope.(sceneBackdrop: GlassBackdrop) -> Unit,
+) {
+    val baseLayer = rememberGraphicsLayer()
+    val sceneLayer = rememberGraphicsLayer()
+    val base = remember(baseLayer) { GlassBackdrop(baseLayer) }
+    val scene = remember(sceneLayer) { GlassBackdrop(sceneLayer) }
+
+    Box(modifier.onGloballyPositioned {
+        base.hostCoords = it
+        scene.hostCoords = it
+    }) {
+        Box(
+            Modifier.matchParentSize().drawWithContent {
+                sceneLayer.record { this@drawWithContent.drawContent() }
+                drawLayer(sceneLayer)
+            }
+        ) {
+            Box(
+                Modifier.matchParentSize().drawWithContent {
+                    baseLayer.record { this@drawWithContent.drawContent() }
+                    drawLayer(baseLayer)
+                }
+            ) { wallpaper() }
+            Box(Modifier.matchParentSize()) { content(base) }
+        }
+        chrome(scene)
+    }
+}
