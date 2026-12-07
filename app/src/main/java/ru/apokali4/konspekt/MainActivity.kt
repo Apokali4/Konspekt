@@ -374,16 +374,18 @@ private fun LiquidGlassHost(
 private fun appGlassMaterial(dark: Boolean, strong: Boolean): Glass =
     Glass.Regular.copy(
         // Balanced optical glass: preserve background detail without the heavy blue/rainbow fringe.
-        blurRadius = if (strong) 22.dp else 17.dp,
-        refractionHeight = if (strong) 68.dp else 56.dp,
-        refractionAmount = if (strong) 64.dp else 54.dp,
-        dispersion = if (strong) 0.028f else 0.021f,
-        magnification = if (strong) 1.12f else 1.09f,
-        saturation = 1.18f,
-        brightness = 0.055f,
-        dimming = if (dark) 0.018f else 0.012f,
-        tint = if (dark) Color(0xFFB8C8D6).copy(alpha = if (strong) 0.025f else 0.014f)
-            else Color(0xFFFFFCF4).copy(alpha = if (strong) 0.035f else 0.022f),
+        // Keep the original crisp floating-panel optics: low blur, strong refraction,
+        // almost no tint, so the captured background remains clearly visible.
+        blurRadius = if (strong) 17.dp else 13.dp,
+        refractionHeight = if (strong) 58.dp else 46.dp,
+        refractionAmount = if (strong) 52.dp else 40.dp,
+        dispersion = if (strong) 0.022f else 0.015f,
+        magnification = if (strong) 1.10f else 1.075f,
+        saturation = 1.12f,
+        brightness = 0.035f,
+        dimming = if (dark) 0.0075f else 0.0036f,
+        tint = if (dark) Color(0xFFB8C8D6).copy(alpha = if (strong) 0.0075f else 0.0036f)
+            else Color(0xFFFFFCF4).copy(alpha = if (strong) 0.0165f else 0.009f),
         highlightIntensity = 0.88f,
         shadowRadius = if (strong) 26.dp else 20.dp,
         shadowOffset = 8.dp,
@@ -408,16 +410,16 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
     val dark = LocalGlassDarkTheme.current ?: false
     val backdrop = LocalGlassBackdrop.current
     val shape = RoundedCornerShape(28.dp)
-    // Restore real translucency: paint the subtle base FIRST, then let the
-    // optical glass sample and refract the backdrop above it.
-    val cardColor = if (dark) Color(0xFF142638).copy(alpha = 0.20f) else Color(0xFFF4F8FC).copy(alpha = 0.28f)
+    // Inner question/material panels use the SAME near-clear material as the
+    // floating navigation rail. Do not frost or whiten the content backdrop.
+    val cardColor = if (dark) Color(0xFF142638).copy(alpha = 0.035f) else Color(0xFFF4F8FC).copy(alpha = 0.045f)
     Box(
         modifier.fillMaxWidth()
             .clip(shape)
             .background(cardColor)
-            .glassEffect(backdrop, appGlassMaterial(dark, strong = true), shape)
+            .glassEffect(backdrop, appGlassMaterial(dark, strong = false), shape)
             .customGlassRim(dark, 28.dp)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (dark) 0.56f else 0.66f), shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (dark) 0.50f else 0.58f), shape)
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Box(Modifier.fillMaxWidth()) { content() }
