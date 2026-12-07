@@ -38,6 +38,14 @@ object GlassTuning {
     val chromeBlur = 1.5.dp
     val chromeRefraction = 8.dp
 
+    // Контент списка не должен прокручиваться под плавающими панелями.
+    val studyTopContentInset = 132.dp
+    val studyBottomContentInset = 144.dp
+
+    // Светлый хром заметно матирует фон, чтобы изображения и текст не проступали сквозь панель.
+    const val lightChromeTintStrength = 0.32f
+    const val darkChromeTintStrength = 0.12f
+
     // Единственная тонкая фаска для всех панелей; оптическая сила линз остаётся прежней.
     val cardBezel = 2.dp
     val chromeBezel = 2.dp
