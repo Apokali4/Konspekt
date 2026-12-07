@@ -439,17 +439,15 @@ private fun GlassActionButton(onClick: () -> Unit, modifier: Modifier = Modifier
     val dark = LocalGlassDarkTheme.current ?: false
     val backdrop = LocalGlassBackdrop.current
     val shape = RoundedCornerShape(999.dp)
-    // Surface owns pointer input; the optical effect is rendered on its visual layer.
-    Surface(
-        onClick = onClick,
+    // Keep the pointer target OUTSIDE the optical drawing modifiers. This prevents
+    // backdrop/effect layers from swallowing taps on some Compose/device combinations.
+    Box(
         modifier = modifier
             .glassEffect(backdrop, appGlassMaterial(dark, strong = true), shape)
-            .customGlassRim(dark, 999.dp),
-        shape = shape,
-        color = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        border = null,
-        shadowElevation = 0.dp
+            .customGlassRim(dark, 999.dp)
+            .clip(shape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
     ) {
         Box(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
             content()
@@ -467,33 +465,36 @@ private fun GlassSegmentedControl(
 ) {
     val dark = LocalGlassDarkTheme.current ?: false
     val backdrop = LocalGlassBackdrop.current
-    val shape = RoundedCornerShape(999.dp)
-    // The rail and selected segment are optical glass; each segment keeps its own click target.
-    Row(
-        modifier.fillMaxWidth()
-            .height(height)
-            .glassEffect(backdrop, appGlassMaterial(dark, strong = false), shape)
-            .customGlassRim(dark, 999.dp)
-            .clip(shape)
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        items.forEach { (key, label) ->
-            val isSelected = selected == key
-            Surface(
-                onClick = { onSelected(key) },
-                modifier = Modifier.weight(1f).fillMaxHeight().then(
-                    if (isSelected) Modifier
-                        .glassEffect(backdrop, appGlassMaterial(dark, strong = true), RoundedCornerShape(999.dp))
-                        .customGlassRim(dark, 999.dp)
-                    else Modifier
-                ),
-                shape = RoundedCornerShape(999.dp),
-                color = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ) {
-                Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp)) {
+    val railShape = RoundedCornerShape(999.dp)
+    Box(modifier.fillMaxWidth().height(height)) {
+        // The rail is visual only. It never owns a pointer target.
+        Box(
+            Modifier.matchParentSize()
+                .glassEffect(backdrop, appGlassMaterial(dark, strong = false), railShape)
+                .customGlassRim(dark, 999.dp)
+                .clip(railShape)
+        )
+        Row(
+            Modifier.fillMaxSize().padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            items.forEach { (key, label) ->
+                val isSelected = selected == key
+                val segmentShape = RoundedCornerShape(999.dp)
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxHeight()
+                        .clip(segmentShape)
+                        .then(
+                            if (isSelected) Modifier
+                                .glassEffect(backdrop, appGlassMaterial(dark, strong = true), segmentShape)
+                                .customGlassRim(dark, 999.dp)
+                            else Modifier
+                        )
+                        // clickable is deliberately last, above every drawing/effect modifier.
+                        .clickable(onClick = { onSelected(key) }),
+                    contentAlignment = Alignment.Center
+                ) {
                     Text(
                         label,
                         fontSize = if (items.size >= 4) 11.sp else 13.sp,
