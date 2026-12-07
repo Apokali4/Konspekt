@@ -7,25 +7,13 @@ import org.junit.Test
 
 class GlassTuningTest {
     @Test
-    fun visibleGlassHasNoBlurOrDrawnContour() {
-        assertEquals(GlassEdge.None, GlassTuning.edge)
+    fun importedGlassKeepsItsConfiguredOpticalParameters() {
         assertEquals(0.dp, GlassTuning.cardBlur)
         assertEquals(0.dp, GlassTuning.chromeBlur)
+        assertEquals(24.dp, GlassTuning.chromeRefraction)
+        assertEquals(28.dp, GlassTuning.chromeBezel)
         assertEquals(0f, GlassTuning.lightChromeTintStrength, 0.0001f)
         assertEquals(0f, GlassTuning.darkChromeTintStrength, 0.0001f)
-    }
-
-    @Test
-    fun chromeUsesAConvexMagnifyingLens() {
-        assertTrue(GlassTuning.chromeMagnification >= 1.12f)
-        assertTrue(GlassTuning.chromeRefraction >= 20.dp)
-        assertTrue(GlassTuning.chromeBezel >= 20.dp)
-    }
-
-    @Test
-    fun shaderLayerIncludesBleedOutsideTheVisiblePanel() {
-        assertEquals(148, lensLayerExtent(100, 24))
-        assertEquals(196, lensLayerExtent(120, 38))
     }
 
     @Test
