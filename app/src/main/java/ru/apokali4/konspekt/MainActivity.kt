@@ -207,24 +207,24 @@ private fun KonspektApp() {
         return
     }
 
-    val appAccent = if (darkTheme) Color(0xFF79DCE0) else Color(0xFF168F98)
+    val appAccent = if (darkTheme) Color(0xFFD0B0FF) else Color(0xFF8154C7)
     val appColorScheme = remember(darkTheme, appAccent) {
         if (darkTheme) darkColorScheme(
             primary = appAccent,
             onPrimary = Color(0xFF17212D),
-            background = Color(0xFF101923),
-            surface = Color(0xFF263442),
-            onSurface = Color(0xFFF4F6F8),
-            onSurfaceVariant = Color(0xFFB8C2CC),
-            outlineVariant = Color(0xFF637282),
+            background = Color(0xFF100E18),
+            surface = Color(0xFF262036),
+            onSurface = Color(0xFFF7F4FF),
+            onSurfaceVariant = Color(0xFFB8B2C9),
+            outlineVariant = Color(0xFF76658F),
         ) else lightColorScheme(
             primary = appAccent,
             onPrimary = Color.White,
-            background = Color(0xFFF0E8DA),
-            surface = Color(0xFFF7F1E6),
-            onSurface = Color(0xFF302A24),
-            onSurfaceVariant = Color(0xFF756A5D),
-            outlineVariant = Color(0xFFD4C7B4),
+            background = Color(0xFFF0EAF7),
+            surface = Color(0xFFF8F3FF),
+            onSurface = Color(0xFF292238),
+            onSurfaceVariant = Color(0xFF70647F),
+            outlineVariant = Color(0xFFD6C9E8),
         )
     }
 
@@ -243,29 +243,29 @@ private fun KonspektApp() {
                         Modifier.fillMaxSize().background(
                             Brush.linearGradient(
                                 if (darkTheme) listOf(
-                                    Color(0xFF07111D), Color(0xFF18344A), Color(0xFF263B50), Color(0xFF091522)
+                                    Color(0xFF100E18), Color(0xFF302044), Color(0xFF382A55), Color(0xFF151126)
                                 ) else listOf(
-                                    Color(0xFFDCEAF2), Color(0xFFB8D0E0), Color(0xFFE8DDF0), Color(0xFFD4E4EA)
+                                    Color(0xFFE8DDF5), Color(0xFFCAB6E4), Color(0xFFF2E8FA), Color(0xFFD9C9EF)
                                 )
                             )
                         )
                     ) {
                         Box(Modifier.align(Alignment.TopEnd).offset(x = 92.dp, y = 100.dp).size(330.dp).background(
                             Brush.radialGradient(
-                                if (darkTheme) listOf(Color(0xFF55B9F2).copy(alpha = 0.82f), Color(0xFF3577B8).copy(alpha = 0.24f), Color.Transparent)
-                                else listOf(Color(0xFF55B9E8).copy(alpha = 0.72f), Color(0xFF55B9E8).copy(alpha = 0.18f), Color.Transparent)
+                                if (darkTheme) listOf(Color(0xFFB68CFF).copy(alpha = 0.88f), Color(0xFF7544B5).copy(alpha = 0.32f), Color.Transparent)
+                                else listOf(Color(0xFFB68CFF).copy(alpha = 0.78f), Color(0xFF9A69D0).copy(alpha = 0.24f), Color.Transparent)
                             ), CircleShape
                         ))
                         Box(Modifier.align(Alignment.BottomStart).offset(x = (-105).dp, y = (-135).dp).size(370.dp).background(
                             Brush.radialGradient(
-                                if (darkTheme) listOf(Color(0xFF8A78D8).copy(alpha = 0.68f), Color(0xFF536DAA).copy(alpha = 0.20f), Color.Transparent)
-                                else listOf(Color(0xFFB58BE0).copy(alpha = 0.66f), Color(0xFFB58BE0).copy(alpha = 0.16f), Color.Transparent)
+                                if (darkTheme) listOf(Color(0xFFB65FCB).copy(alpha = 0.74f), Color(0xFF684A9B).copy(alpha = 0.26f), Color.Transparent)
+                                else listOf(Color(0xFFB65FCB).copy(alpha = 0.70f), Color(0xFF9861C8).copy(alpha = 0.22f), Color.Transparent)
                             ), CircleShape
                         ))
                         Box(Modifier.align(Alignment.CenterEnd).offset(x = 120.dp, y = 10.dp).size(250.dp).background(
                             Brush.radialGradient(
-                                if (darkTheme) listOf(Color(0xFF2C9B9A).copy(alpha = 0.42f), Color.Transparent)
-                                else listOf(Color(0xFF62BDAE).copy(alpha = 0.42f), Color.Transparent)
+                                if (darkTheme) listOf(Color(0xFF6D63D8).copy(alpha = 0.52f), Color.Transparent)
+                                else listOf(Color(0xFF9A70D5).copy(alpha = 0.48f), Color.Transparent)
                             ), CircleShape
                         ))
                         Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 18.dp)) {
@@ -376,20 +376,20 @@ private fun appGlassMaterial(dark: Boolean, strong: Boolean): Glass =
         // Balanced optical glass: preserve background detail without the heavy blue/rainbow fringe.
         // Keep the original crisp floating-panel optics: low blur, strong refraction,
         // almost no tint, so the captured background remains clearly visible.
-        blurRadius = if (strong) 17.dp else 13.dp,
-        refractionHeight = if (strong) 58.dp else 46.dp,
-        refractionAmount = if (strong) 52.dp else 40.dp,
-        dispersion = if (strong) 0.022f else 0.015f,
-        magnification = if (strong) 1.10f else 1.075f,
-        saturation = 1.12f,
-        brightness = 0.035f,
-        dimming = if (dark) 0.0075f else 0.0036f,
-        tint = if (dark) Color(0xFFB8C8D6).copy(alpha = if (strong) 0.0075f else 0.0036f)
-            else Color(0xFFFFFCF4).copy(alpha = if (strong) 0.0165f else 0.009f),
-        highlightIntensity = 0.88f,
-        shadowRadius = if (strong) 26.dp else 20.dp,
-        shadowOffset = 8.dp,
-        shadowOpacity = if (strong) 0.30f else 0.22f
+        blurRadius = if (strong) 28.dp else 23.dp,
+        refractionHeight = if (strong) 82.dp else 70.dp,
+        refractionAmount = if (strong) 84.dp else 70.dp,
+        dispersion = if (strong) 0.060f else 0.045f,
+        magnification = if (strong) 1.16f else 1.12f,
+        saturation = 1.34f,
+        brightness = 0.065f,
+        dimming = if (dark) 0.0015f else 0.001f,
+        tint = if (dark) Color(0xFFB68CFF).copy(alpha = if (strong) 0.010f else 0.006f)
+            else Color(0xFFF4E9FF).copy(alpha = if (strong) 0.012f else 0.008f),
+        highlightIntensity = 1.0f,
+        shadowRadius = if (strong) 30.dp else 25.dp,
+        shadowOffset = 9.dp,
+        shadowOpacity = if (strong) 0.34f else 0.27f
     )
 
 @Composable
@@ -412,7 +412,7 @@ private fun UltraGlassSurfaceFrame(modifier: Modifier, content: @Composable () -
     val shape = RoundedCornerShape(28.dp)
     // Inner cards use the same clear optical glass as the floating navigation.
     // Keep the fill almost invisible; the backdrop, refraction and rim define the surface.
-    val cardColor = if (dark) Color(0xFF142638).copy(alpha = 0.012f) else Color(0xFFF4F8FC).copy(alpha = 0.018f)
+    val cardColor = if (dark) Color(0xFFB68CFF).copy(alpha = 0.035f) else Color(0xFFFFFFFF).copy(alpha = 0.045f)
     Box(
         modifier.fillMaxWidth()
             .clip(shape)
@@ -440,18 +440,18 @@ private fun Modifier.customGlassRim(dark: Boolean, corner: androidx.compose.ui.u
         label = "glass-highlight-sweep"
     )
     val radiusColor = if (dark) Color.White.copy(alpha = 0.62f) else Color.White.copy(alpha = 0.96f)
-    val lowerRim = if (dark) Color(0xFF9BC9E8).copy(alpha = 0.48f) else Color(0xFF5A9FC4).copy(alpha = 0.58f)
+    val lowerRim = if (dark) Color(0xFFD8B8FF).copy(alpha = 0.58f) else Color(0xFF9B6AD0).copy(alpha = 0.62f)
     val glassFill = if (dark) {
         listOf(
-            Color(0xFF78C9F5).copy(alpha = 0.15f),
-            Color(0xFF173B58).copy(alpha = 0.10f),
-            Color(0xFFB5E5FF).copy(alpha = 0.13f)
+            Color(0xFFD9B8FF).copy(alpha = 0.19f),
+            Color(0xFF4A286E).copy(alpha = 0.11f),
+            Color(0xFFF0DFFF).copy(alpha = 0.17f)
         )
     } else {
         listOf(
-            Color(0xFFFFFFFF).copy(alpha = 0.20f),
-            Color(0xFFEAF7FF).copy(alpha = 0.12f),
-            Color(0xFFFFFFFF).copy(alpha = 0.17f)
+            Color(0xFFFFFFFF).copy(alpha = 0.23f),
+            Color(0xFFF1E5FF).copy(alpha = 0.14f),
+            Color(0xFFFFFFFF).copy(alpha = 0.19f)
         )
     }
     return this.drawWithContent {
@@ -487,7 +487,7 @@ private fun Modifier.customGlassRim(dark: Boolean, corner: androidx.compose.ui.u
             brush = Brush.linearGradient(
                 colors = listOf(
                     Color.Transparent,
-                    (if (dark) Color(0xFFBFE8FF) else Color(0xFF6CBDE8)).copy(alpha = if (dark) 0.16f else 0.14f),
+                    (if (dark) Color(0xFFE6CEFF) else Color(0xFF9B6AD0)).copy(alpha = if (dark) 0.19f else 0.16f),
                     Color.White.copy(alpha = if (dark) 0.08f else 0.07f),
                     Color.Transparent
                 ),
