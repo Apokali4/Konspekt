@@ -502,7 +502,7 @@ private fun GlassSegmentedControl(
         chroma = 0f,
         edge = GlassTuning.edge
     ) {
-        BoxWithConstraints(Modifier.matchParentSize().padding(4.dp)) {
+        Box(Modifier.matchParentSize().padding(4.dp)) {
             Row(Modifier.matchParentSize(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                 items.forEach { (key, label) ->
                     val active = selected == key
