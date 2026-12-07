@@ -437,17 +437,19 @@ private fun Modifier.customGlassRim(dark: Boolean, corner: androidx.compose.ui.u
 @Composable
 private fun GlassActionButton(onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val dark = LocalGlassDarkTheme.current ?: false
+    val backdrop = LocalGlassBackdrop.current
     val shape = RoundedCornerShape(999.dp)
-    // Keep the click target as the outermost Compose node. The glass shader must
-    // never sit in front of the pointer input layer.
+    // Surface owns pointer input; the optical effect is rendered on its visual layer.
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier
+            .glassEffect(backdrop, appGlassMaterial(dark, strong = true), shape)
+            .customGlassRim(dark, 999.dp),
         shape = shape,
-        color = if (dark) Color(0xFF182A3A).copy(alpha = 0.72f) else Color(0xFFF8FBFF).copy(alpha = 0.72f),
+        color = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)),
-        shadowElevation = 8.dp
+        border = null,
+        shadowElevation = 0.dp
     ) {
         Box(Modifier.fillMaxSize().padding(horizontal = 8.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
             content()
@@ -464,15 +466,15 @@ private fun GlassSegmentedControl(
     height: androidx.compose.ui.unit.Dp = 48.dp
 ) {
     val dark = LocalGlassDarkTheme.current ?: false
+    val backdrop = LocalGlassBackdrop.current
     val shape = RoundedCornerShape(999.dp)
-    // The rail is visual only. Every segment owns its own independent click target;
-    // no backdrop/shader modifier is allowed to participate in pointer dispatch.
+    // The rail and selected segment are optical glass; each segment keeps its own click target.
     Row(
         modifier.fillMaxWidth()
             .height(height)
+            .glassEffect(backdrop, appGlassMaterial(dark, strong = false), shape)
+            .customGlassRim(dark, 999.dp)
             .clip(shape)
-            .background(if (dark) Color(0xFF142638).copy(alpha = 0.78f) else Color(0xFFF8FBFF).copy(alpha = 0.78f))
-            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f), shape)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -483,9 +485,10 @@ private fun GlassSegmentedControl(
                 onClick = { onSelected(key) },
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 shape = RoundedCornerShape(999.dp),
-                color = if (isSelected) {
-                    if (dark) Color.White.copy(alpha = 0.22f) else Color(0xFF547B9B).copy(alpha = 0.20f)
-                } else Color.Transparent,
+                modifier = if (isSelected) Modifier
+                    .glassEffect(backdrop, appGlassMaterial(dark, strong = true), RoundedCornerShape(999.dp))
+                    .customGlassRim(dark, 999.dp) else Modifier,
+                color = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().padding(horizontal = 2.dp)) {
