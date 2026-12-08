@@ -18,27 +18,25 @@ fun buildQuizSpeechText(question: String, options: List<String>): String =
         }
     }
 
+fun buildGlossarySpeechText(term: String, definition: String): String =
+    buildString {
+        append(term.trim())
+        if (definition.isNotBlank()) append(". ").append(definition.trim())
+    }
+
 /** Splits long passages into bounded synthesis requests without dropping words. */
 internal fun splitForSpeech(text: String, maxLength: Int = 1_200): List<String> {
     require(maxLength > 0) { "maxLength must be positive" }
     val normalized = text.replace(Regex("[\\t ]+"), " ")
-        .replace(Regex("\n{3,}"), "\n\n")
-        .trim()
+        .replace(Regex("\\n{3,}"), "\\n\\n").trim()
     if (normalized.isBlank()) return emptyList()
     if (normalized.length <= maxLength) return listOf(normalized)
-
     val chunks = mutableListOf<String>()
     var current = StringBuilder()
-
     fun flushCurrent() {
-        if (current.isNotEmpty()) {
-            chunks += current.toString()
-            current = StringBuilder()
-        }
+        if (current.isNotEmpty()) { chunks += current.toString(); current = StringBuilder() }
     }
-
-    val sentences = normalized.split(Regex("(?<=[.!?;:])\\s+"))
-    for (sentence in sentences) {
+    for (sentence in normalized.split(Regex("(?<=[.!?;:])\\s+"))) {
         var remaining = sentence
         while (remaining.length > maxLength) {
             flushCurrent()
@@ -47,9 +45,7 @@ internal fun splitForSpeech(text: String, maxLength: Int = 1_200): List<String> 
             remaining = remaining.substring(splitAt).trim()
         }
         if (remaining.isNotBlank()) {
-            if (current.isNotEmpty() && current.length + remaining.length + 1 > maxLength) {
-                flushCurrent()
-            }
+            if (current.isNotEmpty() && current.length + remaining.length + 1 > maxLength) flushCurrent()
             if (current.isNotEmpty()) current.append(' ')
             current.append(remaining)
         }
@@ -57,4 +53,3 @@ internal fun splitForSpeech(text: String, maxLength: Int = 1_200): List<String> 
     flushCurrent()
     return chunks
 }
-

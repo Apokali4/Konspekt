@@ -1,148 +1,113 @@
 name: Build Android APK
-
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-
+    branches: [main]
 permissions:
   contents: read
-
 concurrency:
   group: android-build-main
   cancel-in-progress: true
-
 jobs:
   preflight:
     name: Full source, dependency and test preflight
-    permissions:
-      contents: read
+    permissions: { contents: read }
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Select the checked-out project as the single build source
-        run: |
-          PROJECT_DIR="$GITHUB_WORKSPACE"
-          VERIFY_DIR="$GITHUB_WORKSPACE"
-          test -f "$PROJECT_DIR/build.gradle.kts"
-          test -f "$PROJECT_DIR/app/src/main/java/ru/apokali4/konspekt/MainActivity.kt"
-          test -f "$VERIFY_DIR/verify_native_project.py"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-          echo "VERIFY_DIR=$VERIFY_DIR" >> "$GITHUB_ENV"
-
+      - uses: actions/checkout@v5
       - name: Set up JDK 21
         uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-
+        with: { distribution: temurin, java-version: '21' }
       - name: Set up Android SDK
         uses: amyu/setup-android@v6.0
-        with:
-          sdk-version: '37.1'
-          build-tools-version: '37.0.0'
-
+        with: { sdk-version: '37.1', build-tools-version: '37.0.0' }
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: '9.6.0'
-
-      - name: Validate Mat-TTS reference ONNX inference
+        with: { gradle-version: '9.6.0' }
+      - name: Download Mat-TTS v1 offline models
+        run: |
+          set -euo pipefail
+          DEST="app/src/main/assets/mattts/onnx"
+          mkdir -p "$DEST"
+          BASE="https://huggingface.co/matreek/mat-tts-v1/resolve/main"
+          for FILE in encoder_int8.onnx flow_int8.onnx vocos.onnx voice.json stress.tsv; do
+            curl --fail --location --retry 4 --retry-all-errors "$BASE/onnx/$FILE" -o "$DEST/$FILE"
+            test -s "$DEST/$FILE"
+          done
+          curl --fail --location --retry 4 "$BASE/LICENSE" -o app/src/main/assets/mattts/LICENSE
+      - name: Validate Mat-TTS reference inference
         run: |
           python3 -m pip install --user --disable-pip-version-check numpy onnxruntime soundfile huggingface_hub
           python3 tools/validate_mat_tts_reference.py
-
-      - name: Verify environment, source and bundled data
+      - name: Verify source and bundled models
         run: |
-          java -version
-          gradle --version
-          sdkmanager --list_installed
-          adb version
-          cd "$VERIFY_DIR"
           python3 verify_native_project.py
-
-      - name: Resolve dependencies and compile debug and release variants
-        run: ./gradlew -p "$PROJECT_DIR" :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
-
-      - name: Run Android Lint on release variant
-        run: ./gradlew -p "$PROJECT_DIR" :app:lintRelease --stacktrace --no-daemon
-
-      - name: Run configured unit tests
-        run: ./gradlew -p "$PROJECT_DIR" :app:testDebugUnitTest --stacktrace --no-daemon
-
+          test -s app/src/main/assets/mattts/onnx/encoder_int8.onnx
+          test -s app/src/main/assets/mattts/onnx/flow_int8.onnx
+          test -s app/src/main/assets/mattts/onnx/vocos.onnx
+      - name: Compile debug and release
+        run: ./gradlew :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
+      - name: Android lint
+        run: ./gradlew :app:lintRelease --stacktrace --no-daemon
+      - name: Unit tests
+        run: ./gradlew :app:testDebugUnitTest --stacktrace --no-daemon
   release:
     name: Build, verify and publish optimized release APK
-    permissions:
-      contents: write
+    permissions: { contents: write }
     needs: preflight
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
-      - name: Checkout
-        uses: actions/checkout@v5
-
-      - name: Select the checked-out project as the single build source
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - uses: amyu/setup-android@v6.0
+        with: { sdk-version: '37.1', build-tools-version: '37.0.0' }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '9.6.0' }
+      - name: Download Mat-TTS v1 offline models
         run: |
-          PROJECT_DIR="$GITHUB_WORKSPACE"
-          test -f "$PROJECT_DIR/build.gradle.kts"
-          test -f "$PROJECT_DIR/app/src/main/java/ru/apokali4/konspekt/MainActivity.kt"
-          test -f "$PROJECT_DIR/verify_native_project.py"
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '21'
-
-      - name: Set up Android SDK
-        uses: amyu/setup-android@v6.0
-        with:
-          sdk-version: '37.1'
-          build-tools-version: '37.0.0'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: '9.6.0'
-
+          set -euo pipefail
+          DEST="app/src/main/assets/mattts/onnx"
+          mkdir -p "$DEST"
+          BASE="https://huggingface.co/matreek/mat-tts-v1/resolve/main"
+          for FILE in encoder_int8.onnx flow_int8.onnx vocos.onnx voice.json stress.tsv; do
+            curl --fail --location --retry 4 --retry-all-errors "$BASE/onnx/$FILE" -o "$DEST/$FILE"
+            test -s "$DEST/$FILE"
+          done
+          curl --fail --location --retry 4 "$BASE/LICENSE" -o app/src/main/assets/mattts/LICENSE
       - name: Build optimized release APK
-        run: ./gradlew -p "$PROJECT_DIR" :app:assembleRelease --stacktrace --no-daemon
-
-      - name: Verify APK integrity and signature
+        run: ./gradlew :app:assembleRelease --stacktrace --no-daemon
+      - name: Verify APK, Mat-TTS assets and signature
         run: |
-          APK="$GITHUB_WORKSPACE/app/build/outputs/apk/release/app-release.apk"
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          ls -lh "$APK"
+          for MODEL in encoder_int8.onnx flow_int8.onnx vocos.onnx voice.json stress.tsv; do
+            unzip -l "$APK" | grep -q "assets/mattts/onnx/$MODEL"
+          done
+          unzip -l "$APK" | grep -q 'assets/mattts/LICENSE'
+          ! unzip -l "$APK" | grep -Eiq 'irina|piper|sherpa|espeak-ng'
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print -quit)"
-          test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose "$APK"
-          ! unzip -l "$APK" | grep -Eiq 'irina|piper|sherpa|espeak-ng'
           ZIPALIGN="$(find "$SDK_ROOT/build-tools" -type f -name zipalign -print -quit)"
-          test -x "$ZIPALIGN"
           "$ZIPALIGN" -c -v 4 "$APK"
-          sha256sum app/build/outputs/apk/release/app-release.apk
-
-      - name: Move rolling release tag and remove stale debug asset
-        env:
-          GH_TOKEN: ${{ github.token }}
+          ls -lh "$APK"
+          sha256sum "$APK"
+      - name: Update rolling release tag
+        env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           git tag -f latest-apk "$GITHUB_SHA"
           git push --force origin refs/tags/latest-apk
           gh release delete-asset latest-apk app-debug.apk --yes || true
-
-      - name: Publish APK as rolling GitHub release
+      - name: Publish APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest-apk
           name: Latest Konspekt APK
           prerelease: true
           make_latest: false
-          files: |
-            app/build/outputs/apk/release/app-release.apk
+          files: app/build/outputs/apk/release/app-release.apk
           fail_on_unmatched_files: true

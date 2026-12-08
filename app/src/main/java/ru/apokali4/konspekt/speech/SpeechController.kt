@@ -1,35 +1,346 @@
 package ru.apokali4.konspekt.speech
 
 import android.content.Context
-import android.widget.Toast
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtSession
 import androidx.compose.runtime.mutableStateOf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.lang.reflect.Array as ReflectArray
+import kotlin.math.ceil
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.random.Random
 
-/**
- * Temporary UI-compatible controller. The retired Piper/Irina/Sherpa engine
- * has been removed; Mat-TTS Android inference must replace this shell.
- */
+/** Fully offline Mat-TTS v1 runtime. */
 class SpeechController(context: Context) {
-    private val appContext = context.applicationContext
+    private val app = context.applicationContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val readyState = mutableStateOf(false)
     private val activeIdState = mutableStateOf<String?>(null)
     private val loadingState = mutableStateOf(false)
-    private val unavailableState = mutableStateOf(true)
-
+    private val unavailableState = mutableStateOf(false)
     val ready: Boolean get() = readyState.value
     val activeId: String? get() = activeIdState.value
     val loading: Boolean get() = loadingState.value
     val unavailable: Boolean get() = unavailableState.value
 
-    fun preload() { unavailableState.value = true }
+    private var engine: MatTtsEngine? = null
+    private var loadJob: Job? = null
+    private var speechJob: Job? = null
+    private var playback: AudioTrack? = null
+    private var generation = 0
+
+    fun preload() {
+        if (ready || loading) return
+        loadingState.value = true
+        unavailableState.value = false
+        loadJob = scope.launch {
+            try {
+                engine = withContext(Dispatchers.IO) {
+                    val dir = File(app.filesDir, "mattts/onnx").apply { mkdirs() }
+                    listOf("encoder_int8.onnx", "flow_int8.onnx", "vocos.onnx", "voice.json", "stress.tsv")
+                        .forEach { name ->
+                            val target = File(dir, name)
+                            if (!target.exists() || target.length() == 0L) {
+                                app.assets.open("mattts/onnx/$name").use { input ->
+                                    target.outputStream().use { output -> input.copyTo(output) }
+                                }
+                            }
+                        }
+                    MatTtsEngine(dir)
+                }
+                readyState.value = true
+            } catch (_: Exception) {
+                unavailableState.value = true
+                readyState.value = false
+            } finally {
+                loadingState.value = false
+            }
+        }
+    }
 
     fun toggle(id: String, text: String) {
-        if (text.isNotBlank()) Toast.makeText(appContext, "Mat-TTS ещё не подключён", Toast.LENGTH_LONG).show()
+        if (activeId == id) { stop(); return }
+        if (text.isBlank()) return
+        if (!ready) { preload(); return }
+        stop()
+        val token = generation
+        activeIdState.value = id
+        loadingState.value = true
+        speechJob = scope.launch {
+            try {
+                val audio = withContext(Dispatchers.Default) { checkNotNull(engine).synthesize(text) }
+                if (token != generation) return@launch
+                loadingState.value = false
+                withContext(Dispatchers.IO) { play(audio) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                unavailableState.value = true
+            } finally {
+                if (token == generation) {
+                    activeIdState.value = null
+                    loadingState.value = false
+                    releasePlayback()
+                }
+            }
+        }
+    }
+
+    private fun play(samples: FloatArray) {
+        val pcm = ShortArray(samples.size) { i ->
+            (samples[i].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+        }
+        val minimum = AudioTrack.getMinBufferSize(
+            24_000, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT
+        ).coerceAtLeast(4096)
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .setAudioFormat(AudioFormat.Builder().setSampleRate(24_000)
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+            .setBufferSizeInBytes(minimum * 2)
+            .setTransferMode(AudioTrack.MODE_STREAM).build()
+        playback = track
+        track.play()
+        var offset = 0
+        while (offset < pcm.size) {
+            val written = track.write(pcm, offset, min(4096, pcm.size - offset))
+            if (written <= 0) break
+            offset += written
+        }
+        if (offset == pcm.size) track.stop()
+    }
+
+    private fun releasePlayback() {
+        runCatching { playback?.pause() }
+        runCatching { playback?.flush() }
+        runCatching { playback?.release() }
+        playback = null
     }
 
     fun stop() {
+        generation++
+        speechJob?.cancel()
+        speechJob = null
+        releasePlayback()
         activeIdState.value = null
         loadingState.value = false
     }
 
-    fun shutdown() { stop() }
+    fun shutdown() {
+        stop()
+        loadJob?.cancel()
+        engine?.close()
+        engine = null
+        scope.cancel()
+    }
+}
+
+private class MatTtsEngine(private val dir: File) : AutoCloseable {
+    private val env = OrtEnvironment.getEnvironment()
+    private val options = OrtSession.SessionOptions().apply {
+        setIntraOpNumThreads(4)
+        setInterOpNumThreads(1)
+        setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+    }
+    private val encoder = env.createSession(File(dir, "encoder_int8.onnx").absolutePath, options)
+    private val flow = env.createSession(File(dir, "flow_int8.onnx").absolutePath, options)
+    private val vocos = env.createSession(File(dir, "vocos.onnx").absolutePath, options)
+    private val meta = JSONObject(File(dir, "voice.json").readText(Charsets.UTF_8))
+    private val tokens = meta.getJSONObject("tokens")
+    private val sampleRate = meta.optInt("sample_rate", 24_000)
+    private val melCount = meta.optInt("n_mels", 100)
+    private val melMean = meta.getDouble("mel_mean").toFloat()
+    private val melStd = meta.getDouble("mel_std").toFloat()
+    private val speaker = meta.getJSONArray("speaker_embeddings").getJSONArray(2).toFloatArray()
+    private val style = meta.getJSONArray("style_embeddings").getJSONArray(0).toFloatArray()
+    private val stress = HashMap<String, String>(220_000)
+
+    init {
+        File(dir, "stress.tsv").useLines { lines ->
+            lines.forEach { line ->
+                val pair = line.split('\t', limit = 2)
+                if (pair.size == 2) stress[pair[0]] = pair[1]
+            }
+        }
+    }
+
+    fun synthesize(input: String): FloatArray {
+        val normalized = normalize(input)
+        require(normalized.any { it in 'а'..'я' || it == 'ё' }) { "Для русской озвучки нужен русский текст" }
+        val stressed = Regex("[а-яё+]+").replace(normalized) { match ->
+            if ('+' in match.value) match.value else stress[match.value] ?: match.value
+        }
+        val chunks = splitChunks(stressed)
+        require(chunks.isNotEmpty()) { "Нет текста для синтеза" }
+        val condition = FloatArray(192) { speaker[it] + style[it] }
+        val random = Random(42)
+        val pieces = ArrayList<FloatArray>()
+        chunks.forEachIndexed { index, chunk ->
+            if (index > 0) pieces += FloatArray((sampleRate * 0.22f).toInt())
+            pieces += synthesizeChunk(chunk, condition, random)
+        }
+        val audio = FloatArray(pieces.sumOf { it.size })
+        var offset = 0
+        pieces.forEach { piece -> piece.copyInto(audio, offset); offset += piece.size }
+        val peak = audio.maxOfOrNull { kotlin.math.abs(it) } ?: 0f
+        if (peak > 1f) for (i in audio.indices) audio[i] /= peak
+        return audio
+    }
+
+    private fun synthesizeChunk(text: String, cond: FloatArray, random: Random): FloatArray {
+        val ids = ArrayList<Long>()
+        ids += 1L
+        text.forEach { char ->
+            if (tokens.has(char.toString())) {
+                ids += tokens.getInt(char.toString()).toLong()
+                ids += 1L
+            }
+        }
+        val tokenIds = ids.toLongArray()
+        val encoded = run(encoder, mapOf(
+            "ids" to tensor(arrayOf(tokenIds)),
+            "lengths" to tensor(longArrayOf(tokenIds.size.toLong())),
+            "cond" to tensor(arrayOf(cond))
+        ), listOf("mu", "duration"))
+        val muX = encoded[0]
+        val logDuration = encoded[1]
+        val counts = IntArray(tokenIds.size) { index ->
+            max(1, ceil(exp(logDuration[index].toDouble())).toInt())
+        }
+        val frames = counts.sum()
+        val padded = ((frames + 3) / 4) * 4
+        val mu = Array(1) { Array(melCount) { FloatArray(padded) } }
+        var frame = 0
+        for (token in counts.indices) {
+            repeat(counts[token]) {
+                for (mel in 0 until melCount) mu[0][mel][frame] = muX[mel * tokenIds.size + token]
+                frame++
+            }
+        }
+        val mask = Array(1) { Array(1) { FloatArray(padded).apply { fill(1f, 0, frames) } } }
+        val maskBatch = Array(2) { Array(1) { mask[0][0].copyOf() } }
+        val muBatch = Array(2) { batch ->
+            Array(melCount) { mel -> if (batch == 0) mu[0][mel].copyOf() else FloatArray(padded) }
+        }
+        val condBatch = arrayOf(cond, FloatArray(cond.size))
+        val x = Array(melCount) { mel -> FloatArray(padded) { gaussian(random) * 0.8f } }
+        repeat(8) { step ->
+            val t = step / 8f
+            val dt = 0.125f
+            val v0 = velocity(x, t, maskBatch, muBatch, condBatch)
+            val midpoint = Array(melCount) { mel ->
+                FloatArray(padded) { i -> x[mel][i] + 0.5f * dt * v0[mel][i] }
+            }
+            val vm = velocity(midpoint, t + 0.5f * dt, maskBatch, muBatch, condBatch)
+            for (mel in 0 until melCount) for (i in 0 until padded) x[mel][i] += dt * vm[mel][i]
+        }
+        val mel = Array(1) { Array(melCount) { index ->
+            FloatArray(frames) { i -> x[index][i] * melStd + melMean }
+        } }
+        return run(vocos, mapOf("mel" to tensor(mel)), listOf("wave")).single()
+    }
+
+    private fun velocity(
+        x: Array<FloatArray>, time: Float,
+        mask: Array<Array<FloatArray>>, mu: Array<Array<FloatArray>>, cond: Array<FloatArray>
+    ): Array<FloatArray> {
+        val noise = Array(2) { x.map { it.copyOf() }.toTypedArray() }
+        val values = run(flow, mapOf(
+            "noise" to tensor(noise),
+            "mask" to tensor(mask),
+            "mu" to tensor(mu),
+            "time" to tensor(floatArrayOf(time, time)),
+            "cond" to tensor(cond)
+        ), listOf("velocity")).single()
+        val padded = x[0].size
+        return Array(melCount) { mel ->
+            FloatArray(padded) { i ->
+                val conditional = values[mel * padded + i]
+                val unconditional = values[(melCount + mel) * padded + i]
+                unconditional + 1.5f * (conditional - unconditional)
+            }
+        }
+    }
+
+    private fun tensor(value: Any): OnnxTensor = OnnxTensor.createTensor(env, value)
+
+    private fun run(session: OrtSession, inputs: Map<String, OnnxTensor>, outputs: List<String>): List<FloatArray> {
+        try {
+            session.run(inputs, outputs.toSet()).use { result ->
+                return outputs.map { name -> flatten((result.get(name).get() as OnnxTensor).value) }
+            }
+        } finally {
+            inputs.values.forEach { runCatching { it.close() } }
+        }
+    }
+
+    private fun flatten(value: Any): FloatArray {
+        val output = ArrayList<Float>()
+        fun visit(item: Any) {
+            if (item is Number) output += item.toFloat()
+            else if (item.javaClass.isArray) {
+                for (index in 0 until ReflectArray.getLength(item)) visit(ReflectArray.get(item, index))
+            }
+        }
+        visit(value)
+        return output.toFloatArray()
+    }
+
+    private fun gaussian(random: Random): Float {
+        val u1 = random.nextFloat().coerceAtLeast(1e-7f)
+        val u2 = random.nextFloat()
+        return kotlin.math.sqrt(-2f * kotlin.math.ln(u1)) * kotlin.math.cos(2f * Math.PI.toFloat() * u2)
+    }
+
+    private fun normalize(raw: String): String {
+        var text = java.text.Normalizer.normalize(raw, java.text.Normalizer.Form.NFC)
+        text = Regex("([аеёиоуыэюяАЕЁИОУЫЭЮЯ])\\u0301").replace(text, "+$1")
+        text = text.replace(Regex("\\.{2,}|…"), ".")
+            .replace(Regex("(?<=[а-яё+])-(?=[а-яё+])", RegexOption.IGNORE_CASE), " ")
+            .replace(Regex("[^а-яёА-ЯЁ+ .,!?—:;\\s-]"), " ")
+            .replace(Regex("\\s+"), " ")
+            .replace(Regex("\\s+([.,!?:;])"), "$1")
+            .lowercase().trim()
+        return text
+    }
+
+    private fun splitChunks(text: String): List<String> {
+        val result = mutableListOf<String>()
+        Regex("(?<=[.!?])\\s+").split(text).forEach { sentence ->
+            var rest = sentence.trim()
+            while (rest.length > 170) {
+                val cut = rest.lastIndexOf(' ', 170).takeIf { it > 0 } ?: 170
+                result += rest.substring(0, cut).trim()
+                rest = rest.substring(cut).trim()
+            }
+            if (rest.isNotBlank()) result += rest
+        }
+        return result
+    }
+
+    private fun org.json.JSONArray.toFloatArray() = FloatArray(length()) { getDouble(it).toFloat() }
+
+    override fun close() {
+        runCatching { encoder.close() }
+        runCatching { flow.close() }
+        runCatching { vocos.close() }
+        runCatching { options.close() }
+    }
 }

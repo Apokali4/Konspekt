@@ -1,57 +1,41 @@
 package ru.apokali4.konspekt.speech
-
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
-
 class SpeechTextTest {
-    @Test
-    fun studyEntrySpeechContainsQuestionAnswerAndRecipe() {
+    @Test fun studyEntrySpeechContainsQuestionAnswerAndRecipe() {
         val spoken = buildStudyEntrySpeechText("4", "Виды рецептурных бланков", "Существует четыре типа бланков", "Rp.: Tab. Morphini")
         assertTrue(spoken.contains("Вопрос 4"))
         assertTrue(spoken.contains("Виды рецептурных бланков"))
         assertTrue(spoken.contains("Существует четыре типа бланков"))
         assertTrue(spoken.contains("Rp.: Tab. Morphini"))
     }
-
-    @Test
-    fun studyEntrySpeechDoesNotIncludeQuizOptions() {
+    @Test fun studyEntrySpeechDoesNotIncludeQuizOptions() {
         val spoken = buildStudyEntrySpeechText("1", "Предмет фармакологии", "Наука о лекарствах")
         assertFalse(spoken.contains("отвлекающий вариант"))
         assertFalse(spoken.contains("вариант ответа"))
     }
-
-    @Test
-    fun quizSpeechReadsQuestionAndEveryOptionInOrder() {
+    @Test fun quizSpeechReadsQuestionAndEveryOptionInOrder() {
         val spoken = buildQuizSpeechText("Что изучает фармакология?", listOf("Лекарства", "Анатомию", "Генетику", "Микробы"))
         assertTrue(spoken.indexOf("Что изучает") < spoken.indexOf("Вариант 1"))
         assertTrue(spoken.contains("Вариант 4. Микробы"))
     }
-
-    @Test
-    fun lectureSpeechIncludesItsFullText() {
+    @Test fun lectureSpeechIncludesItsFullText() {
         assertTrue(buildLectureSpeechText("Лекция 1", "Полный текст лекции").contains("Полный текст лекции"))
     }
-
-    @Test
-    fun longSpeechTextIsSplitWithoutDroppingWords() {
+    @Test fun glossarySpeechReadsBothTermAndDefinition() {
+        assertEquals("Миокард. Средний мышечный слой сердца", buildGlossarySpeechText("Миокард", "Средний мышечный слой сердца"))
+    }
+    @Test fun longSpeechTextIsSplitWithoutDroppingWords() {
         val source = "слово ".repeat(600).trim()
         val chunks = splitForSpeech(source, maxLength = 100)
         assertTrue(chunks.size > 1)
         assertTrue(chunks.all { it.length <= 100 })
         assertTrue(chunks.joinToString(" ") == source)
     }
-
-    @Test
-    fun blankSpeechTextProducesNoChunks() {
-        assertTrue(splitForSpeech("   \n  ").isEmpty())
-    }
-
-    @Test
-    fun excessiveNewlinesAreNormalizedAsActualLineBreaks() {
+    @Test fun blankSpeechTextProducesNoChunks() { assertTrue(splitForSpeech("   \n  ").isEmpty()) }
+    @Test fun excessiveNewlinesAreNormalizedAsActualLineBreaks() {
         assertEquals("Первая\n\nВторая", splitForSpeech("Первая\n\n\nВторая").single())
     }
-
-
 }

@@ -67,6 +67,7 @@ import ru.apokali4.konspekt.speech.SpeechController
 import ru.apokali4.konspekt.speech.buildStudyEntrySpeechText
 import ru.apokali4.konspekt.speech.buildLectureSpeechText
 import ru.apokali4.konspekt.speech.buildQuizSpeechText
+import ru.apokali4.konspekt.speech.buildGlossarySpeechText
 import ru.apokali4.konspekt.glass.GlassBackdrop
 import ru.apokali4.konspekt.glass.GlassQuality
 import ru.apokali4.konspekt.glass.GlassStyle
@@ -723,7 +724,11 @@ private fun StudyScreen(
                     items(matchingGlossary, key = { "search-glossary-${it.key}" }) { (term, definition) ->
                         UltraGlassSurface(Modifier.fillMaxWidth()) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Text(term, fontWeight = FontWeight.SemiBold)
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(term, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                                    SpeechButton(speechController, "glossary-search:$term",
+                                        buildGlossarySpeechText(term, definition))
+                                }
                                 Text(definition, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -802,6 +807,8 @@ private fun StudyScreen(
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(term, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                SpeechButton(speechController, "glossary:$term",
+                                    buildGlossarySpeechText(term, definition))
                             }
                             Text(definition, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                         }
