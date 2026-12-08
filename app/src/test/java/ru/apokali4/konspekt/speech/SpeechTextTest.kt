@@ -45,11 +45,11 @@ class SpeechTextTest {
 
     @Test
     fun blankSpeechTextProducesNoChunks() {
-        assertTrue(splitForSpeech("   \\n  ").isEmpty())
+        assertTrue(splitForSpeech("   \n  ").isEmpty())
     }
 
     @Test
     fun excessiveNewlinesAreNormalizedAsActualLineBreaks() {
-        assertEquals("Первая\\n\\nВторая", splitForSpeech("Первая\\n\\n\\nВторая").single())
+        assertEquals("Первая\n\nВторая", splitForSpeech("Первая\n\n\nВторая").single())
     }
 }
