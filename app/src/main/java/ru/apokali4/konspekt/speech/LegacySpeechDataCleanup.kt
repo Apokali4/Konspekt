@@ -8,12 +8,14 @@ import java.io.File
  */
 internal fun cleanupLegacySpeechData(filesDir: File, cacheDir: File): List<String> {
     val removed = mutableListOf<String>()
-    val legacyModelDirectory = File(filesDir, "tts")
-    if (legacyModelDirectory.exists()) {
-        check(legacyModelDirectory.deleteRecursively() || !legacyModelDirectory.exists()) {
-            "Could not remove legacy TTS model directory"
+    listOf("tts", "espeak-ng-data").forEach { directoryName ->
+        val legacyDirectory = File(filesDir, directoryName)
+        if (legacyDirectory.exists()) {
+            check(legacyDirectory.deleteRecursively() || !legacyDirectory.exists()) {
+                "Could not remove legacy speech data directory: $directoryName"
+            }
+            removed += "files/$directoryName"
         }
-        removed += "files/tts"
     }
 
     listOf("dmitri-int8.tar.bz2", "kat580-medium.tar.bz2").forEach { name ->
