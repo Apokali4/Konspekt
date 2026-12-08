@@ -206,6 +206,10 @@ jobs:
           "$APKSIGNER" verify --verbose "$APK"
           unzip -l "$APK" | grep -q 'assets/tts/kat580/ru_RU-kat580-medium.onnx'
           unzip -l "$APK" | grep -q 'assets/tts/kat580/tokens.txt'
+          unzip -l "$APK" | grep -q 'assets/espeak-ng-data/ru_dict'
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libpiper-phonemize-jni.so'
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libonnxruntime.so'
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libsherpa-onnx-jni.so'
           unzip -p "$APK" assets/tts/kat580/ru_RU-kat580-medium.onnx | wc -c | awk '$1 > 1000000 { ok=1 } END { exit !ok }'
           ZIPALIGN="$(find "$SDK_ROOT/build-tools" -type f -name zipalign -print -quit)"
           test -x "$ZIPALIGN"
