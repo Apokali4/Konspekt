@@ -60,6 +60,8 @@ jobs:
         run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:testDebugUnitTest --stacktrace --no-daemon
       - name: Android ONNX end-to-end instrumentation test
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          ANDROID_I_WANT_MY_TCG: "yes"
         with:
           api-level: 35
           target: google_apis
