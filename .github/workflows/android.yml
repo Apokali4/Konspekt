@@ -51,48 +51,14 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
-      - name: Set up Python for ONNX packaging
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-
-      - name: Verify environment, Python, source and bundled data
+      - name: Verify environment, source and bundled data
         run: |
           java -version
           gradle --version
           sdkmanager --list_installed
           adb version
-          python3 -m py_compile "$VERIFY_DIR/verify_native_project.py"
           cd "$VERIFY_DIR"
           python3 verify_native_project.py
-
-      - name: Convert and validate Kat580 Piper model for Sherpa-ONNX
-        run: |
-          python3 -m pip install --disable-pip-version-check onnx==1.17.0
-          mkdir -p "$GITHUB_WORKSPACE/voice-package"
-          curl -fL --retry 3 --retry-delay 2 \
-            https://huggingface.co/rraaww/ru_piper/resolve/ba4a8c7/ru_RU-kat580-medium.onnx \
-            -o "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx"
-          curl -fL --retry 3 --retry-delay 2 \
-            https://huggingface.co/rraaww/ru_piper/resolve/ba4a8c7/ru_RU-kat580-medium.onnx.json \
-            -o "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx.json"
-          curl -fL --retry 3 --retry-delay 2 \
-            https://www.apache.org/licenses/LICENSE-2.0.txt \
-            -o "$GITHUB_WORKSPACE/voice-package/LICENSE-2.0.txt"
-          python3 -m py_compile tools/prepare_kat580_model.py
-          python3 -m unittest tools/test_prepare_kat580_model.py
-          python3 tools/prepare_kat580_model.py \
-            --model "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx" \
-            --config "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx.json" \
-            --license "$GITHUB_WORKSPACE/voice-package/LICENSE-2.0.txt" \
-            --output "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
-          mkdir -p app/src/main/assets/tts
-          tar -xjf "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2" -C app/src/main/assets/tts
-          test -s app/src/main/assets/tts/kat580/ru_RU-kat580-medium.onnx
-          test -s app/src/main/assets/tts/kat580/tokens.txt
-          test -s app/src/main/assets/tts/kat580/model.sha256
-          tar -tjf "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
-          test -s "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
 
       - name: Download and verify Sherpa-ONNX Android runtime
         run: |
@@ -147,43 +113,6 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
-      - name: Set up Python for Kat580 release packaging
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-
-      - name: Prepare Kat580 voice package in release job
-        run: |
-          python3 -m pip install --disable-pip-version-check onnx==1.17.0
-          mkdir -p "$GITHUB_WORKSPACE/voice-package"
-          curl -fL --retry 3 --retry-delay 2 \
-            https://huggingface.co/rraaww/ru_piper/resolve/ba4a8c7/ru_RU-kat580-medium.onnx \
-            -o "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx"
-          curl -fL --retry 3 --retry-delay 2 \
-            https://huggingface.co/rraaww/ru_piper/resolve/ba4a8c7/ru_RU-kat580-medium.onnx.json \
-            -o "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx.json"
-          curl -fL --retry 3 --retry-delay 2 \
-            https://www.apache.org/licenses/LICENSE-2.0.txt \
-            -o "$GITHUB_WORKSPACE/voice-package/LICENSE-2.0.txt"
-          python3 -m py_compile tools/prepare_kat580_model.py
-          python3 -m unittest tools/test_prepare_kat580_model.py
-          python3 tools/prepare_kat580_model.py \
-            --model "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx" \
-            --config "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx.json" \
-            --license "$GITHUB_WORKSPACE/voice-package/LICENSE-2.0.txt" \
-            --output "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
-          mkdir -p app/src/main/assets/tts
-          tar -xjf "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2" -C app/src/main/assets/tts
-          test -s app/src/main/assets/tts/kat580/ru_RU-kat580-medium.onnx
-          test -s app/src/main/assets/tts/kat580/tokens.txt
-          test -s app/src/main/assets/tts/kat580/model.sha256
-
-      - name: Verify prepared Kat580 package
-        run: |
-          test -s voice-package/kat580-medium.tar.bz2
-          tar -tjf voice-package/kat580-medium.tar.bz2
-          ls -lh voice-package/kat580-medium.tar.bz2
-
       - name: Download and verify Sherpa-ONNX Android runtime
         run: |
           mkdir -p "$GITHUB_WORKSPACE/app/libs"
@@ -204,13 +133,10 @@ jobs:
           APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print -quit)"
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose "$APK"
-          unzip -l "$APK" | grep -q 'assets/tts/kat580/ru_RU-kat580-medium.onnx'
-          unzip -l "$APK" | grep -q 'assets/tts/kat580/tokens.txt'
           unzip -l "$APK" | grep -q 'assets/espeak-ng-data/ru_dict'
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libpiper-phonemize-jni.so'
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libonnxruntime.so'
           unzip -l "$APK" | grep -q 'lib/arm64-v8a/libsherpa-onnx-jni.so'
-          unzip -p "$APK" assets/tts/kat580/ru_RU-kat580-medium.onnx | wc -c | awk '$1 > 1000000 { ok=1 } END { exit !ok }'
           ZIPALIGN="$(find "$SDK_ROOT/build-tools" -type f -name zipalign -print -quit)"
           test -x "$ZIPALIGN"
           "$ZIPALIGN" -c -v 4 "$APK"
