@@ -23,7 +23,7 @@ internal fun resolvePiperLanguage(modelLanguage: String, fallback: String = "ru"
     val normalized = modelLanguage.trim().lowercase().replace('_', '-')
     return when {
         normalized.isBlank() -> fallback
-        normalized == "rus" || normalized == "ru" || normalized.startsWith("ru-") -> "ru"
+        normalized == "rus" || normalized == "russian" || normalized == "ru" || normalized.startsWith("ru-") -> "ru"
         else -> normalized
     }
 }
