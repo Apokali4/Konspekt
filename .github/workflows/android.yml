@@ -36,12 +36,12 @@ jobs:
             test -s "$DEST/$FILE"
           done
           cat > app/src/main/assets/mattts/LICENSE.txt <<'MODEL_LICENSE_NOTICE'
-Mat-TTS v1 model by matreek.
-License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0).
-License text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
-Model source: https://huggingface.co/matreek/mat-tts-v1
-Use, redistribution and adaptations must comply with the non-commercial, attribution and share-alike terms.
-MODEL_LICENSE_NOTICE
+          Mat-TTS v1 model by matreek.
+          License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0).
+          License text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+          Model source: https://huggingface.co/matreek/mat-tts-v1
+          Use, redistribution and adaptations must comply with the non-commercial, attribution and share-alike terms.
+          MODEL_LICENSE_NOTICE
       - name: Validate Mat-TTS reference inference
         run: |
           python3 -m pip install --user --disable-pip-version-check numpy onnxruntime soundfile huggingface_hub
@@ -83,12 +83,12 @@ MODEL_LICENSE_NOTICE
             test -s "$DEST/$FILE"
           done
           cat > app/src/main/assets/mattts/LICENSE.txt <<'MODEL_LICENSE_NOTICE'
-Mat-TTS v1 model by matreek.
-License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0).
-License text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
-Model source: https://huggingface.co/matreek/mat-tts-v1
-Use, redistribution and adaptations must comply with the non-commercial, attribution and share-alike terms.
-MODEL_LICENSE_NOTICE
+          Mat-TTS v1 model by matreek.
+          License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0).
+          License text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+          Model source: https://huggingface.co/matreek/mat-tts-v1
+          Use, redistribution and adaptations must comply with the non-commercial, attribution and share-alike terms.
+          MODEL_LICENSE_NOTICE
       - name: Build optimized release APK
         run: ./gradlew :app:assembleRelease --stacktrace --no-daemon
       - name: Verify APK, Mat-TTS assets and signature
