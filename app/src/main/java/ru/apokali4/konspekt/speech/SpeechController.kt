@@ -45,6 +45,7 @@ class SpeechController(context: Context) {
     private var generation = 0
 
     fun preload() {
+        SpeechDiagnostics.mark("preload_requested ready=$ready loading=$loading")
         if (ready || loading) return
         loadingState.value = true
         unavailableState.value = false
@@ -61,10 +62,13 @@ class SpeechController(context: Context) {
                                 }
                             }
                         }
+                    SpeechDiagnostics.mark("models_copied creating_onnx_sessions")
                     MatTtsEngine(dir)
                 }
+                SpeechDiagnostics.mark("engine_ready")
                 readyState.value = true
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                SpeechDiagnostics.recordFailure("preload", failure)
                 unavailableState.value = true
                 readyState.value = false
             } finally {
@@ -82,6 +86,7 @@ class SpeechController(context: Context) {
         loadingState.value = true
         speechJob = scope.launch {
             try {
+                SpeechDiagnostics.mark("speech_tap id=$id chars=${text.length}")
                 // Keep the first tap: wait for the one-time local model initialization.
                 if (!ready) {
                     preload()
@@ -89,10 +94,13 @@ class SpeechController(context: Context) {
                 }
                 if (token != generation) return@launch
                 check(ready && engine != null) { "Не удалось подготовить локальный голос" }
+                SpeechDiagnostics.mark("synthesis_start")
                 withContext(Dispatchers.Default) { play(text) }
+                SpeechDiagnostics.mark("playback_finished")
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
+                SpeechDiagnostics.recordFailure("toggle_or_playback", failure)
                 unavailableState.value = true
             } finally {
                 if (token == generation) {
@@ -119,7 +127,9 @@ class SpeechController(context: Context) {
             .setBufferSizeInBytes(minimum * 2)
             .setTransferMode(AudioTrack.MODE_STREAM).build()
         playback = track
+        SpeechDiagnostics.mark("audio_track_created state=${track.state}")
         track.play()
+        SpeechDiagnostics.mark("audio_track_playing")
         checkNotNull(engine).synthesize(text) { samples ->
             val pcm = ShortArray(samples.size) { i ->
                 (samples[i].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
@@ -200,7 +210,9 @@ private class MatTtsEngine(private val dir: File) : AutoCloseable {
         val random = Random(42)
         chunks.forEachIndexed { index, chunk ->
             if (index > 0) onAudioChunk(FloatArray((sampleRate * 0.22f).toInt()))
+            SpeechDiagnostics.mark("synthesize_chunk index=${index + 1}/${chunks.size} chars=${chunk.length}")
             val audio = synthesizeChunk(chunk, condition, random)
+            SpeechDiagnostics.mark("chunk_ready index=${index + 1} samples=${audio.size}")
             val peak = audio.maxOfOrNull { kotlin.math.abs(it) } ?: 0f
             if (peak > 1f) for (i in audio.indices) audio[i] /= peak
             onAudioChunk(audio)
@@ -217,11 +229,13 @@ private class MatTtsEngine(private val dir: File) : AutoCloseable {
             }
         }
         val tokenIds = ids.toLongArray()
+        SpeechDiagnostics.mark("onnx_encoder_start")
         val encoded = run(encoder, mapOf(
             "ids" to tensor(arrayOf(tokenIds)),
             "lengths" to tensor(longArrayOf(tokenIds.size.toLong())),
             "cond" to tensor(arrayOf(cond))
         ), listOf("mu", "duration"))
+        SpeechDiagnostics.mark("onnx_encoder_done")
         val muX = encoded[0]
         val logDuration = encoded[1]
         val counts = IntArray(tokenIds.size) { index ->
@@ -257,7 +271,10 @@ private class MatTtsEngine(private val dir: File) : AutoCloseable {
         val mel = Array(1) { Array(melCount) { index ->
             FloatArray(frames) { i -> x[index][i] * melStd + melMean }
         } }
-        return run(vocos, mapOf("mel" to tensor(mel)), listOf("wave")).single()
+        SpeechDiagnostics.mark("onnx_vocos_start frames=$frames")
+        val wave = run(vocos, mapOf("mel" to tensor(mel)), listOf("wave")).single()
+        SpeechDiagnostics.mark("onnx_vocos_done samples=${wave.size}")
+        return wave
     }
 
     private fun velocity(
@@ -332,4 +349,13 @@ private class MatTtsEngine(private val dir: File) : AutoCloseable {
         runCatching { vocos.close() }
         runCatching { options.close() }
     }
+}
+
+/** Local-only crash breadcrumbs for offline speech diagnostics. */
+object SpeechDiagnostics {
+    @Volatile private var logFile: File? = null
+    fun initialize(context: Context) { logFile = File(context.applicationContext.filesDir, "speech-crash.log"); mark("app_started") }
+    @Synchronized fun mark(stage: String) { runCatching { val f = logFile ?: return; f.appendText("${System.currentTimeMillis()} | ${stage.replace('|', '/')}\n", Charsets.UTF_8) } }
+    @Synchronized fun recordFailure(stage: String, error: Throwable) { runCatching { val f = logFile ?: return; f.appendText("${System.currentTimeMillis()} | FAILURE: $stage | ${error.javaClass.name}: ${error.message}\n${error.stackTraceToString().take(12000)}\n", Charsets.UTF_8) } }
+    fun report(): String = runCatching { val f = logFile; if (f == null || !f.exists()) "Журнал пока пуст." else f.readText(Charsets.UTF_8).takeLast(16000) }.getOrDefault("Не удалось прочитать журнал.")
 }
