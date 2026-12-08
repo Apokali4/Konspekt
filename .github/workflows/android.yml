@@ -54,6 +54,12 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
+      - name: Set up Python for ONNX packaging
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+
       - name: Verify environment, Python, source and bundled data
         run: |
           java -version
