@@ -70,7 +70,7 @@ class SpeechController(context: Context) {
             try {
                 if (!isModelComplete()) {
                     loadingState.value = true
-                    withContext(Dispatchers.IO) { downloadAndInstallModel() }
+                    withContext(Dispatchers.IO) { installBundledModel() }
                 }
 
                 val chunks = splitForSpeech(text)
@@ -190,7 +190,7 @@ class SpeechController(context: Context) {
         } == true && File(dir, "tokens.txt").let { it.isFile && it.length() > 100L } && File(dir, "model.sha256").isFile
     }
 
-    private fun downloadAndInstallModel() {
+    private fun installBundledModel() {
         val root = File(appContext.filesDir, "tts")
         val staging = File(root, ".kat580-staging")
         val target = File(root, "kat580")
