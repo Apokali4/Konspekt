@@ -10,6 +10,7 @@ android {
         applicationId = "ru.apokali4.konspekt"
         minSdk = 31
         targetSdk = 36
+        ndk { abiFilters += "arm64-v8a" }
         versionCode = 20000
         versionName = "2.0.0-native"
     }
@@ -44,6 +45,9 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    implementation(files("libs/sherpa-onnx-2.0.3.aar"))
+    implementation("com.github.csukuangfj.piper-phonemize:piper-phonemize:v1.6.1")
+    implementation("org.apache.commons:commons-compress:1.28.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
