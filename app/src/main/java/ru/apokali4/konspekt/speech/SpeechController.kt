@@ -29,6 +29,7 @@ import java.io.BufferedInputStream
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 /**
  * Offline Russian speech: Sherpa-ONNX VITS + Piper phonemizer.
@@ -202,6 +203,7 @@ class SpeechController(context: Context) {
             } finally {
                 connection.disconnect()
             }
+            check(sha256(archive) == MODEL_SHA256) { "Контрольная сумма голоса Дмитрий не совпала" }
 
             staging.deleteRecursively()
             staging.mkdirs()
@@ -303,11 +305,26 @@ class SpeechController(context: Context) {
         }
     }
 
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+    }
+
     companion object {
         private const val TAG = "KonspektSpeech"
         private const val MODEL_DIRECTORY = "tts/dmitri"
         private const val MIN_MODEL_BYTES = 1_000_000L
         private const val MODEL_URL =
             "https://github.com/AndyShaman/BYDMate/releases/download/tts-voices-v2/vits-piper-ru_RU-dmitri-medium-int8.tar.bz2"
+        private const val MODEL_SHA256 =
+            "29348a33ec521bb88ae466270d89223a0cd7bc57597e3c3581a5a4a40c81abd6"
     }
 }
