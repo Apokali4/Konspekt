@@ -76,17 +76,20 @@ class SpeechController(context: Context) {
     fun toggle(id: String, text: String) {
         if (activeId == id) { stop(); return }
         if (text.isBlank()) return
-        if (!ready) { preload(); return }
         stop()
         val token = generation
         activeIdState.value = id
         loadingState.value = true
         speechJob = scope.launch {
             try {
-                val audio = withContext(Dispatchers.Default) { checkNotNull(engine).synthesize(text) }
+                // Keep the first tap: wait for the one-time local model initialization.
+                if (!ready) {
+                    preload()
+                    loadJob?.join()
+                }
                 if (token != generation) return@launch
-                loadingState.value = false
-                withContext(Dispatchers.IO) { play(audio) }
+                check(ready && engine != null) { "Не удалось подготовить локальный голос" }
+                withContext(Dispatchers.Default) { play(text) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -101,30 +104,34 @@ class SpeechController(context: Context) {
         }
     }
 
-    private fun play(samples: FloatArray) {
-        val pcm = ShortArray(samples.size) { i ->
-            (samples[i].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
-        }
+    /** Synthesizes and plays one bounded text fragment at a time. */
+    private fun play(text: String) {
+        val sampleRate = 24_000
         val minimum = AudioTrack.getMinBufferSize(
-            24_000, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT
+            sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT
         ).coerceAtLeast(4096)
         val track = AudioTrack.Builder()
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-            .setAudioFormat(AudioFormat.Builder().setSampleRate(24_000)
+            .setAudioFormat(AudioFormat.Builder().setSampleRate(sampleRate)
                 .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                 .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
             .setBufferSizeInBytes(minimum * 2)
             .setTransferMode(AudioTrack.MODE_STREAM).build()
         playback = track
         track.play()
-        var offset = 0
-        while (offset < pcm.size) {
-            val written = track.write(pcm, offset, min(4096, pcm.size - offset))
-            if (written <= 0) break
-            offset += written
+        checkNotNull(engine).synthesize(text) { samples ->
+            val pcm = ShortArray(samples.size) { i ->
+                (samples[i].coerceIn(-1f, 1f) * Short.MAX_VALUE).toInt().toShort()
+            }
+            var offset = 0
+            while (offset < pcm.size) {
+                val written = track.write(pcm, offset, min(4096, pcm.size - offset))
+                check(written > 0) { "Не удалось передать звук в AudioTrack" }
+                offset += written
+            }
         }
-        if (offset == pcm.size) track.stop()
+        track.stop()
     }
 
     private fun releasePlayback() {
@@ -181,27 +188,23 @@ private class MatTtsEngine(private val dir: File) : AutoCloseable {
         }
     }
 
-    fun synthesize(input: String): FloatArray {
+    fun synthesize(input: String, onAudioChunk: (FloatArray) -> Unit) {
         val normalized = normalize(input)
         require(normalized.any { it in 'а'..'я' || it == 'ё' }) { "Для русской озвучки нужен русский текст" }
         val stressed = Regex("[а-яё+]+").replace(normalized) { match ->
             if ('+' in match.value) match.value else stress[match.value] ?: match.value
         }
-        val chunks = splitChunks(stressed)
+        val chunks = splitForSpeech(stressed, maxLength = 170)
         require(chunks.isNotEmpty()) { "Нет текста для синтеза" }
         val condition = FloatArray(192) { speaker[it] + style[it] }
         val random = Random(42)
-        val pieces = ArrayList<FloatArray>()
         chunks.forEachIndexed { index, chunk ->
-            if (index > 0) pieces += FloatArray((sampleRate * 0.22f).toInt())
-            pieces += synthesizeChunk(chunk, condition, random)
+            if (index > 0) onAudioChunk(FloatArray((sampleRate * 0.22f).toInt()))
+            val audio = synthesizeChunk(chunk, condition, random)
+            val peak = audio.maxOfOrNull { kotlin.math.abs(it) } ?: 0f
+            if (peak > 1f) for (i in audio.indices) audio[i] /= peak
+            onAudioChunk(audio)
         }
-        val audio = FloatArray(pieces.sumOf { it.size })
-        var offset = 0
-        pieces.forEach { piece -> piece.copyInto(audio, offset); offset += piece.size }
-        val peak = audio.maxOfOrNull { kotlin.math.abs(it) } ?: 0f
-        if (peak > 1f) for (i in audio.indices) audio[i] /= peak
-        return audio
     }
 
     private fun synthesizeChunk(text: String, cond: FloatArray, random: Random): FloatArray {
@@ -319,20 +322,6 @@ private class MatTtsEngine(private val dir: File) : AutoCloseable {
             .replace(Regex("\\s+([.,!?:;])"), "$1")
             .lowercase().trim()
         return text
-    }
-
-    private fun splitChunks(text: String): List<String> {
-        val result = mutableListOf<String>()
-        Regex("(?<=[.!?])\\s+").split(text).forEach { sentence ->
-            var rest = sentence.trim()
-            while (rest.length > 170) {
-                val cut = rest.lastIndexOf(' ', 170).takeIf { it > 0 } ?: 170
-                result += rest.substring(0, cut).trim()
-                rest = rest.substring(cut).trim()
-            }
-            if (rest.isNotBlank()) result += rest
-        }
-        return result
     }
 
     private fun org.json.JSONArray.toFloatArray() = FloatArray(length()) { getDouble(it).toFloat() }
