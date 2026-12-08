@@ -28,6 +28,7 @@ def main() -> None:
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
 
+    args.output.parent.mkdir(parents=True, exist_ok=True)
     config = json.loads(args.config.read_text(encoding="utf-8"))
     required = ("phoneme_id_map", "language", "espeak", "num_speakers", "audio")
     missing = [key for key in required if key not in config]
@@ -42,7 +43,7 @@ def main() -> None:
     used_ids: set[int] = set()
     with tokens_path.open("w", encoding="utf-8", newline="\n") as tokens:
         for phoneme, ids in phoneme_map.items():
-            if not isinstance(ids, list) or len(ids) != 1:
+            if not isinstance(ids, list) or not ids:
                 raise SystemExit(f"Unexpected phoneme id mapping for {phoneme!r}: {ids!r}")
             token_id = int(ids[0])
             if token_id in used_ids:
@@ -79,7 +80,6 @@ def main() -> None:
     onnx.save(model, str(args.model))
 
     model_hash = sha256(args.model)
-    args.output.parent.mkdir(parents=True, exist_ok=True)
     with tarfile.open(args.output, "w:bz2") as archive:
         archive.add(args.model, arcname="kat580/ru_RU-kat580-medium.onnx")
         archive.add(tokens_path, arcname="kat580/tokens.txt")
