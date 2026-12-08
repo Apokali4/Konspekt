@@ -10,9 +10,6 @@ fun buildStudyEntrySpeechText(number: String, question: String, answer: String, 
 fun buildLectureSpeechText(title: String, text: String): String =
     listOf(title.trim(), text.trim()).filter { it.isNotBlank() }.joinToString(". ")
 
-fun buildGlossarySpeechText(term: String, definition: String): String =
-    listOf(term.trim(), definition.trim()).filter { it.isNotBlank() }.joinToString(". ")
-
 fun buildQuizSpeechText(question: String, options: List<String>): String =
     buildString {
         append(question.trim())
@@ -20,3 +17,43 @@ fun buildQuizSpeechText(question: String, options: List<String>): String =
             if (option.isNotBlank()) append(". Вариант ").append(index + 1).append(". ").append(option.trim())
         }
     }
+
+/** Splits long passages into bounded synthesis requests without dropping words. */
+internal fun splitForSpeech(text: String, maxLength: Int = 1_200): List<String> {
+    require(maxLength > 0) { "maxLength must be positive" }
+    val normalized = text.replace(Regex("[\\t ]+"), " ")
+        .replace(Regex("\\n{3,}"), "\\n\\n")
+        .trim()
+    if (normalized.isBlank()) return emptyList()
+    if (normalized.length <= maxLength) return listOf(normalized)
+
+    val chunks = mutableListOf<String>()
+    var current = StringBuilder()
+
+    fun flushCurrent() {
+        if (current.isNotEmpty()) {
+            chunks += current.toString()
+            current = StringBuilder()
+        }
+    }
+
+    val sentences = normalized.split(Regex("(?<=[.!?;:])\\s+"))
+    for (sentence in sentences) {
+        var remaining = sentence
+        while (remaining.length > maxLength) {
+            flushCurrent()
+            val splitAt = remaining.lastIndexOf(' ', maxLength).takeIf { it > 0 } ?: maxLength
+            chunks += remaining.substring(0, splitAt).trim()
+            remaining = remaining.substring(splitAt).trim()
+        }
+        if (remaining.isNotBlank()) {
+            if (current.isNotEmpty() && current.length + remaining.length + 1 > maxLength) {
+                flushCurrent()
+            }
+            if (current.isNotEmpty()) current.append(' ')
+            current.append(remaining)
+        }
+    }
+    flushCurrent()
+    return chunks
+}
