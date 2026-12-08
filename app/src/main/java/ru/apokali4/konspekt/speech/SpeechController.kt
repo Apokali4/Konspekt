@@ -23,11 +23,18 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
+import java.io.BufferedInputStream
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
 
 /**
  * Offline Russian speech: Sherpa-ONNX VITS + Piper phonemizer.
- * The Kat580 model is loaded directly from APK assets through Sherpa-ONNX AssetManager.
- * No model extraction, persistent copy, or network access is required.
+ * The voice archive is downloaded once into app-private storage; no cloud TTS
+ * service and no Android system voice pack are used.
  */
 class SpeechController(context: Context) {
     private val appContext = context.applicationContext
@@ -46,6 +53,7 @@ class SpeechController(context: Context) {
 
     @Volatile private var tts: OfflineTts? = null
     @Volatile private var activeTrack: AudioTrack? = null
+    private var phonemizerInitialized = false
     private var speechJob: Job? = null
     @Volatile private var generation = 0L
 
@@ -65,6 +73,12 @@ class SpeechController(context: Context) {
 
         speechJob = scope.launch {
             try {
+                withContext(Dispatchers.IO) { cleanupLegacySpeechData(appContext.filesDir, appContext.cacheDir) }
+                if (!isModelComplete()) {
+                    loadingState.value = true
+                    withContext(Dispatchers.IO) { downloadAndInstallModel() }
+                }
+
                 val chunks = splitForSpeech(text)
                 check(chunks.isNotEmpty()) { "Нет текста для озвучки" }
                 Log.i(TAG, "Speech text prepared: ${chunks.size} chunk(s)")
@@ -109,8 +123,7 @@ class SpeechController(context: Context) {
                     unavailableState.value = true
                     Log.e(TAG, "Offline speech failed", failure)
                     val reason = failure.message?.takeIf { it.isNotBlank() } ?: failure.javaClass.simpleName
-                    Log.e(TAG, "Kat580 diagnostic: $reason", failure)
-                    Toast.makeText(appContext, "Озвучка Kat580: $reason", Toast.LENGTH_LONG).show()
+                    Toast.makeText(appContext, "Не удалось запустить озвучку: $reason", Toast.LENGTH_LONG).show()
                 }
             } finally {
                 if (requestGeneration == generation) {
@@ -149,48 +162,125 @@ class SpeechController(context: Context) {
 
     private fun getOrCreateEngine(): OfflineTts {
         tts?.let { return it }
-        synchronized(legacyCleanupLock) {
-            if (!legacySpeechDataCleaned) {
-                val removed = cleanupLegacySpeechData(appContext.filesDir, appContext.cacheDir)
-                legacySpeechDataCleaned = true
-                if (removed.isNotEmpty()) {
-                    Log.i(TAG, "Removed legacy speech data: " + removed.joinToString())
-                }
-            }
-        }
         if (!processPhonemizerInitialized) {
             synchronized(phonemizerInitializationLock) {
                 if (!processPhonemizerInitialized) {
-                    Log.i(TAG, "Initializing Piper phonemizer")
                     val sampleRate = piperPhonemizeInitialize(appContext)
                     check(sampleRate > 0) {
                         "Piper не смог инициализировать espeak-ng-data (код: $sampleRate)"
                     }
                     processPhonemizerInitialized = true
-                    Log.i(TAG, "Piper phonemizer initialized: sampleRate=$sampleRate")
                 }
             }
         }
 
-        val modelAsset = "$MODEL_ASSET_DIRECTORY/ru_RU-kat580-medium.onnx"
-        val tokensAsset = "$MODEL_ASSET_DIRECTORY/tokens.txt"
+        val modelDir = File(appContext.filesDir, MODEL_DIRECTORY)
+        val model = modelDir.listFiles()
+            ?.firstOrNull { it.isFile && it.extension.equals("onnx", ignoreCase = true) && !it.name.startsWith("._") }
+            ?: error("Файл голосовой модели Дмитрий не найден")
+        val tokens = File(modelDir, "tokens.txt")
+        check(tokens.isFile) { "В архиве голоса отсутствует tokens.txt" }
 
-        Log.i(TAG, "Initializing Sherpa-ONNX Kat580 directly from APK assets")
+        Log.i(TAG, "Initializing Sherpa-ONNX voice model: ${model.name}")
         return OfflineTts(
-            assetManager = appContext.assets,
             config = OfflineTtsConfig(
                 model = OfflineTtsModelConfig(
                     vits = OfflineTtsVitsModelConfig(
-                        model = modelAsset,
-                        tokens = tokensAsset
+                        model = model.absolutePath,
+                        tokens = tokens.absolutePath
                     ),
                     numThreads = 2,
                     provider = "cpu"
                 )
             )
-        ).also {
-            tts = it
-            Log.i(TAG, "Sherpa-ONNX Kat580 engine initialized")
+        ).also { tts = it }
+    }
+
+    private fun isModelComplete(): Boolean {
+        val dir = File(appContext.filesDir, MODEL_DIRECTORY)
+        return dir.listFiles()?.any {
+            it.isFile && it.extension.equals("onnx", ignoreCase = true) &&
+                !it.name.startsWith("._") && it.length() > MIN_MODEL_BYTES
+        } == true && File(dir, "tokens.txt").let { it.isFile && it.length() > 100L }
+    }
+
+    private fun downloadAndInstallModel() {
+        val archive = File(appContext.cacheDir, "dmitri-int8.tar.bz2")
+        val root = File(appContext.filesDir, "tts")
+        val staging = File(root, ".dmitri-staging")
+        val target = File(root, "dmitri")
+        root.mkdirs()
+        try {
+            val connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 20_000
+                readTimeout = 120_000
+                instanceFollowRedirects = true
+                requestMethod = "GET"
+            }
+            try {
+                connection.connect()
+                check(connection.responseCode in 200..299) {
+                    "Не удалось скачать голос Дмитрий: HTTP ${connection.responseCode}"
+                }
+                connection.inputStream.use { input ->
+                    archive.outputStream().buffered().use { output -> input.copyTo(output) }
+                }
+            } finally {
+                connection.disconnect()
+            }
+            Log.i(TAG, "Voice archive downloaded: ${archive.length()} bytes")
+            check(sha256(archive) == MODEL_SHA256) { "Контрольная сумма голоса Дмитрий не совпала" }
+
+            staging.deleteRecursively()
+            staging.mkdirs()
+            extractModelArchive(archive, staging)
+            check(staging.listFiles()?.any {
+                it.isFile && it.extension.equals("onnx", ignoreCase = true) &&
+                    !it.name.startsWith("._") && it.length() > MIN_MODEL_BYTES
+            } == true) { "В архиве Дмитрий нет корректной ONNX-модели" }
+            check(File(staging, "tokens.txt").let { it.isFile && it.length() > 100L }) {
+                "В архиве Дмитрий отсутствует tokens.txt"
+            }
+
+            val backup = File(root, ".dmitri-old")
+            backup.deleteRecursively()
+            if (target.exists()) check(target.renameTo(backup)) { "Не удалось сохранить прежнюю модель" }
+            if (!staging.renameTo(target)) {
+                if (backup.exists()) backup.renameTo(target)
+                error("Не удалось установить голосовую модель")
+            }
+            backup.deleteRecursively()
+        } finally {
+            archive.delete()
+            staging.deleteRecursively()
+        }
+    }
+
+    private fun extractModelArchive(archive: File, target: File) {
+        val canonicalTarget = target.canonicalFile
+        BZip2CompressorInputStream(BufferedInputStream(archive.inputStream())).use { bzip ->
+            TarArchiveInputStream(bzip).use { tar ->
+                var entry = tar.nextEntry
+                while (entry != null) {
+                    val relative = entry.name.substringAfter('/', "")
+                    if (relative.isNotBlank() && !relative.startsWith("espeak-ng-data/")) {
+                        val output = File(target, relative)
+                        val canonicalOutput = output.canonicalFile
+                        check(
+                            canonicalOutput.path == canonicalTarget.path ||
+                                canonicalOutput.path.startsWith(canonicalTarget.path + File.separator)
+                        ) { "Недопустимый путь в архиве голосовой модели" }
+
+                        if (entry.isDirectory) {
+                            output.mkdirs()
+                        } else if (entry.isFile && !entry.isSymbolicLink && !entry.isLink) {
+                            output.parentFile?.mkdirs()
+                            output.outputStream().buffered().use { tar.copyTo(it) }
+                        }
+                    }
+                    entry = tar.nextEntry
+                }
+            }
         }
     }
 
@@ -241,16 +331,28 @@ class SpeechController(context: Context) {
         }
     }
 
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
+    }
+
     companion object {
         private const val TAG = "KonspektSpeech"
-        private const val MODEL_ASSET_DIRECTORY = "tts/kat580"
+        private const val MODEL_DIRECTORY = "tts/dmitri"
+        private const val MIN_MODEL_BYTES = 1_000_000L
         private val phonemizerInitializationLock = Any()
-        private val legacyCleanupLock = Any()
-
-        @Volatile
-        private var processPhonemizerInitialized = false
-
-        @Volatile
-        private var legacySpeechDataCleaned = false
+        @Volatile private var processPhonemizerInitialized = false
+        private const val MODEL_URL =
+            "https://github.com/AndyShaman/BYDMate/releases/download/tts-voices-v2/vits-piper-ru_RU-dmitri-medium-int8.tar.bz2"
+        private const val MODEL_SHA256 =
+            "29348a33ec521bb88ae466270d89223a0cd7bc57597e3c3581a5a4a40c81abd6"
     }
 }
