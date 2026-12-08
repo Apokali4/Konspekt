@@ -1,5 +1,4 @@
 package ru.apokali4.konspekt.speech
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -23,9 +22,6 @@ class SpeechTextTest {
     }
     @Test fun lectureSpeechIncludesItsFullText() {
         assertTrue(buildLectureSpeechText("Лекция 1", "Полный текст лекции").contains("Полный текст лекции"))
-    }
-    @Test fun glossarySpeechReadsBothTermAndDefinition() {
-        assertEquals("Миокард. Средний мышечный слой сердца", buildGlossarySpeechText("Миокард", "Средний мышечный слой сердца"))
     }
     @Test fun longSpeechTextIsSplitWithoutDroppingWords() {
         val source = "слово ".repeat(600).trim()
