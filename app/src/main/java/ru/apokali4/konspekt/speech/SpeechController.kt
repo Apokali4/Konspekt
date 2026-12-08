@@ -27,14 +27,12 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.io.BufferedInputStream
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 
 /**
  * Offline Russian speech: Sherpa-ONNX VITS + Piper phonemizer.
- * The voice archive is downloaded once into app-private storage; no cloud TTS
- * service and no Android system voice pack are used.
+ * The verified Dmitri voice archive is bundled in APK assets and installed
+ * into app-private storage on first use. Runtime network access is not used.
  */
 class SpeechController(context: Context) {
     private val appContext = context.applicationContext
@@ -211,24 +209,10 @@ class SpeechController(context: Context) {
         val target = File(root, "dmitri")
         root.mkdirs()
         try {
-            val connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 20_000
-                readTimeout = 120_000
-                instanceFollowRedirects = true
-                requestMethod = "GET"
+            appContext.assets.open(MODEL_ASSET).use { input ->
+                archive.outputStream().buffered().use { output -> input.copyTo(output) }
             }
-            try {
-                connection.connect()
-                check(connection.responseCode in 200..299) {
-                    "Не удалось скачать голос Дмитрий: HTTP ${connection.responseCode}"
-                }
-                connection.inputStream.use { input ->
-                    archive.outputStream().buffered().use { output -> input.copyTo(output) }
-                }
-            } finally {
-                connection.disconnect()
-            }
-            Log.i(TAG, "Voice archive downloaded: ${archive.length()} bytes")
+            Log.i(TAG, "Bundled Dmitri voice archive copied: ${archive.length()} bytes")
             check(sha256(archive) == MODEL_SHA256) { "Контрольная сумма голоса Дмитрий не совпала" }
 
             staging.deleteRecursively()
@@ -350,8 +334,7 @@ class SpeechController(context: Context) {
         private const val MIN_MODEL_BYTES = 1_000_000L
         private val phonemizerInitializationLock = Any()
         @Volatile private var processPhonemizerInitialized = false
-        private const val MODEL_URL =
-            "https://github.com/AndyShaman/BYDMate/releases/download/tts-voices-v2/vits-piper-ru_RU-dmitri-medium-int8.tar.bz2"
+        private const val MODEL_ASSET = "dmitri-int8.tar.bz2"
         private const val MODEL_SHA256 =
             "29348a33ec521bb88ae466270d89223a0cd7bc57597e3c3581a5a4a40c81abd6"
     }
