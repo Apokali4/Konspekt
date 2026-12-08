@@ -25,6 +25,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
+import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.File
 import java.net.HttpURLConnection
@@ -201,11 +202,15 @@ class SpeechController(context: Context) {
         val target = File(root, "kat580")
         root.mkdirs()
         try {
-            val connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
+            val assetId = resolveVoiceAssetId()
+            val connection = (URL("$GITHUB_API/releases/assets/$assetId").openConnection() as HttpURLConnection).apply {
                 connectTimeout = 20_000
                 readTimeout = 300_000
                 instanceFollowRedirects = true
                 requestMethod = "GET"
+                setRequestProperty("Accept", "application/octet-stream")
+                setRequestProperty("User-Agent", "Konspekt-Android")
+                setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
             }
             try {
                 connection.connect()
@@ -250,6 +255,35 @@ class SpeechController(context: Context) {
         } finally {
             archive.delete()
             staging.deleteRecursively()
+        }
+    }
+
+    private fun resolveVoiceAssetId(): Long {
+        val metadataConnection = (URL("$GITHUB_API/releases/tags/$RELEASE_TAG").openConnection() as HttpURLConnection).apply {
+            connectTimeout = 20_000
+            readTimeout = 30_000
+            instanceFollowRedirects = true
+            requestMethod = "GET"
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("User-Agent", "Konspekt-Android")
+            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+        }
+        try {
+            metadataConnection.connect()
+            check(metadataConnection.responseCode in 200..299) {
+                "Не удалось найти голос Kat580: HTTP ${metadataConnection.responseCode}"
+            }
+            val release = metadataConnection.inputStream.bufferedReader().use { JSONObject(it.readText()) }
+            val assets = release.getJSONArray("assets")
+            for (index in 0 until assets.length()) {
+                val asset = assets.getJSONObject(index)
+                if (asset.optString("name") == MODEL_ASSET_NAME) {
+                    return asset.getLong("id")
+                }
+            }
+            error("В релизе отсутствует архив голоса Kat580")
+        } finally {
+            metadataConnection.disconnect()
         }
     }
 
@@ -345,7 +379,8 @@ class SpeechController(context: Context) {
         private const val TAG = "KonspektSpeech"
         private const val MODEL_DIRECTORY = "tts/kat580"
         private const val MIN_MODEL_BYTES = 1_000_000L
-        private const val MODEL_URL =
-            "https://github.com/Apokali4/Konspekt/releases/download/latest-apk/kat580-medium.tar.bz2"
+        private const val GITHUB_API = "https://api.github.com/repos/Apokali4/Konspekt"
+        private const val RELEASE_TAG = "latest-apk"
+        private const val MODEL_ASSET_NAME = "kat580-medium.tar.bz2"
     }
 }
