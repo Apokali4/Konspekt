@@ -103,7 +103,7 @@ checks = {
     "All Android XML resources are well formed": not xml_errors,
     "No stale Glasmio references remain": all(x not in main + gradle + readme + notices for x in ("Glasmio", "glasmio")),
     "Gradle Wrapper files exist and pin version 9.6.0": all((root / p).is_file() for p in ("gradlew", "gradlew.bat", "gradle/wrapper/gradle-wrapper.jar", "gradle/wrapper/gradle-wrapper.properties")) and "gradle-9.6.0-bin.zip" in (root / "gradle/wrapper/gradle-wrapper.properties").read_text(),
-    "CI uses Gradle Wrapper for build tasks": all(x in workflow for x in ("./gradlew :app:compileDebugKotlin :app:compileReleaseKotlin", "./gradlew :app:testDebugUnitTest", "./gradlew :app:assembleRelease")) and "gradle :app:" not in workflow,
+    "CI uses Gradle Wrapper for build tasks": all(x in workflow for x in ("./gradlew -p \"$PROJECT_DIR\" :app:compileDebugKotlin :app:compileReleaseKotlin", "./gradlew -p \"$PROJECT_DIR\" :app:testDebugUnitTest", "./gradlew -p \"$PROJECT_DIR\" :app:assembleRelease")) and "gradle :app:" not in workflow,
     "README documents Gradle Wrapper commands": all(x in readme for x in ("Gradle Wrapper", "Gradle: **9.6.0**", "./gradlew :app:assembleDebug", "./gradlew :app:assembleRelease", "gradlew.bat")),
     "Third-party notice identifies Vitro and Apache 2.0": all(x in notices for x in ("Vitro 0.1.0", "io.github.itshedimisawi:vitro:0.1.0", "Apache License 2.0")),
     "Quiz accepts a single question with four authored options": "selectedEntries.size < 4" not in quiz and "supportsSingleQuestionWithFourAuthoredOptions" in quiz_tests,
