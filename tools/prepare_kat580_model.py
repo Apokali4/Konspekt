@@ -20,6 +20,16 @@ def sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+def resolve_language(language_info: object) -> str:
+    """Return the language label available in Piper's config schema."""
+    if not isinstance(language_info, dict):
+        raise ValueError("Kat580 language metadata is missing or invalid")
+    language = language_info.get("name_english") or language_info.get("code")
+    if not isinstance(language, str) or not language.strip():
+        raise ValueError("Kat580 language metadata has neither name_english nor code")
+    return language.strip()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", required=True, type=Path)
@@ -54,7 +64,10 @@ def main() -> None:
     sample_rate = int(config["audio"]["sample_rate"])
     speakers = int(config["num_speakers"])
     voice = str(config["espeak"]["voice"])
-    language = str(config["language"]["name_english"])
+    try:
+        language = resolve_language(config["language"])
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
     if sample_rate != 22050 or speakers < 1 or not voice:
         raise SystemExit(
             f"Unexpected Kat580 model metadata: sample_rate={sample_rate}, "
