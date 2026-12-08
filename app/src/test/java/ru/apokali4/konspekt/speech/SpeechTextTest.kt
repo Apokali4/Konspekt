@@ -71,7 +71,7 @@ class SpeechTextTest {
 
 
     @Test
-    fun legacySpeechCleanupRemovesKat580AndPreservesDmitriAndLibraryData() {
+    fun legacySpeechCleanupRemovesDmitriAndKat580AndPreservesIrinaAndLibraryData() {
         val root = Files.createTempDirectory("konspekt-speech-cleanup").toFile()
         try {
             val filesDir = File(root, "files").apply { mkdirs() }
@@ -84,11 +84,13 @@ class SpeechTextTest {
                 parentFile?.mkdirs()
                 writeText("partial model")
             }
-            val activeDmitri = File(filesDir, "tts/dmitri/voice.onnx").apply {
+            val retiredDmitri = File(filesDir, "tts/dmitri/voice.onnx").apply {
                 parentFile?.mkdirs()
                 writeText("active model")
             }
             val oldArchive = File(cacheDir, "kat580-medium.tar.bz2").apply { writeText("old archive") }
+            val oldDmitriArchive = File(cacheDir, "dmitri-int8.tar.bz2").apply { writeText("old dmitri archive") }
+            val activeIrina = File(filesDir, "tts/irina/voice.onnx").apply { parentFile?.mkdirs(); writeText("active irina model") }
             val unrelatedCache = File(cacheDir, "cover.jpg").apply { writeText("keep") }
             val libraryDatabase = File(filesDir, "library.sqlite3").apply { writeText("keep") }
 
@@ -97,10 +99,14 @@ class SpeechTextTest {
             assertTrue(removed.contains("files/tts/kat580"))
             assertTrue(removed.contains("files/tts/.kat580-staging"))
             assertTrue(removed.contains("cache/kat580-medium.tar.bz2"))
+            assertTrue(removed.contains("files/tts/dmitri"))
+            assertTrue(removed.contains("cache/dmitri-int8.tar.bz2"))
             assertFalse(retiredKat580.exists())
             assertFalse(stagingKat580.exists())
             assertFalse(oldArchive.exists())
-            assertTrue(activeDmitri.exists())
+            assertFalse(oldDmitriArchive.exists())
+            assertFalse(retiredDmitri.exists())
+            assertTrue(activeIrina.exists())
             assertTrue(unrelatedCache.exists())
             assertTrue(libraryDatabase.exists())
         } finally {
