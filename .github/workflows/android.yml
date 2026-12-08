@@ -24,13 +24,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Unpack uploaded project archive
+      - name: Select the checked-out project as the single build source
         run: |
-          test -s Konspekt-glass-tuned.zip
-          mkdir -p .build-source
-          unzip -q Konspekt-glass-tuned.zip -d .build-source
           PROJECT_DIR="$GITHUB_WORKSPACE"
-          VERIFY_DIR="$GITHUB_WORKSPACE/.build-source/Konspekt-main"
+          VERIFY_DIR="$GITHUB_WORKSPACE"
           test -f "$PROJECT_DIR/build.gradle.kts"
           test -f "$PROJECT_DIR/app/src/main/java/ru/apokali4/konspekt/MainActivity.kt"
           test -f "$VERIFY_DIR/verify_native_project.py"
@@ -125,14 +122,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Unpack uploaded project archive
+      - name: Select the checked-out project as the single build source
         run: |
-          test -s Konspekt-glass-tuned.zip
-          mkdir -p .build-source
-          unzip -q Konspekt-glass-tuned.zip -d .build-source
           PROJECT_DIR="$GITHUB_WORKSPACE"
           test -f "$PROJECT_DIR/build.gradle.kts"
           test -f "$PROJECT_DIR/app/src/main/java/ru/apokali4/konspekt/MainActivity.kt"
+          test -f "$PROJECT_DIR/verify_native_project.py"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
       - name: Set up JDK 21
