@@ -191,7 +191,7 @@ class SpeechController(context: Context) {
         return dir.listFiles()?.any {
             it.isFile && it.extension.equals("onnx", ignoreCase = true) &&
                 !it.name.startsWith("._") && it.length() > MIN_MODEL_BYTES
-        } == true && File(dir, "tokens.txt").let { it.isFile && it.length() > 100L }
+        } == true && File(dir, "tokens.txt").let { it.isFile && it.length() > 100L } && File(dir, "model.sha256").isFile
     }
 
     private fun downloadAndInstallModel() {
@@ -203,7 +203,7 @@ class SpeechController(context: Context) {
         try {
             val connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 20_000
-                readTimeout = 120_000
+                readTimeout = 300_000
                 instanceFollowRedirects = true
                 requestMethod = "GET"
             }
