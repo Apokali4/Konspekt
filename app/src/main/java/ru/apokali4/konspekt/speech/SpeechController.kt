@@ -23,19 +23,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
-import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
-import org.json.JSONObject
-import java.io.BufferedInputStream
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 
 /**
  * Offline Russian speech: Sherpa-ONNX VITS + Piper phonemizer.
- * The voice archive is downloaded once into app-private storage; no cloud TTS
- * service and no Android system voice pack are used.
+ * The Kat580 model is bundled inside the APK and copied to app-private storage
+ * on first use. Playback and synthesis never require network access.
  */
 class SpeechController(context: Context) {
     private val appContext = context.applicationContext
@@ -197,158 +191,49 @@ class SpeechController(context: Context) {
     }
 
     private fun downloadAndInstallModel() {
-        val archive = File(appContext.cacheDir, "kat580-medium.tar.bz2")
         val root = File(appContext.filesDir, "tts")
         val staging = File(root, ".kat580-staging")
         val target = File(root, "kat580")
         root.mkdirs()
+        staging.deleteRecursively()
+        check(staging.mkdirs()) { "Не удалось создать каталог голосовой модели" }
         try {
-            val apiFailure = runCatching {
-                val assetId = resolveVoiceAssetId()
-                downloadArchive(
-                    url = "$GITHUB_API/releases/assets/$assetId",
-                    archive = archive,
-                    accept = "application/octet-stream"
-                )
-            }.exceptionOrNull()
-            if (apiFailure != null) {
-                Log.w(TAG, "Kat580 asset API failed; trying the public release URL", apiFailure)
-                runCatching {
-                    downloadArchive(
-                        url = "$GITHUB_RELEASES/$RELEASE_TAG/$MODEL_ASSET_NAME",
-                        archive = archive,
-                        accept = null
-                    )
-                }.getOrElse { directFailure ->
-                    throw IllegalStateException(
-                        "Kat580: API ${apiFailure.message}; прямое скачивание ${directFailure.message}",
-                        directFailure
-                    )
-                }
+            copyBundledAsset("tts/kat580/ru_RU-kat580-medium.onnx", File(staging, "ru_RU-kat580-medium.onnx"))
+            copyBundledAsset("tts/kat580/tokens.txt", File(staging, "tokens.txt"))
+            copyBundledAsset("tts/kat580/model.sha256", File(staging, "model.sha256"))
+            check(File(staging, "ru_RU-kat580-medium.onnx").length() > MIN_MODEL_BYTES) {
+                "В APK отсутствует полноценная модель Kat580"
             }
-            Log.i(TAG, "Voice archive downloaded: ${archive.length()} bytes")
-            staging.deleteRecursively()
-            staging.mkdirs()
-            extractModelArchive(archive, staging)
-            check(staging.listFiles()?.any {
-                it.isFile && it.extension.equals("onnx", ignoreCase = true) &&
-                    !it.name.startsWith("._") && it.length() > MIN_MODEL_BYTES
-            } == true) { "В архиве Kat580 нет корректной ONNX-модели" }
-            check(File(staging, "tokens.txt").let { it.isFile && it.length() > 100L }) {
-                "В архиве Kat580 отсутствует tokens.txt"
-            }
-
-            val modelFile = staging.listFiles()?.firstOrNull {
-                it.isFile && it.extension.equals("onnx", ignoreCase = true) && !it.name.startsWith("._")
-            } ?: error("В архиве Kat580 отсутствует ONNX-модель")
+            val modelFile = File(staging, "ru_RU-kat580-medium.onnx")
             val expectedHash = File(staging, "model.sha256").readText().trim()
             check(expectedHash.matches(Regex("[0-9a-f]{64}")) && sha256(modelFile) == expectedHash) {
-                "Контрольная сумма модели Kat580 не совпала"
+                "Контрольная сумма встроенной модели Kat580 не совпала"
             }
-
+            check(File(staging, "tokens.txt").length() > 100L) {
+                "Во встроенном пакете Kat580 отсутствует tokens.txt"
+            }
             val backup = File(root, ".kat580-old")
             backup.deleteRecursively()
             if (target.exists()) check(target.renameTo(backup)) { "Не удалось сохранить прежнюю модель" }
             if (!staging.renameTo(target)) {
                 if (backup.exists()) backup.renameTo(target)
-                error("Не удалось установить голосовую модель")
+                error("Не удалось установить встроенную голосовую модель")
             }
             backup.deleteRecursively()
             File(root, "dmitri").deleteRecursively()
+            Log.i(TAG, "Bundled Kat580 model installed offline: ${modelFile.length()} bytes")
         } finally {
-            archive.delete()
             staging.deleteRecursively()
         }
     }
 
-    private fun downloadArchive(url: String, archive: File, accept: String?) {
-        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = 20_000
-            readTimeout = 300_000
-            instanceFollowRedirects = true
-            requestMethod = "GET"
-            setRequestProperty("User-Agent", "Konspekt-Android")
-            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            if (accept != null) setRequestProperty("Accept", accept)
+    private fun copyBundledAsset(assetPath: String, destination: File) {
+        destination.parentFile?.mkdirs()
+        appContext.assets.open(assetPath).buffered().use { input ->
+            destination.outputStream().buffered().use { output -> input.copyTo(output) }
         }
-        try {
-            connection.connect()
-            val status = connection.responseCode
-            if (status !in 200..299) {
-                val body = runCatching {
-                    connection.errorStream?.bufferedReader()?.use { it.readText() }
-                }.getOrNull()
-                error(formatVoiceHttpFailure("Загрузка Kat580", status, body))
-            }
-            connection.inputStream.use { input ->
-                archive.outputStream().buffered().use { output -> input.copyTo(output) }
-            }
-            check(archive.length() > MIN_MODEL_BYTES) {
-                "Сервер вернул пустой или неполный архив Kat580 (${archive.length()} байт)"
-            }
-        } finally {
-            connection.disconnect()
-        }
-    }
-
-    private fun resolveVoiceAssetId(): Long {
-        val metadataConnection = (URL("$GITHUB_API/releases/tags/$RELEASE_TAG").openConnection() as HttpURLConnection).apply {
-            connectTimeout = 20_000
-            readTimeout = 30_000
-            instanceFollowRedirects = true
-            requestMethod = "GET"
-            setRequestProperty("Accept", "application/vnd.github+json")
-            setRequestProperty("User-Agent", "Konspekt-Android")
-            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-        }
-        try {
-            metadataConnection.connect()
-            val status = metadataConnection.responseCode
-            if (status !in 200..299) {
-                val body = runCatching {
-                    metadataConnection.errorStream?.bufferedReader()?.use { it.readText() }
-                }.getOrNull()
-                error(formatVoiceHttpFailure("Поиск голоса Kat580", status, body))
-            }
-            val release = metadataConnection.inputStream.bufferedReader().use { JSONObject(it.readText()) }
-            val assets = release.getJSONArray("assets")
-            for (index in 0 until assets.length()) {
-                val asset = assets.getJSONObject(index)
-                if (asset.optString("name") == MODEL_ASSET_NAME) {
-                    return asset.getLong("id")
-                }
-            }
-            error("В релизе отсутствует архив голоса Kat580")
-        } finally {
-            metadataConnection.disconnect()
-        }
-    }
-
-    private fun extractModelArchive(archive: File, target: File) {
-        val canonicalTarget = target.canonicalFile
-        BZip2CompressorInputStream(BufferedInputStream(archive.inputStream())).use { bzip ->
-            TarArchiveInputStream(bzip).use { tar ->
-                var entry = tar.nextEntry
-                while (entry != null) {
-                    val relative = entry.name.substringAfter('/', "")
-                    if (relative.isNotBlank() && !relative.startsWith("espeak-ng-data/")) {
-                        val output = File(target, relative)
-                        val canonicalOutput = output.canonicalFile
-                        check(
-                            canonicalOutput.path == canonicalTarget.path ||
-                                canonicalOutput.path.startsWith(canonicalTarget.path + File.separator)
-                        ) { "Недопустимый путь в архиве голосовой модели" }
-
-                        if (entry.isDirectory) {
-                            output.mkdirs()
-                        } else if (entry.isFile && !entry.isSymbolicLink && !entry.isLink) {
-                            output.parentFile?.mkdirs()
-                            output.outputStream().buffered().use { tar.copyTo(it) }
-                        }
-                    }
-                    entry = tar.nextEntry
-                }
-            }
+        check(destination.isFile && destination.length() > 0L) {
+            "Не удалось скопировать встроенный файл Kat580: $assetPath"
         }
     }
 
@@ -416,9 +301,5 @@ class SpeechController(context: Context) {
         private const val TAG = "KonspektSpeech"
         private const val MODEL_DIRECTORY = "tts/kat580"
         private const val MIN_MODEL_BYTES = 1_000_000L
-        private const val GITHUB_API = "https://api.github.com/repos/Apokali4/Konspekt"
-        private const val GITHUB_RELEASES = "https://github.com/Apokali4/Konspekt/releases/download"
-        private const val RELEASE_TAG = "latest-apk"
-        private const val MODEL_ASSET_NAME = "kat580-medium.tar.bz2"
     }
 }
