@@ -98,7 +98,7 @@ class SpeechController(context: Context) {
                     readyState.value = true
                     loadingState.value = false
                     if (requestGeneration != generation) break
-                    playSamples(audio.samples, audio.sampleRate, requestGeneration)
+                    withContext(Dispatchers.IO) { playSamples(audio.samples, audio.sampleRate, requestGeneration) }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
