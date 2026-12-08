@@ -1,0 +1,36 @@
+package ru.apokali4.konspekt.speech
+
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SpeechTextTest {
+    @Test
+    fun studyEntrySpeechContainsQuestionAnswerAndRecipe() {
+        val spoken = buildStudyEntrySpeechText("4", "Виды рецептурных бланков", "Существует четыре типа бланков", "Rp.: Tab. Morphini")
+        assertTrue(spoken.contains("Вопрос 4"))
+        assertTrue(spoken.contains("Виды рецептурных бланков"))
+        assertTrue(spoken.contains("Существует четыре типа бланков"))
+        assertTrue(spoken.contains("Rp.: Tab. Morphini"))
+    }
+
+    @Test
+    fun studyEntrySpeechDoesNotIncludeQuizOptions() {
+        val spoken = buildStudyEntrySpeechText("1", "Предмет фармакологии", "Наука о лекарствах")
+        assertFalse(spoken.contains("отвлекающий вариант"))
+        assertFalse(spoken.contains("вариант ответа"))
+    }
+
+    @Test
+    fun quizSpeechReadsQuestionAndEveryOptionInOrder() {
+        val spoken = buildQuizSpeechText("Что изучает фармакология?", listOf("Лекарства", "Анатомию", "Генетику", "Микробы"))
+        assertTrue(spoken.indexOf("Что изучает") < spoken.indexOf("Вариант 1"))
+        assertTrue(spoken.contains("Вариант 4. Микробы"))
+    }
+
+    @Test
+    fun lectureAndGlossarySpeechIncludeTheirFullText() {
+        assertTrue(buildLectureSpeechText("Лекция 1", "Полный текст лекции").contains("Полный текст лекции"))
+        assertTrue(buildGlossarySpeechText("Фармакокинетика", "Движение лекарства в организме").contains("Движение лекарства"))
+    }
+}

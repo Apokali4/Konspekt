@@ -23,6 +23,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.runtime.*
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -61,6 +63,11 @@ import kotlin.random.Random
 import ru.apokali4.konspekt.data.LibraryStore
 import ru.apokali4.konspekt.data.Material
 import ru.apokali4.konspekt.data.StudyEntry
+import ru.apokali4.konspekt.speech.SpeechController
+import ru.apokali4.konspekt.speech.buildStudyEntrySpeechText
+import ru.apokali4.konspekt.speech.buildLectureSpeechText
+import ru.apokali4.konspekt.speech.buildGlossarySpeechText
+import ru.apokali4.konspekt.speech.buildQuizSpeechText
 import ru.apokali4.konspekt.glass.GlassBackdrop
 import ru.apokali4.konspekt.glass.GlassQuality
 import ru.apokali4.konspekt.glass.GlassStyle
@@ -599,6 +606,26 @@ private fun MaterialTile(material: Material, onOpen: (Material) -> Unit) {
 }
 
 @Composable
+private fun rememberSpeechController(): SpeechController {
+    val context = LocalContext.current
+    val controller = remember(context) { SpeechController(context) }
+    DisposableEffect(controller) { onDispose { controller.shutdown() } }
+    return controller
+}
+
+@Composable
+private fun SpeechButton(controller: SpeechController, id: String, text: String) {
+    val isActive = controller.activeId == id
+    IconButton(onClick = { controller.toggle(id, text) }, enabled = controller.ready) {
+        Icon(
+            imageVector = if (isActive) Icons.Filled.Stop else Icons.Filled.VolumeUp,
+            contentDescription = if (isActive) "Остановить озвучку" else "Озвучить материал",
+            tint = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
 private fun StudyScreen(
     material: Material?,
     store: LibraryStore?,
@@ -607,6 +634,8 @@ private fun StudyScreen(
     onSearchChange: (String) -> Unit
 ) {
     if (material == null) { EmptyLibrary(); return }
+    val speech = rememberSpeechController()
+    LaunchedEffect(material.id, kind) { speech.stop() }
     var expandedQuestion by remember(material.id) { mutableStateOf<String?>(null) }
     val entries = material.questions
     var quizIndex by remember(material.id) { mutableIntStateOf(0) }
@@ -719,12 +748,17 @@ private fun StudyScreen(
                             Modifier.fillMaxWidth().padding(18.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Text(
-                                "Практическое задание №${task.number}",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    "Практическое задание №${task.number}",
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                SpeechButton(speech, "practice:${task.id}",
+                                    buildStudyEntrySpeechText(task.number, task.question, task.answer, task.recipe))
+                            }
                             Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                             if (task.recipe.isNotBlank()) {
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -747,7 +781,11 @@ private fun StudyScreen(
                 items(glossary, key = { it.key }) { (term, definition) ->
                     UltraGlassSurface(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(term, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text(term, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                SpeechButton(speech, "glossary:$term", buildGlossarySpeechText(term, definition))
+                            }
                             Text(definition, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
@@ -755,6 +793,7 @@ private fun StudyScreen(
             }
             "Тест" -> QuizScreen(
                 modifier = Modifier.fillMaxSize().padding(top = 126.dp),
+                speechController = speech,
                 questions = quiz, index = quizIndex, selected = quizSelected, correct = quizCorrect,
                 onAnswer = { answer ->
                     if (quizSelected == null) {
@@ -803,6 +842,7 @@ private fun StudyScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(lecture.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+                                    SpeechButton(speech, "lecture:${lecture.id}", buildLectureSpeechText(lecture.title, lecture.text))
                                     Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge)
                                 }
                                 if (expanded) {
@@ -833,6 +873,8 @@ private fun StudyScreen(
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Вопрос ${question.number}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.weight(1f))
+                                SpeechButton(speech, "question:${question.id}",
+                                    buildStudyEntrySpeechText(question.number, question.question, question.answer, question.recipe))
                                 Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                             }
                             Text(question.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
@@ -854,6 +896,7 @@ private fun StudyScreen(
 @Composable
 private fun QuizScreen(
     modifier: Modifier = Modifier,
+    speechController: SpeechController? = null,
     questions: List<QuizQuestion>,
     index: Int,
     selected: String?,
@@ -901,12 +944,18 @@ private fun QuizScreen(
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        item.source.question,
-                        modifier = Modifier.fillMaxWidth(),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            item.source.question,
+                            modifier = Modifier.weight(1f),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        if (speechController != null) {
+                            SpeechButton(speechController, "quiz:${item.source.id}",
+                                buildQuizSpeechText(item.source.question, item.options))
+                        }
+                    }
                     item.options.forEachIndexed { optionIndex, option ->
                         val isCorrect = option == item.correctAnswer
                         val isSelected = selected == option
