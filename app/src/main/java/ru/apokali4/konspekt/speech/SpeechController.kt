@@ -23,13 +23,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.io.File
-import java.security.MessageDigest
 
 /**
  * Offline Russian speech: Sherpa-ONNX VITS + Piper phonemizer.
- * The Kat580 model is bundled inside the APK and copied to app-private storage
- * on first use. Playback and synthesis never require network access.
+ * The Kat580 model is loaded directly from APK assets through Sherpa-ONNX AssetManager.
+ * No model extraction, persistent copy, or network access is required.
  */
 class SpeechController(context: Context) {
     private val appContext = context.applicationContext
@@ -68,11 +66,6 @@ class SpeechController(context: Context) {
 
         speechJob = scope.launch {
             try {
-                if (!isModelComplete()) {
-                    loadingState.value = true
-                    withContext(Dispatchers.IO) { installBundledModel() }
-                }
-
                 val chunks = splitForSpeech(text)
                 check(chunks.isNotEmpty()) { "Нет текста для озвучки" }
                 Log.i(TAG, "Speech text prepared: ${chunks.size} chunk(s)")
@@ -160,81 +153,23 @@ class SpeechController(context: Context) {
             phonemizerInitialized = true
         }
 
-        val modelDir = File(appContext.filesDir, MODEL_DIRECTORY)
-        val model = modelDir.listFiles()
-            ?.firstOrNull { it.isFile && it.extension.equals("onnx", ignoreCase = true) && !it.name.startsWith("._") }
-            ?: error("Файл голосовой модели Kat580 не найден")
-        val tokens = File(modelDir, "tokens.txt")
-        check(tokens.isFile) { "В архиве голоса отсутствует tokens.txt" }
+        val modelAsset = "$MODEL_ASSET_DIRECTORY/ru_RU-kat580-medium.onnx"
+        val tokensAsset = "$MODEL_ASSET_DIRECTORY/tokens.txt"
 
-        Log.i(TAG, "Initializing Sherpa-ONNX voice model: ${model.name}")
+        Log.i(TAG, "Initializing Sherpa-ONNX Kat580 directly from APK assets")
         return OfflineTts(
+            assetManager = appContext.assets,
             config = OfflineTtsConfig(
                 model = OfflineTtsModelConfig(
                     vits = OfflineTtsVitsModelConfig(
-                        model = model.absolutePath,
-                        tokens = tokens.absolutePath
+                        model = modelAsset,
+                        tokens = tokensAsset
                     ),
                     numThreads = 2,
                     provider = "cpu"
                 )
             )
         ).also { tts = it }
-    }
-
-    private fun isModelComplete(): Boolean {
-        val dir = File(appContext.filesDir, MODEL_DIRECTORY)
-        return dir.listFiles()?.any {
-            it.isFile && it.extension.equals("onnx", ignoreCase = true) &&
-                !it.name.startsWith("._") && it.length() > MIN_MODEL_BYTES
-        } == true && File(dir, "tokens.txt").let { it.isFile && it.length() > 100L } && File(dir, "model.sha256").isFile
-    }
-
-    private fun installBundledModel() {
-        val root = File(appContext.filesDir, "tts")
-        val staging = File(root, ".kat580-staging")
-        val target = File(root, "kat580")
-        root.mkdirs()
-        staging.deleteRecursively()
-        check(staging.mkdirs()) { "Не удалось создать каталог голосовой модели" }
-        try {
-            copyBundledAsset("tts/kat580/ru_RU-kat580-medium.onnx", File(staging, "ru_RU-kat580-medium.onnx"))
-            copyBundledAsset("tts/kat580/tokens.txt", File(staging, "tokens.txt"))
-            copyBundledAsset("tts/kat580/model.sha256", File(staging, "model.sha256"))
-            check(File(staging, "ru_RU-kat580-medium.onnx").length() > MIN_MODEL_BYTES) {
-                "В APK отсутствует полноценная модель Kat580"
-            }
-            val modelFile = File(staging, "ru_RU-kat580-medium.onnx")
-            val expectedHash = File(staging, "model.sha256").readText().trim()
-            check(expectedHash.matches(Regex("[0-9a-f]{64}")) && sha256(modelFile) == expectedHash) {
-                "Контрольная сумма встроенной модели Kat580 не совпала"
-            }
-            check(File(staging, "tokens.txt").length() > 100L) {
-                "Во встроенном пакете Kat580 отсутствует tokens.txt"
-            }
-            val backup = File(root, ".kat580-old")
-            backup.deleteRecursively()
-            if (target.exists()) check(target.renameTo(backup)) { "Не удалось сохранить прежнюю модель" }
-            if (!staging.renameTo(target)) {
-                if (backup.exists()) backup.renameTo(target)
-                error("Не удалось установить встроенную голосовую модель")
-            }
-            backup.deleteRecursively()
-            File(root, "dmitri").deleteRecursively()
-            Log.i(TAG, "Bundled Kat580 model installed offline: ${File(target, modelFile.name).length()} bytes")
-        } finally {
-            staging.deleteRecursively()
-        }
-    }
-
-    private fun copyBundledAsset(assetPath: String, destination: File) {
-        destination.parentFile?.mkdirs()
-        appContext.assets.open(assetPath).buffered().use { input ->
-            destination.outputStream().buffered().use { output -> input.copyTo(output) }
-        }
-        check(destination.isFile && destination.length() > 0L) {
-            "Не удалось скопировать встроенный файл Kat580: $assetPath"
-        }
     }
 
     private fun playSamples(samples: FloatArray, sampleRate: Int, requestGeneration: Long) {
@@ -299,7 +234,6 @@ class SpeechController(context: Context) {
 
     companion object {
         private const val TAG = "KonspektSpeech"
-        private const val MODEL_DIRECTORY = "tts/kat580"
-        private const val MIN_MODEL_BYTES = 1_000_000L
+        private const val MODEL_ASSET_DIRECTORY = "tts/kat580"
     }
 }
