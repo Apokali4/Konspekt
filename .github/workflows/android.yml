@@ -2,6 +2,9 @@ name: Build Android APK
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -61,6 +64,14 @@ jobs:
           cd "$VERIFY_DIR"
           python3 verify_native_project.py
 
+      - name: Download and verify Sherpa-ONNX Android runtime
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/app/libs"
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar \
+            -o "$GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar"
+          echo "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50  $GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar" | sha256sum --check -
+
       - name: Resolve dependencies and compile debug and release variants
         run: ./gradlew -p "$PROJECT_DIR" :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
 
@@ -107,6 +118,14 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'
+
+      - name: Download and verify Sherpa-ONNX Android runtime
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/app/libs"
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar \
+            -o "$GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar"
+          echo "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50  $GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar" | sha256sum --check -
 
       - name: Build optimized release APK
         run: ./gradlew -p "$PROJECT_DIR" :app:assembleRelease --stacktrace --no-daemon
