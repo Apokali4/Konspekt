@@ -51,6 +51,15 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
+      - name: Download and verify bundled Dmitri voice model
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/app/src/main/assets"
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/AndyShaman/BYDMate/releases/download/tts-voices-v2/vits-piper-ru_RU-dmitri-medium-int8.tar.bz2 \
+            -o "$GITHUB_WORKSPACE/app/src/main/assets/dmitri-int8.tar.bz2"
+          echo "29348a33ec521bb88ae466270d89223a0cd7bc57597e3c3581a5a4a40c81abd6  $GITHUB_WORKSPACE/app/src/main/assets/dmitri-int8.tar.bz2" | sha256sum --check -
+          test -s "$GITHUB_WORKSPACE/app/src/main/assets/dmitri-int8.tar.bz2"
+
       - name: Verify environment, source and bundled data
         run: |
           java -version
@@ -120,6 +129,15 @@ jobs:
             https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar \
             -o "$GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar"
           echo "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50  $GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar" | sha256sum --check -
+
+      - name: Download and verify bundled Dmitri voice model
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/app/src/main/assets"
+          curl -fL --retry 3 --retry-delay 2 \
+            https://github.com/AndyShaman/BYDMate/releases/download/tts-voices-v2/vits-piper-ru_RU-dmitri-medium-int8.tar.bz2 \
+            -o "$GITHUB_WORKSPACE/app/src/main/assets/dmitri-int8.tar.bz2"
+          echo "29348a33ec521bb88ae466270d89223a0cd7bc57597e3c3581a5a4a40c81abd6  $GITHUB_WORKSPACE/app/src/main/assets/dmitri-int8.tar.bz2" | sha256sum --check -
+          test -s "$GITHUB_WORKSPACE/app/src/main/assets/dmitri-int8.tar.bz2"
 
       - name: Build optimized release APK
         run: ./gradlew -p "$PROJECT_DIR" :app:assembleRelease --stacktrace --no-daemon
