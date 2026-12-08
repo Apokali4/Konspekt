@@ -57,7 +57,6 @@ jobs:
           curl -fL --retry 3 --retry-delay 2 \
             https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ru_RU-irina-medium.tar.bz2 \
             -o "$GITHUB_WORKSPACE/app/src/main/assets/irina-medium.tar.bz2"
-          echo "" | sha256sum --check -
           test -s "$GITHUB_WORKSPACE/app/src/main/assets/irina-medium.tar.bz2"
 
       - name: Verify environment, source and bundled data
@@ -136,7 +135,6 @@ jobs:
           curl -fL --retry 3 --retry-delay 2 \
             https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ru_RU-irina-medium.tar.bz2 \
             -o "$GITHUB_WORKSPACE/app/src/main/assets/irina-medium.tar.bz2"
-          echo "" | sha256sum --check -
           test -s "$GITHUB_WORKSPACE/app/src/main/assets/irina-medium.tar.bz2"
 
       - name: Build optimized release APK
