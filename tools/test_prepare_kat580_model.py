@@ -7,10 +7,10 @@ class ResolveLanguageTests(unittest.TestCase):
     def test_reads_language_code_from_kat580_config(self):
         self.assertEqual(resolve_language({"code": "ru-RU"}), "ru-RU")
 
-    def test_prefers_english_name_when_available(self):
+    def test_prefers_machine_language_code_over_display_name(self):
         self.assertEqual(
             resolve_language({"name_english": "Russian", "code": "ru-RU"}),
-            "Russian",
+            "ru-RU",
         )
 
     def test_rejects_missing_language_label(self):
