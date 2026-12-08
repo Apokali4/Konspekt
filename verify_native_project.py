@@ -5,6 +5,7 @@ import xml.etree.ElementTree as ET
 
 root = Path(__file__).parent
 main = (root / "app/src/main/java/ru/apokali4/konspekt/MainActivity.kt").read_text()
+speech = (root / "app/src/main/java/ru/apokali4/konspekt/speech/SpeechController.kt").read_text()
 quiz = (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text()
 quiz_tests = (root / "app/src/test/java/ru/apokali4/konspekt/QuizGeneratorTest.kt").read_text()
 store = (root / "app/src/main/java/ru/apokali4/konspekt/data/LibraryStore.kt").read_text()
