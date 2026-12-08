@@ -39,6 +39,7 @@ class SpeechTextTest {
         assertEquals("ru", resolvePiperLanguage("ru_RU"))
         assertEquals("ru", resolvePiperLanguage("ru-ru"))
         assertEquals("ru", resolvePiperLanguage("rus"))
+        assertEquals("ru", resolvePiperLanguage("Russian"))
     }
 
     @Test
@@ -65,6 +66,7 @@ class SpeechTextTest {
     fun excessiveNewlinesAreNormalizedAsActualLineBreaks() {
         assertEquals("Первая\n\nВторая", splitForSpeech("Первая\n\n\nВторая").single())
     }
+
     @Test
     fun voiceHttpFailureIncludesStatusAndServerReason() {
         assertEquals(
@@ -77,5 +79,4 @@ class SpeechTextTest {
     fun voiceHttpFailureWorksWhenServerReturnsNoBody() {
         assertEquals("Загрузка Kat580: HTTP 404", formatVoiceHttpFailure("Загрузка Kat580", 404, null))
     }
-
 }
