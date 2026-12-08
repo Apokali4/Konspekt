@@ -64,6 +64,36 @@ jobs:
           cd "$VERIFY_DIR"
           python3 verify_native_project.py
 
+      - name: Convert and validate Kat580 Piper model for Sherpa-ONNX
+        run: |
+          python3 -m pip install --disable-pip-version-check onnx==1.17.0
+          mkdir -p "$GITHUB_WORKSPACE/voice-package"
+          curl -fL --retry 3 --retry-delay 2 \
+            https://huggingface.co/rraaww/ru_piper/resolve/ba4a8c7/ru_RU-kat580-medium.onnx \
+            -o "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx"
+          curl -fL --retry 3 --retry-delay 2 \
+            https://huggingface.co/rraaww/ru_piper/resolve/ba4a8c7/ru_RU-kat580-medium.onnx.json \
+            -o "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx.json"
+          curl -fL --retry 3 --retry-delay 2 \
+            https://www.apache.org/licenses/LICENSE-2.0.txt \
+            -o "$GITHUB_WORKSPACE/voice-package/LICENSE-2.0.txt"
+          python3 -m py_compile tools/prepare_kat580_model.py
+          python3 tools/prepare_kat580_model.py \
+            --model "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx" \
+            --config "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx.json" \
+            --license "$GITHUB_WORKSPACE/voice-package/LICENSE-2.0.txt" \
+            --output "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
+          tar -tjf "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
+          test -s "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
+
+      - name: Upload prepared Kat580 voice package
+        uses: actions/upload-artifact@v4
+        with:
+          name: kat580-model
+          path: voice-package/kat580-medium.tar.bz2
+          if-no-files-found: error
+          retention-days: 2
+
       - name: Download and verify Sherpa-ONNX Android runtime
         run: |
           mkdir -p "$GITHUB_WORKSPACE/app/libs"
@@ -119,6 +149,18 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
+      - name: Download prepared Kat580 voice package
+        uses: actions/download-artifact@v4
+        with:
+          name: kat580-model
+          path: voice-package
+
+      - name: Verify prepared Kat580 package
+        run: |
+          test -s voice-package/kat580-medium.tar.bz2
+          tar -tjf voice-package/kat580-medium.tar.bz2
+          ls -lh voice-package/kat580-medium.tar.bz2
+
       - name: Download and verify Sherpa-ONNX Android runtime
         run: |
           mkdir -p "$GITHUB_WORKSPACE/app/libs"
@@ -151,6 +193,7 @@ jobs:
           git tag -f latest-apk "$GITHUB_SHA"
           git push --force origin refs/tags/latest-apk
           gh release delete-asset latest-apk app-debug.apk --yes || true
+          gh release delete-asset latest-apk kat580-medium.tar.bz2 --yes || true
 
       - name: Publish APK as rolling GitHub release
         uses: softprops/action-gh-release@v2
@@ -159,5 +202,7 @@ jobs:
           name: Latest Konspekt APK
           prerelease: true
           make_latest: false
-          files: app/build/outputs/apk/release/app-release.apk
+          files: |
+            app/build/outputs/apk/release/app-release.apk
+            voice-package/kat580-medium.tar.bz2
           fail_on_unmatched_files: true
