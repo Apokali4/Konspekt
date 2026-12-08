@@ -3,29 +3,27 @@ package ru.apokali4.konspekt.speech
 import java.io.File
 
 /**
- * Removes only files created by the retired download-based speech engines.
- * The current Kat580 engine reads its model from APK assets and needs no app data.
+ * Removes only the retired Kat580 model and its temporary download files.
+ * The original Dmitri model directory is deliberately preserved.
  */
 internal fun cleanupLegacySpeechData(filesDir: File, cacheDir: File): List<String> {
     val removed = mutableListOf<String>()
-    listOf("tts", "espeak-ng-data").forEach { directoryName ->
-        val legacyDirectory = File(filesDir, directoryName)
-        if (legacyDirectory.exists()) {
-            check(legacyDirectory.deleteRecursively() || !legacyDirectory.exists()) {
-                "Could not remove legacy speech data directory: $directoryName"
+    listOf("tts/kat580", "tts/.kat580-staging", "tts/.kat580-old").forEach { relativePath ->
+        val legacyPath = File(filesDir, relativePath)
+        if (legacyPath.exists()) {
+            check(legacyPath.deleteRecursively() || !legacyPath.exists()) {
+                "Could not remove retired speech data: $relativePath"
             }
-            removed += "files/$directoryName"
+            removed += "files/$relativePath"
         }
     }
 
-    listOf("dmitri-int8.tar.bz2", "kat580-medium.tar.bz2").forEach { name ->
-        val archive = File(cacheDir, name)
-        if (archive.exists()) {
-            check(archive.delete() || !archive.exists()) {
-                "Could not remove legacy TTS archive: $name"
-            }
-            removed += "cache/$name"
+    val archive = File(cacheDir, "kat580-medium.tar.bz2")
+    if (archive.exists()) {
+        check(archive.delete() || !archive.exists()) {
+            "Could not remove retired Kat580 archive"
         }
+        removed += "cache/kat580-medium.tar.bz2"
     }
     return removed
 }
