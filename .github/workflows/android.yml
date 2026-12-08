@@ -12,7 +12,7 @@ jobs:
   preflight:
     name: Full source, dependency and test preflight
     permissions: { contents: read }
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
@@ -71,7 +71,7 @@ jobs:
     name: Build, verify and publish optimized release APK
     permissions: { contents: write }
     needs: preflight
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
