@@ -1,5 +1,6 @@
 package ru.apokali4.konspekt.speech
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,5 +46,10 @@ class SpeechTextTest {
     @Test
     fun blankSpeechTextProducesNoChunks() {
         assertTrue(splitForSpeech("   \\n  ").isEmpty())
+    }
+
+    @Test
+    fun excessiveNewlinesAreNormalizedAsActualLineBreaks() {
+        assertEquals("Первая\\n\\nВторая", splitForSpeech("Первая\\n\\n\\nВторая").single())
     }
 }
