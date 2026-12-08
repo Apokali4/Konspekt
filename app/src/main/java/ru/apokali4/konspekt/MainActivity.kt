@@ -106,6 +106,12 @@ private fun LiquidGlassSceneHost(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ru.apokali4.konspekt.speech.SpeechDiagnostics.initialize(applicationContext)
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            ru.apokali4.konspekt.speech.SpeechDiagnostics.recordFailure("uncaught thread=${thread.name}", error)
+            previous?.uncaughtException(thread, error)
+        }
         enableEdgeToEdge()
         setContent { KonspektApp() }
     }
@@ -339,6 +345,11 @@ private fun KonspektApp() {
                                     onThemeModeChange = { themeMode = it; preferences.edit().putString("theme_mode", it).apply() },
                                     onAddFile = { importFile.launch(arrayOf("*/*")) },
                                     onImportDatabase = { importDatabaseFile.launch(arrayOf("*/*")) },
+                                    onCopySpeechLog = {
+                                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Konspekt speech crash log", ru.apokali4.konspekt.speech.SpeechDiagnostics.report()))
+                                        android.widget.Toast.makeText(context, "Журнал скопирован", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
                                 )
                             }
                         }
@@ -1057,7 +1068,8 @@ private fun SettingsScreen(
     themeMode: String,
     onThemeModeChange: (String) -> Unit,
     onAddFile: () -> Unit,
-    onImportDatabase: () -> Unit
+    onImportDatabase: () -> Unit,
+    onCopySpeechLog: () -> Unit
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 22.dp, bottom = 132.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
@@ -1076,6 +1088,11 @@ private fun SettingsScreen(
                     )
                 }
             }
+        }
+        item {
+            Text("Диагностика озвучки", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Text("После вылета открой этот раздел и скопируй журнал.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = onCopySpeechLog, modifier = Modifier.fillMaxWidth()) { Text("Скопировать журнал сбоя") }
         }
         item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Добавляй конспекты и учебные материалы. Каждый файл появится отдельной карточкой в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
