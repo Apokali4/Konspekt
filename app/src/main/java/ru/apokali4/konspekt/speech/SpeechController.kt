@@ -167,7 +167,7 @@ class SpeechController(context: Context) {
         val modelDir = File(appContext.filesDir, MODEL_DIRECTORY)
         val model = modelDir.listFiles()
             ?.firstOrNull { it.isFile && it.extension.equals("onnx", ignoreCase = true) && !it.name.startsWith("._") }
-            ?: error("Файл голосовой модели Дмитрий не найден")
+            ?: error("Файл голосовой модели Kat580 не найден")
         val tokens = File(modelDir, "tokens.txt")
         check(tokens.isFile) { "В архиве голоса отсутствует tokens.txt" }
 
@@ -195,10 +195,10 @@ class SpeechController(context: Context) {
     }
 
     private fun downloadAndInstallModel() {
-        val archive = File(appContext.cacheDir, "dmitri-int8.tar.bz2")
+        val archive = File(appContext.cacheDir, "kat580-medium.tar.bz2")
         val root = File(appContext.filesDir, "tts")
-        val staging = File(root, ".dmitri-staging")
-        val target = File(root, "dmitri")
+        val staging = File(root, ".kat580-staging")
+        val target = File(root, "kat580")
         root.mkdirs()
         try {
             val connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
@@ -210,7 +210,7 @@ class SpeechController(context: Context) {
             try {
                 connection.connect()
                 check(connection.responseCode in 200..299) {
-                    "Не удалось скачать голос Дмитрий: HTTP ${connection.responseCode}"
+                    "Не удалось скачать голос Kat580: HTTP ${connection.responseCode}"
                 }
                 connection.inputStream.use { input ->
                     archive.outputStream().buffered().use { output -> input.copyTo(output) }
@@ -219,20 +219,26 @@ class SpeechController(context: Context) {
                 connection.disconnect()
             }
             Log.i(TAG, "Voice archive downloaded: ${archive.length()} bytes")
-            check(sha256(archive) == MODEL_SHA256) { "Контрольная сумма голоса Дмитрий не совпала" }
-
             staging.deleteRecursively()
             staging.mkdirs()
             extractModelArchive(archive, staging)
             check(staging.listFiles()?.any {
                 it.isFile && it.extension.equals("onnx", ignoreCase = true) &&
                     !it.name.startsWith("._") && it.length() > MIN_MODEL_BYTES
-            } == true) { "В архиве Дмитрий нет корректной ONNX-модели" }
+            } == true) { "В архиве Kat580 нет корректной ONNX-модели" }
             check(File(staging, "tokens.txt").let { it.isFile && it.length() > 100L }) {
-                "В архиве Дмитрий отсутствует tokens.txt"
+                "В архиве Kat580 отсутствует tokens.txt"
             }
 
-            val backup = File(root, ".dmitri-old")
+            val modelFile = staging.listFiles()?.firstOrNull {
+                it.isFile && it.extension.equals("onnx", ignoreCase = true) && !it.name.startsWith("._")
+            } ?: error("В архиве Kat580 отсутствует ONNX-модель")
+            val expectedHash = File(staging, "model.sha256").readText().trim()
+            check(expectedHash.matches(Regex("[0-9a-f]{64}")) && sha256(modelFile) == expectedHash) {
+                "Контрольная сумма модели Kat580 не совпала"
+            }
+
+            val backup = File(root, ".kat580-old")
             backup.deleteRecursively()
             if (target.exists()) check(target.renameTo(backup)) { "Не удалось сохранить прежнюю модель" }
             if (!staging.renameTo(target)) {
@@ -240,6 +246,7 @@ class SpeechController(context: Context) {
                 error("Не удалось установить голосовую модель")
             }
             backup.deleteRecursively()
+            File(root, "dmitri").deleteRecursively()
         } finally {
             archive.delete()
             staging.deleteRecursively()
@@ -336,11 +343,9 @@ class SpeechController(context: Context) {
 
     companion object {
         private const val TAG = "KonspektSpeech"
-        private const val MODEL_DIRECTORY = "tts/dmitri"
+        private const val MODEL_DIRECTORY = "tts/kat580"
         private const val MIN_MODEL_BYTES = 1_000_000L
         private const val MODEL_URL =
-            "https://github.com/AndyShaman/BYDMate/releases/download/tts-voices-v2/vits-piper-ru_RU-dmitri-medium-int8.tar.bz2"
-        private const val MODEL_SHA256 =
-            "29348a33ec521bb88ae466270d89223a0cd7bc57597e3c3581a5a4a40c81abd6"
+            "https://github.com/Apokali4/Konspekt/releases/download/latest-apk/kat580-medium.tar.bz2"
     }
 }
