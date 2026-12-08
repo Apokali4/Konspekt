@@ -126,6 +126,11 @@ checks = {
     "Sherpa-ONNX AAR is pinned by SHA-256 before use": "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50" in workflow,
     "Speech tests cover Russian Piper language and chunking": all(x in (root / "app/src/test/java/ru/apokali4/konspekt/speech/SpeechTextTest.kt").read_text() for x in ("russianLocaleIsMappedToPiperEspeakVoiceId", "missingModelLanguageFallsBackToRussianPiperVoice", "longSpeechTextIsSplitWithoutDroppingWords")),
     "Release ABI is restricted to arm64-v8a": 'abiFilters += "arm64-v8a"' in gradle,
+    "Speech controller is app-scoped and survives study-screen navigation": "val speechController = remember(context) { SpeechController(context.applicationContext) }" in main and "speechController = speechController" in main and "rememberSpeechController" not in main,
+    "Bundled offline voice is preloaded after the title splash": "LaunchedEffect(showTitleSplash, speechController)" in main and "if (!showTitleSplash) speechController.preload()" in main,
+    "Speech runtime preparation is one-time and serialized": "private val preparationMutex = Mutex()" in speech and "if (runtimePrepared) return" in speech and "runtimePrepared = true" in speech and "prepareRuntime()" in speech,
+    "Model cleanup and extraction are outside the per-utterance hot path": "cleanupLegacySpeechData" not in speech[speech.find("fun toggle("):speech.find("fun stop(")] and "downloadAndInstallModel()" not in speech[speech.find("fun toggle("):speech.find("fun stop(")],
+    "Speech engine is initialized before first utterance during preload": "fun preload()" in speech and "prepareRuntime()" in speech and "getOrCreateEngine()" in speech[speech.find("private suspend fun prepareRuntime"):speech.find("fun toggle(")],
 }
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + "  " + name)
