@@ -89,6 +89,11 @@ jobs:
             --config "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx.json" \
             --license "$GITHUB_WORKSPACE/voice-package/LICENSE-2.0.txt" \
             --output "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
+          mkdir -p app/src/main/assets/tts
+          tar -xjf "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2" -C app/src/main/assets/tts
+          test -s app/src/main/assets/tts/kat580/ru_RU-kat580-medium.onnx
+          test -s app/src/main/assets/tts/kat580/tokens.txt
+          test -s app/src/main/assets/tts/kat580/model.sha256
           tar -tjf "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
           test -s "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
 
@@ -172,6 +177,11 @@ jobs:
             --config "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx.json" \
             --license "$GITHUB_WORKSPACE/voice-package/LICENSE-2.0.txt" \
             --output "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
+          mkdir -p app/src/main/assets/tts
+          tar -xjf "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2" -C app/src/main/assets/tts
+          test -s app/src/main/assets/tts/kat580/ru_RU-kat580-medium.onnx
+          test -s app/src/main/assets/tts/kat580/tokens.txt
+          test -s app/src/main/assets/tts/kat580/model.sha256
 
       - name: Verify prepared Kat580 package
         run: |
@@ -222,5 +232,4 @@ jobs:
           make_latest: false
           files: |
             app/build/outputs/apk/release/app-release.apk
-            voice-package/kat580-medium.tar.bz2
           fail_on_unmatched_files: true
