@@ -65,6 +65,8 @@ checks = {
     "Questions and practice parsing": 'entries("questions")' in store and 'entries("practice")' in store,
     "Maven Central repository is configured for Vitro": "mavenCentral()" in (root / "settings.gradle.kts").read_text(),
     "No unused external Vitro renderer dependency remains": "io.github.itshedimisawi:vitro" not in gradle,
+    "Bundled Dmitri voice archive is present and non-empty": (root / "app/src/main/assets/dmitri-int8.tar.bz2").is_file() and (root / "app/src/main/assets/dmitri-int8.tar.bz2").stat().st_size > 1_000_000,
+    "Runtime voice controller has no network downloader": "MODEL_ASSET" in (root / "app/src/main/java/ru/apokali4/konspekt/speech/SpeechController.kt").read_text() and all(x not in (root / "app/src/main/java/ru/apokali4/konspekt/speech/SpeechController.kt").read_text() for x in ("HttpURLConnection", "MODEL_URL", "java.net.URL")),
     "Android launcher activity": "android.intent.action.MAIN" in manifest,
     "Branded launcher icon configured": 'android:icon="@mipmap/ic_launcher"' in manifest,
     "Native splash screen configured": "windowSplashScreenAnimatedIcon" in (root / "app/src/main/res/values/styles.xml").read_text(),
