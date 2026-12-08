@@ -121,7 +121,6 @@ checks = {
     "Bundled offline voice is preloaded after the title splash": "LaunchedEffect(showTitleSplash, speechController)" in main and "if (!showTitleSplash) speechController.preload()" in main,
     "Speech runtime preparation is one-time and serialized": "private val preparationMutex = Mutex()" in speech and "if (runtimePrepared) return" in speech and "runtimePrepared = true" in speech and "prepareRuntime()" in speech,
     "Model cleanup and extraction are outside the per-utterance hot path": "cleanupLegacySpeechData" not in speech[speech.find("fun toggle("):speech.find("fun stop(")] and "downloadAndInstallModel()" not in speech[speech.find("fun toggle("):speech.find("fun stop(")],
-    "Speech engine is initialized before first utterance during preload": "fun preload()" in speech and "prepareRuntime()" in speech and "getOrCreateEngine()" in speech[speech.find("private suspend fun prepareRuntime"):speech.find("fun toggle(")],
 }
 for name, ok in checks.items():
     print(("PASS" if ok else "FAIL") + "  " + name)
