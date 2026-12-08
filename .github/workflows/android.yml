@@ -92,14 +92,6 @@ jobs:
           tar -tjf "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
           test -s "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
 
-      - name: Upload prepared Kat580 voice package
-        uses: actions/upload-artifact@v4
-        with:
-          name: kat580-model
-          path: voice-package/kat580-medium.tar.bz2
-          if-no-files-found: error
-          retention-days: 2
-
       - name: Download and verify Sherpa-ONNX Android runtime
         run: |
           mkdir -p "$GITHUB_WORKSPACE/app/libs"
@@ -155,11 +147,31 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
-      - name: Download prepared Kat580 voice package
-        uses: actions/download-artifact@v4
+      - name: Set up Python for Kat580 release packaging
+        uses: actions/setup-python@v6
         with:
-          name: kat580-model
-          path: voice-package
+          python-version: '3.11'
+
+      - name: Prepare Kat580 voice package in release job
+        run: |
+          python3 -m pip install --disable-pip-version-check onnx==1.17.0
+          mkdir -p "$GITHUB_WORKSPACE/voice-package"
+          curl -fL --retry 3 --retry-delay 2 \
+            https://huggingface.co/rraaww/ru_piper/resolve/ba4a8c7/ru_RU-kat580-medium.onnx \
+            -o "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx"
+          curl -fL --retry 3 --retry-delay 2 \
+            https://huggingface.co/rraaww/ru_piper/resolve/ba4a8c7/ru_RU-kat580-medium.onnx.json \
+            -o "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx.json"
+          curl -fL --retry 3 --retry-delay 2 \
+            https://www.apache.org/licenses/LICENSE-2.0.txt \
+            -o "$GITHUB_WORKSPACE/voice-package/LICENSE-2.0.txt"
+          python3 -m py_compile tools/prepare_kat580_model.py
+          python3 -m unittest tools/test_prepare_kat580_model.py
+          python3 tools/prepare_kat580_model.py \
+            --model "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx" \
+            --config "$GITHUB_WORKSPACE/voice-package/ru_RU-kat580-medium.onnx.json" \
+            --license "$GITHUB_WORKSPACE/voice-package/LICENSE-2.0.txt" \
+            --output "$GITHUB_WORKSPACE/voice-package/kat580-medium.tar.bz2"
 
       - name: Verify prepared Kat580 package
         run: |
