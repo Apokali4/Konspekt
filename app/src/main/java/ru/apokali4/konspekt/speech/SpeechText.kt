@@ -18,12 +18,6 @@ fun buildQuizSpeechText(question: String, options: List<String>): String =
         }
     }
 
-fun buildGlossarySpeechText(term: String, definition: String): String =
-    buildString {
-        append(term.trim())
-        if (definition.isNotBlank()) append(". ").append(definition.trim())
-    }
-
 /** Splits long passages into bounded synthesis requests without dropping words. */
 internal fun splitForSpeech(text: String, maxLength: Int = 1_200): List<String> {
     require(maxLength > 0) { "maxLength must be positive" }
