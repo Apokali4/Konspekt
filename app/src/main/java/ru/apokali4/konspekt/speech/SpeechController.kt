@@ -38,6 +38,8 @@ class SpeechController(context: Context) {
     private val appContext = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val engineMutex = Mutex()
+    private val preparationMutex = Mutex()
+    @Volatile private var runtimePrepared = false
 
     private val readyState = androidx.compose.runtime.mutableStateOf(false)
     private val activeIdState = androidx.compose.runtime.mutableStateOf<String?>(null)
@@ -55,6 +57,42 @@ class SpeechController(context: Context) {
     private var speechJob: Job? = null
     @Volatile private var generation = 0L
 
+    /**
+     * Warm the bundled offline voice once while the app startup screen is visible.
+     * The same controller and native engine are retained across study screens.
+     */
+    fun preload() {
+        if (runtimePrepared) return
+        scope.launch {
+            try {
+                prepareRuntime()
+                readyState.value = true
+                unavailableState.value = false
+            } catch (failure: CancellationException) {
+                throw failure
+            } catch (failure: Throwable) {
+                unavailableState.value = true
+                Log.e(TAG, "Offline speech preload failed", failure)
+            }
+        }
+    }
+
+    private suspend fun prepareRuntime() {
+        preparationMutex.withLock {
+            if (runtimePrepared) return
+            withContext(Dispatchers.IO) {
+                cleanupLegacySpeechData(appContext.filesDir, appContext.cacheDir)
+                if (!isModelComplete()) downloadAndInstallModel()
+            }
+            engineMutex.withLock {
+                withContext(Dispatchers.Default) { getOrCreateEngine() }
+            }
+            runtimePrepared = true
+            readyState.value = true
+            Log.i(TAG, "Offline speech runtime is ready")
+        }
+    }
+
     fun toggle(id: String, text: String) {
         if (text.isBlank()) return
         if (activeIdState.value == id) {
@@ -71,11 +109,7 @@ class SpeechController(context: Context) {
 
         speechJob = scope.launch {
             try {
-                withContext(Dispatchers.IO) { cleanupLegacySpeechData(appContext.filesDir, appContext.cacheDir) }
-                if (!isModelComplete()) {
-                    loadingState.value = true
-                    withContext(Dispatchers.IO) { downloadAndInstallModel() }
-                }
+                prepareRuntime()
 
                 val chunks = splitForSpeech(text)
                 check(chunks.isNotEmpty()) { "Нет текста для озвучки" }
