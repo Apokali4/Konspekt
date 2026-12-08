@@ -11,8 +11,8 @@ android {
         minSdk = 31
         targetSdk = 36
         ndk { abiFilters += "arm64-v8a" }
-        versionCode = 20001
-        versionName = "2.0.1-dmitri"
+        versionCode = 20002
+        versionName = "2.0.2-irina"
     }
     buildTypes {
         getByName("release") {
