@@ -22,7 +22,7 @@ fun buildQuizSpeechText(question: String, options: List<String>): String =
 internal fun splitForSpeech(text: String, maxLength: Int = 1_200): List<String> {
     require(maxLength > 0) { "maxLength must be positive" }
     val normalized = text.replace(Regex("[\\t ]+"), " ")
-        .replace(Regex("\\n{3,}"), "\\n\\n")
+        .replace(Regex("\n{3,}"), "\n\n")
         .trim()
     if (normalized.isBlank()) return emptyList()
     if (normalized.length <= maxLength) return listOf(normalized)
