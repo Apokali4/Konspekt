@@ -120,7 +120,7 @@ checks = {
     "Piper initialization failure is rejected before native phonemization": "check(sampleRate > 0)" in (root / "app/src/main/java/ru/apokali4/konspekt/speech/SpeechController.kt").read_text(),
     "Old Yandex speech manifest is removed": not (root / "app/src/main/assets/speech_manifest.json").exists(),
     "Piper eSpeak data and Sherpa/Piper native libraries are checked inside the APK": all(x in workflow for x in ("assets/espeak-ng-data/ru_dict", "lib/arm64-v8a/libpiper-phonemize-jni.so", "lib/arm64-v8a/libonnxruntime.so", "lib/arm64-v8a/libsherpa-onnx-jni.so")) and "assets/tts/kat580" not in workflow,
-    "Dmitri voice archive SHA-256 is pinned in the speech controller": "29348a33ec521bb88ae466270d89223a0cd7bc57597e3c3581a5a4a40c81abd6" in (root / "app/src/main/java/ru/apokali4/konspekt/speech/SpeechController.kt").read_text() and "kat580" not in workflow.lower(),
+    "Dmitri voice archive SHA-256 is pinned and Kat580 model packaging is gone": "29348a33ec521bb88ae466270d89223a0cd7bc57597e3c3581a5a4a40c81abd6" in (root / "app/src/main/java/ru/apokali4/konspekt/speech/SpeechController.kt").read_text() and "assets/tts/kat580" not in workflow.lower() and "prepare_kat580_model.py" not in workflow,
     "Sherpa-ONNX AAR is pinned by SHA-256 before use": "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50" in workflow,
     "Speech tests cover Russian Piper language and chunking": all(x in (root / "app/src/test/java/ru/apokali4/konspekt/speech/SpeechTextTest.kt").read_text() for x in ("russianLocaleIsMappedToPiperEspeakVoiceId", "missingModelLanguageFallsBackToRussianPiperVoice", "longSpeechTextIsSplitWithoutDroppingWords")),
     "Release ABI is restricted to arm64-v8a": 'abiFilters += "arm64-v8a"' in gradle,
