@@ -6,6 +6,8 @@ import xml.etree.ElementTree as ET
 root = Path(__file__).parent
 main = (root / "app/src/main/java/ru/apokali4/konspekt/MainActivity.kt").read_text()
 speech = (root / "app/src/main/java/ru/apokali4/konspekt/speech/SpeechController.kt").read_text()
+speech_text = (root / "app/src/main/java/ru/apokali4/konspekt/speech/SpeechText.kt").read_text()
+android_speech_test = root / "app/src/androidTest/java/ru/apokali4/konspekt/speech/MatTtsEngineInstrumentedTest.kt"
 quiz = (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_text()
 quiz_tests = (root / "app/src/test/java/ru/apokali4/konspekt/QuizGeneratorTest.kt").read_text()
 store = (root / "app/src/main/java/ru/apokali4/konspekt/data/LibraryStore.kt").read_text()
@@ -110,7 +112,10 @@ checks = {
     "Quiz accepts a single question with four authored options": "selectedEntries.size < 4" not in quiz and "supportsSingleQuestionWithFourAuthoredOptions" in quiz_tests,
     "Quiz rejects blank prompts and answers": "entry.question.isBlank()" in quiz and "entry.answer.isBlank()" in quiz and "rejectsBlankQuestionAndAnswer" in quiz_tests,
     "Legacy database downgrade validates required columns": "override fun onDowngrade" in store and "PRAGMA table_info(materials)" in store and "columns.containsAll(required)" in store,
-    "Unused direct Android dependencies are removed": all(x not in gradle for x in ("org.json:json", "lifecycle-runtime-ktx", "lifecycle-viewmodel-compose", "androidTestImplementation", "ui-test-manifest")),
+    "Unused direct Android dependencies are removed": all(x not in gradle for x in ("org.json:json", "lifecycle-runtime-ktx", "lifecycle-viewmodel-compose", "ui-test-manifest")),
+    "Glossary remains text-only": "buildGlossarySpeechText" not in main + speech_text and "glossary-search:" not in main and '"glossary:$term"' not in main,
+    "Android ONNX end-to-end test covers actual synthesis": android_speech_test.is_file() and all(x in android_speech_test.read_text() for x in ("MatTtsEngine(modelDir)", "engine.synthesize(", "sample.isFinite()", "engine.close()")),
+    "CI runs Android ONNX instrumentation tests": "android-emulator-runner@v2" in workflow and ":app:connectedDebugAndroidTest" in workflow,
     "CI uses the maintained Gradle setup action": "gradle/actions/setup-gradle@v6" in workflow,
     "Release APK alignment and checksum are verified": '"$ZIPALIGN" -c -v 4' in workflow and "sha256sum app/build/outputs/apk/release/app-release.apk" in workflow,
     "Rolling release tag is updated and stale debug APK is removed": "git tag -f latest-apk" in workflow and "gh release delete-asset latest-apk app-debug.apk --yes" in workflow,
