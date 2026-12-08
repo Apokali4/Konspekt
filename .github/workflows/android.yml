@@ -53,11 +53,11 @@ jobs:
           test -s app/src/main/assets/mattts/onnx/flow_int8.onnx
           test -s app/src/main/assets/mattts/onnx/vocos.onnx
       - name: Compile debug and release
-        run: ./gradlew :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
+        run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
       - name: Android lint
-        run: ./gradlew :app:lintRelease --stacktrace --no-daemon
+        run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:lintRelease --stacktrace --no-daemon
       - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest --stacktrace --no-daemon
+        run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:testDebugUnitTest --stacktrace --no-daemon
   release:
     name: Build, verify and publish optimized release APK
     permissions: { contents: write }
@@ -90,7 +90,7 @@ jobs:
           Use, redistribution and adaptations must comply with the non-commercial, attribution and share-alike terms.
           MODEL_LICENSE_NOTICE
       - name: Build optimized release APK
-        run: ./gradlew :app:assembleRelease --stacktrace --no-daemon
+        run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:assembleRelease --stacktrace --no-daemon
       - name: Verify APK, Mat-TTS assets and signature
         run: |
           set -euo pipefail
@@ -107,7 +107,7 @@ jobs:
           ZIPALIGN="$(find "$SDK_ROOT/build-tools" -type f -name zipalign -print -quit)"
           "$ZIPALIGN" -c -v 4 "$APK"
           ls -lh "$APK"
-          sha256sum "$APK"
+          sha256sum app/build/outputs/apk/release/app-release.apk
       - name: Update rolling release tag
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
