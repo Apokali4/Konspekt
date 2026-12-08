@@ -88,16 +88,16 @@ data class GlassStyle(
 ) {
     companion object {
         val Light = GlassStyle(
-            tint = Color.White, tintStrength = 0.05f, saturation = 1.30f,
-            rim = Color.White, rimStrength = 1.00f,
-            innerShadow = Color(0xFF14213D), innerShadowStrength = 0.16f,
-            shadow = Color(0xFF0B1B3A), shadowStrength = 0.22f,
+            tint = Color.White, tintStrength = 0.10f, saturation = 1.05f,
+            rim = Color.White, rimStrength = 0.46f,
+            innerShadow = Color(0xFF14213D), innerShadowStrength = 0.08f,
+            shadow = Color(0xFF0B1B3A), shadowStrength = 0.15f,
         )
         val Dark = GlassStyle(
-            tint = Color(0xFFDDE6FF), tintStrength = 0.06f, saturation = 1.25f,
-            rim = Color(0xFFEAF0FF), rimStrength = 0.75f,
-            innerShadow = Color(0xFF05060A), innerShadowStrength = 0.38f,
-            shadow = Color.Black, shadowStrength = 0.55f,
+            tint = Color(0xFFDDE6FF), tintStrength = 0.12f, saturation = 1.02f,
+            rim = Color(0xFFEAF0FF), rimStrength = 0.38f,
+            innerShadow = Color(0xFF05060A), innerShadowStrength = 0.16f,
+            shadow = Color.Black, shadowStrength = 0.30f,
         )
     }
 }
@@ -182,24 +182,16 @@ fun LiquidGlassPanel(
     // px-значения считаем один раз, не в каждом кадре
     val radiusPx = with(density) { cornerRadius.toPx() }
     val blurPx = with(density) { blurRadius.toPx() }
-    val refractionPx = with(density) { refraction.toPx() }
-    val bezelPx = with(density) { bezel.toPx() }
-    // запас вокруг панели: блюр и преломление должны видеть фон ЗА краем, а не размазанный клэмп
-    val bleedPx = refractionPx * 1.35f + blurPx * 2f
-    val innerSpreadPx = with(density) { 9.dp.toPx() }
-    val shiftX = with(density) { 3.dp.toPx() }
-    val shiftY = with(density) { 5.dp.toPx() }
+    // Преломление отключено: объём создаётся светом, тенью и мягким блюром.
+    val bleedPx = blurPx * 2f
 
     val blur = remember(blurPx) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurPx > 0f)
             RenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
         else null
     }
-    val glassShader = remember(quality) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && quality != GlassQuality.LITE)
-            GlassShader(highQuality = quality == GlassQuality.HIGH)
-        else null
-    }
+    // AGSL-линза отключена полностью: никаких искажений, RGB-разделения и ореолов.
+    val glassShader: GlassShader? = null
     val shadowPaint = remember { android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG) }
 
     // интерактив
@@ -257,7 +249,7 @@ fun LiquidGlassPanel(
         Box(
             Modifier
                 .graphicsLayer {
-                    val s = 1f + 0.07f * press.value
+                    val s = 1f - 0.012f * press.value
                     scaleX = s
                     scaleY = s
                     translationX = drag.value.x
@@ -291,25 +283,7 @@ fun LiquidGlassPanel(
                         }
                         .graphicsLayer {
                             // этот блок перезапускается только при смене press/touch/размера, без рекомпозиции
-                            renderEffect = when {
-                                blur == null -> null
-                                glassShader != null -> {
-                                    val panelW = size.width - 2f * bleedPx
-                                    val panelH = size.height - 2f * bleedPx
-                                    glassShader.build(
-                                        inner = blur,
-                                        panelW = panelW, panelH = panelH,
-                                        radius = min(radiusPx, min(panelW, panelH) / 2f),
-                                        bleed = bleedPx, bezel = bezelPx,
-                                        refraction = refractionPx, chroma = chroma,
-                                        style = style,
-                                        innerSpread = innerSpreadPx, shiftX = shiftX, shiftY = shiftY,
-                                        press = max(press.value, 0f),
-                                        touchX = touch.x, touchY = touch.y,
-                                    ).asComposeRenderEffect()
-                                }
-                                else -> blur.asComposeRenderEffect()
-                            }
+                            renderEffect = blur?.asComposeRenderEffect()
                         }
                         .drawBehind {
                             @Suppress("UNUSED_VARIABLE") val tickRead = moveTick // подписка на сдвиг панели
@@ -331,30 +305,38 @@ fun LiquidGlassPanel(
                 )
             }
 
-            // обводка: светлый верх-лево, мягкий низ-право
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .drawBehind {
-                        val sw = 1.dp.toPx()
-                        val rimBase = style.rim
-                        drawRoundRect(
-                            brush = Brush.linearGradient(
-                                listOf(
-                                    rimBase.copy(alpha = 0.90f * style.rimStrength),
-                                    rimBase.copy(alpha = 0.04f),
-                                    rimBase.copy(alpha = 0.35f * style.rimStrength),
-                                ),
-                                start = Offset.Zero,
-                                end = Offset(size.width, size.height),
-                            ),
-                            topLeft = Offset(sw / 2f, sw / 2f),
-                            size = androidx.compose.ui.geometry.Size(size.width - sw, size.height - sw),
-                            cornerRadius = CornerRadius(max(radiusPx - sw / 2f, 0f)),
-                            style = Stroke(sw),
-                        )
-                    }
-            )
+            // Объём капли: мягкий верхний блик и лёгкое затемнение нижнего края.
+            Box(Modifier.matchParentSize().drawBehind {
+                drawRoundRect(
+                    brush = Brush.linearGradient(
+                        0f to Color.White.copy(alpha = if (style == GlassStyle.Dark) 0.12f else 0.28f),
+                        0.42f to Color.White.copy(alpha = 0.035f),
+                        1f to Color.Black.copy(alpha = if (style == GlassStyle.Dark) 0.12f else 0.045f),
+                        start = Offset.Zero,
+                        end = Offset(size.width * 0.85f, size.height),
+                    ),
+                    cornerRadius = CornerRadius(radiusPx),
+                )
+            })
+            // Почти незаметная фаска, без яркой белой каймы.
+            Box(Modifier.matchParentSize().drawBehind {
+                val sw = 0.7.dp.toPx()
+                drawRoundRect(
+                    brush = Brush.linearGradient(
+                        listOf(
+                            style.rim.copy(alpha = 0.34f * style.rimStrength),
+                            style.rim.copy(alpha = 0.025f),
+                            style.rim.copy(alpha = 0.12f * style.rimStrength),
+                        ),
+                        start = Offset.Zero,
+                        end = Offset(size.width, size.height),
+                    ),
+                    topLeft = Offset(sw / 2f, sw / 2f),
+                    size = androidx.compose.ui.geometry.Size(size.width - sw, size.height - sw),
+                    cornerRadius = CornerRadius(max(radiusPx - sw / 2f, 0f)),
+                    style = Stroke(sw),
+                )
+            })
 
             content()
         }

@@ -32,10 +32,10 @@ import androidx.compose.ui.unit.sp
 
 /** Единые параметры материалов стекла для экранов приложения. */
 object GlassTuning {
-    val cardBlur = 0.dp
+    val cardBlur = 8.dp
     val cardRefraction = 0.dp
-    val chromeBlur = 0.dp
-    val chromeRefraction = 24.dp
+    val chromeBlur = 12.dp
+    val chromeRefraction = 0.dp
     const val chromeMagnification = 1.16f
 
     // Контент списка не должен прокручиваться под плавающими панелями.
@@ -47,9 +47,9 @@ object GlassTuning {
     const val darkChromeTintStrength = 0.0f
 
     // Единственная тонкая фаска для всех панелей; оптическая сила линз остаётся прежней.
-    val cardBezel = 2.dp
-    val chromeBezel = 28.dp
-    val lensBezel = 22.dp
+    val cardBezel = 0.dp
+    val chromeBezel = 0.dp
+    val lensBezel = 0.dp
     const val softEdgeLight = 0.06f
     const val softShadowScale = 0.035f
     const val softContourTopAlpha = 0.06f

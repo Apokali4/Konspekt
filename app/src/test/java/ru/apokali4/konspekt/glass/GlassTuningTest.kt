@@ -8,10 +8,10 @@ import org.junit.Test
 class GlassTuningTest {
     @Test
     fun importedGlassKeepsItsConfiguredOpticalParameters() {
-        assertEquals(0.dp, GlassTuning.cardBlur)
-        assertEquals(0.dp, GlassTuning.chromeBlur)
-        assertEquals(24.dp, GlassTuning.chromeRefraction)
-        assertEquals(28.dp, GlassTuning.chromeBezel)
+        assertEquals(8.dp, GlassTuning.cardBlur)
+        assertEquals(12.dp, GlassTuning.chromeBlur)
+        assertEquals(0.dp, GlassTuning.chromeRefraction)
+        assertEquals(0.dp, GlassTuning.chromeBezel)
         assertEquals(0f, GlassTuning.lightChromeTintStrength, 0.0001f)
         assertEquals(0f, GlassTuning.darkChromeTintStrength, 0.0001f)
     }
