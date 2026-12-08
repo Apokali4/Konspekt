@@ -66,7 +66,6 @@ import ru.apokali4.konspekt.data.StudyEntry
 import ru.apokali4.konspekt.speech.SpeechController
 import ru.apokali4.konspekt.speech.buildStudyEntrySpeechText
 import ru.apokali4.konspekt.speech.buildLectureSpeechText
-import ru.apokali4.konspekt.speech.buildGlossarySpeechText
 import ru.apokali4.konspekt.speech.buildQuizSpeechText
 import ru.apokali4.konspekt.glass.GlassBackdrop
 import ru.apokali4.konspekt.glass.GlassQuality
@@ -616,10 +615,16 @@ private fun rememberSpeechController(): SpeechController {
 @Composable
 private fun SpeechButton(controller: SpeechController, id: String, text: String) {
     val isActive = controller.activeId == id
-    IconButton(onClick = { controller.toggle(id, text) }, enabled = controller.ready) {
+    IconButton(onClick = { controller.toggle(id, text) }) {
         Icon(
             imageVector = if (isActive) Icons.Filled.Stop else Icons.Filled.VolumeUp,
-            contentDescription = if (isActive) "Остановить озвучку" else "Озвучить материал",
+            contentDescription = when {
+                isActive && controller.loading -> "Остановить загрузку голоса"
+                isActive -> "Остановить озвучку"
+                controller.unavailable -> "Повторить загрузку русского голоса"
+                !controller.ready -> "Скачать русский голос и озвучить"
+                else -> "Озвучить материал"
+            },
             tint = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
@@ -784,7 +789,6 @@ private fun StudyScreen(
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(term, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                SpeechButton(speech, "glossary:$term", buildGlossarySpeechText(term, definition))
                             }
                             Text(definition, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                         }
