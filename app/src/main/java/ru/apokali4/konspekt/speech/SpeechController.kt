@@ -49,23 +49,6 @@ class SpeechController(context: Context) {
     private var speechJob: Job? = null
     @Volatile private var generation = 0L
 
-    init {
-        synchronized(legacyCleanupLock) {
-            if (!legacySpeechDataCleaned) {
-                runCatching {
-                    cleanupLegacySpeechData(appContext.filesDir, appContext.cacheDir)
-                }.onSuccess { removed ->
-                    legacySpeechDataCleaned = true
-                    if (removed.isNotEmpty()) {
-                        Log.i(TAG, "Removed legacy speech data: " + removed.joinToString())
-                    }
-                }.onFailure { failure ->
-                    Log.w(TAG, "Could not remove legacy speech data", failure)
-                }
-            }
-        }
-    }
-
     fun toggle(id: String, text: String) {
         if (text.isBlank()) return
         if (activeIdState.value == id) {
@@ -166,6 +149,15 @@ class SpeechController(context: Context) {
 
     private fun getOrCreateEngine(): OfflineTts {
         tts?.let { return it }
+        synchronized(legacyCleanupLock) {
+            if (!legacySpeechDataCleaned) {
+                val removed = cleanupLegacySpeechData(appContext.filesDir, appContext.cacheDir)
+                legacySpeechDataCleaned = true
+                if (removed.isNotEmpty()) {
+                    Log.i(TAG, "Removed legacy speech data: " + removed.joinToString())
+                }
+            }
+        }
         if (!processPhonemizerInitialized) {
             synchronized(phonemizerInitializationLock) {
                 if (!processPhonemizerInitialized) {
