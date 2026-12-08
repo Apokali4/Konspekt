@@ -171,7 +171,7 @@ class SpeechController(context: Context) {
     }
 }
 
-private class MatTtsEngine(private val dir: File) : AutoCloseable {
+internal class MatTtsEngine(private val dir: File) : AutoCloseable {
     private val env = OrtEnvironment.getEnvironment()
     private val options = OrtSession.SessionOptions().apply {
         setIntraOpNumThreads(2)
