@@ -61,7 +61,7 @@ jobs:
 
       - name: Validate Mat-TTS reference ONNX inference
         run: |
-          python3 -m pip install --user --disable-pip-version-check numpy onnxruntime huggingface_hub
+          python3 -m pip install --user --disable-pip-version-check numpy onnxruntime soundfile huggingface_hub
           python3 tools/validate_mat_tts_reference.py
 
       - name: Verify environment, source and bundled data
