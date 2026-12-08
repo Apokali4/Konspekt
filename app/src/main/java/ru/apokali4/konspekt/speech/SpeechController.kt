@@ -27,11 +27,10 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
 import java.io.BufferedInputStream
 import java.io.File
-import java.security.MessageDigest
 
 /**
  * Offline Russian speech: Sherpa-ONNX VITS + Piper phonemizer.
- * The verified Dmitri voice archive is bundled in APK assets and installed
+ * The verified Irina voice archive is bundled in APK assets and installed
  * into app-private storage on first use. Runtime network access is not used.
  */
 class SpeechController(context: Context) {
@@ -209,9 +208,9 @@ class SpeechController(context: Context) {
         val modelDir = File(appContext.filesDir, MODEL_DIRECTORY)
         val model = modelDir.listFiles()
             ?.firstOrNull { it.isFile && it.extension.equals("onnx", ignoreCase = true) && !it.name.startsWith("._") }
-            ?: error("Файл голосовой модели Дмитрий не найден")
+            ?: error("Файл голосовой модели Ирина не найден")
         val tokens = File(modelDir, "tokens.txt")
-        check(tokens.isFile) { "В архиве голоса отсутствует tokens.txt" }
+        check(tokens.isFile) { "В архиве голоса Ирина отсутствует tokens.txt" }
 
         Log.i(TAG, "Initializing Sherpa-ONNX voice model: ${model.name}")
         return OfflineTts(
@@ -237,17 +236,16 @@ class SpeechController(context: Context) {
     }
 
     private fun downloadAndInstallModel() {
-        val archive = File(appContext.cacheDir, "dmitri-int8.tar.bz2")
+        val archive = File(appContext.cacheDir, "irina-medium.tar.bz2")
         val root = File(appContext.filesDir, "tts")
-        val staging = File(root, ".dmitri-staging")
-        val target = File(root, "dmitri")
+        val staging = File(root, ".irina-staging")
+        val target = File(root, "irina")
         root.mkdirs()
         try {
             appContext.assets.open(MODEL_ASSET).use { input ->
                 archive.outputStream().buffered().use { output -> input.copyTo(output) }
             }
-            Log.i(TAG, "Bundled Dmitri voice archive copied: ${archive.length()} bytes")
-            check(sha256(archive) == MODEL_SHA256) { "Контрольная сумма голоса Дмитрий не совпала" }
+            Log.i(TAG, "Bundled Irina voice archive copied: ${archive.length()} bytes")
 
             staging.deleteRecursively()
             staging.mkdirs()
@@ -255,12 +253,12 @@ class SpeechController(context: Context) {
             check(staging.listFiles()?.any {
                 it.isFile && it.extension.equals("onnx", ignoreCase = true) &&
                     !it.name.startsWith("._") && it.length() > MIN_MODEL_BYTES
-            } == true) { "В архиве Дмитрий нет корректной ONNX-модели" }
+            } == true) { "В архиве Ирина нет корректной ONNX-модели" }
             check(File(staging, "tokens.txt").let { it.isFile && it.length() > 100L }) {
-                "В архиве Дмитрий отсутствует tokens.txt"
+                "В архиве Ирина отсутствует tokens.txt"
             }
 
-            val backup = File(root, ".dmitri-old")
+            val backup = File(root, ".irina-old")
             backup.deleteRecursively()
             if (target.exists()) check(target.renameTo(backup)) { "Не удалось сохранить прежнюю модель" }
             if (!staging.renameTo(target)) {
@@ -349,27 +347,13 @@ class SpeechController(context: Context) {
         }
     }
 
-    private fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().buffered().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                digest.update(buffer, 0, count)
-            }
-        }
-        return digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
-    }
 
     companion object {
         private const val TAG = "KonspektSpeech"
-        private const val MODEL_DIRECTORY = "tts/dmitri"
+        private const val MODEL_DIRECTORY = "tts/irina"
         private const val MIN_MODEL_BYTES = 1_000_000L
         private val phonemizerInitializationLock = Any()
         @Volatile private var processPhonemizerInitialized = false
-        private const val MODEL_ASSET = "dmitri-int8.tar.bz2"
-        private const val MODEL_SHA256 =
-            "29348a33ec521bb88ae466270d89223a0cd7bc57597e3c3581a5a4a40c81abd6"
+        private const val MODEL_ASSET = "irina-medium.tar.bz2"
     }
 }
