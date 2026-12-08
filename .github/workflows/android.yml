@@ -51,11 +51,6 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
-          curl -fL --retry 3 --retry-delay 2 \
-            https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ru_RU-irina-medium.tar.bz2 \
-            -o "$GITHUB_WORKSPACE/app/src/main/assets/irina-medium.tar.bz2"
-          test -s "$GITHUB_WORKSPACE/app/src/main/assets/irina-medium.tar.bz2"
-
       - name: Validate Mat-TTS reference ONNX inference
         run: |
           python3 -m pip install --user --disable-pip-version-check numpy onnxruntime soundfile huggingface_hub
@@ -69,11 +64,6 @@ jobs:
           adb version
           cd "$VERIFY_DIR"
           python3 verify_native_project.py
-
-          curl -fL --retry 3 --retry-delay 2 \
-            https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar \
-            -o "$GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar"
-          echo "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50  $GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar" | sha256sum --check -
 
       - name: Resolve dependencies and compile debug and release variants
         run: ./gradlew -p "$PROJECT_DIR" :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
@@ -119,16 +109,6 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'
-
-          curl -fL --retry 3 --retry-delay 2 \
-            https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar \
-            -o "$GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar"
-          echo "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50  $GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar" | sha256sum --check -
-
-          curl -fL --retry 3 --retry-delay 2 \
-            https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ru_RU-irina-medium.tar.bz2 \
-            -o "$GITHUB_WORKSPACE/app/src/main/assets/irina-medium.tar.bz2"
-          test -s "$GITHUB_WORKSPACE/app/src/main/assets/irina-medium.tar.bz2"
 
       - name: Build optimized release APK
         run: ./gradlew -p "$PROJECT_DIR" :app:assembleRelease --stacktrace --no-daemon
