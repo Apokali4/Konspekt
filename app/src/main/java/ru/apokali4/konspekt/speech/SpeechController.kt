@@ -92,10 +92,12 @@ class SpeechController(context: Context) {
                                 ?: error("Piper не смог преобразовать русский текст в фонемы (язык: $language)")
                             val codepoints = try {
                                 Array(phonemes.numSentences) { index -> phonemes.getPhonemes(index) }
+                                    .filter { it.isNotEmpty() }
+                                    .toTypedArray()
                             } finally {
                                 phonemes.close()
                             }
-                            check(codepoints.isNotEmpty() && codepoints.all { it.isNotEmpty() }) {
+                            check(codepoints.isNotEmpty()) {
                                 "Piper вернул пустую последовательность фонем"
                             }
                             engine.generateWithConfig(
