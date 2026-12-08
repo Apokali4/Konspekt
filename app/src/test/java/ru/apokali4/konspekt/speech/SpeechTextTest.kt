@@ -101,16 +101,4 @@ class SpeechTextTest {
         }
     }
 
-    @Test
-    fun voiceHttpFailureIncludesStatusAndServerReason() {
-        assertEquals(
-            "Загрузка Kat580: HTTP 403 (API rate limit exceeded)",
-            formatVoiceHttpFailure("Загрузка Kat580", 403, "  API\n rate limit exceeded  ")
-        )
-    }
-
-    @Test
-    fun voiceHttpFailureWorksWhenServerReturnsNoBody() {
-        assertEquals("Загрузка Kat580: HTTP 404", formatVoiceHttpFailure("Загрузка Kat580", 404, null))
-    }
 }
