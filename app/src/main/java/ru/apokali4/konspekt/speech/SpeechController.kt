@@ -121,7 +121,8 @@ class SpeechController(context: Context) {
                     unavailableState.value = true
                     Log.e(TAG, "Offline speech failed", failure)
                     val reason = failure.message?.takeIf { it.isNotBlank() } ?: failure.javaClass.simpleName
-                    Toast.makeText(appContext, "Не удалось запустить озвучку: $reason", Toast.LENGTH_LONG).show()
+                    Log.e(TAG, "Kat580 diagnostic: $reason", failure)
+                    Toast.makeText(appContext, "Озвучка Kat580: $reason", Toast.LENGTH_LONG).show()
                 }
             } finally {
                 if (requestGeneration == generation) {
@@ -202,26 +203,28 @@ class SpeechController(context: Context) {
         val target = File(root, "kat580")
         root.mkdirs()
         try {
-            val assetId = resolveVoiceAssetId()
-            val connection = (URL("$GITHUB_API/releases/assets/$assetId").openConnection() as HttpURLConnection).apply {
-                connectTimeout = 20_000
-                readTimeout = 300_000
-                instanceFollowRedirects = true
-                requestMethod = "GET"
-                setRequestProperty("Accept", "application/octet-stream")
-                setRequestProperty("User-Agent", "Konspekt-Android")
-                setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            }
-            try {
-                connection.connect()
-                check(connection.responseCode in 200..299) {
-                    "Не удалось скачать голос Kat580: HTTP ${connection.responseCode}"
+            val apiFailure = runCatching {
+                val assetId = resolveVoiceAssetId()
+                downloadArchive(
+                    url = "$GITHUB_API/releases/assets/$assetId",
+                    archive = archive,
+                    accept = "application/octet-stream"
+                )
+            }.exceptionOrNull()
+            if (apiFailure != null) {
+                Log.w(TAG, "Kat580 asset API failed; trying the public release URL", apiFailure)
+                runCatching {
+                    downloadArchive(
+                        url = "$GITHUB_RELEASES/$RELEASE_TAG/$MODEL_ASSET_NAME",
+                        archive = archive,
+                        accept = null
+                    )
+                }.getOrElse { directFailure ->
+                    throw IllegalStateException(
+                        "Kat580: API ${apiFailure.message}; прямое скачивание ${directFailure.message}",
+                        directFailure
+                    )
                 }
-                connection.inputStream.use { input ->
-                    archive.outputStream().buffered().use { output -> input.copyTo(output) }
-                }
-            } finally {
-                connection.disconnect()
             }
             Log.i(TAG, "Voice archive downloaded: ${archive.length()} bytes")
             staging.deleteRecursively()
@@ -258,6 +261,36 @@ class SpeechController(context: Context) {
         }
     }
 
+    private fun downloadArchive(url: String, archive: File, accept: String?) {
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 20_000
+            readTimeout = 300_000
+            instanceFollowRedirects = true
+            requestMethod = "GET"
+            setRequestProperty("User-Agent", "Konspekt-Android")
+            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+            if (accept != null) setRequestProperty("Accept", accept)
+        }
+        try {
+            connection.connect()
+            val status = connection.responseCode
+            if (status !in 200..299) {
+                val body = runCatching {
+                    connection.errorStream?.bufferedReader()?.use { it.readText() }
+                }.getOrNull()
+                error(formatVoiceHttpFailure("Загрузка Kat580", status, body))
+            }
+            connection.inputStream.use { input ->
+                archive.outputStream().buffered().use { output -> input.copyTo(output) }
+            }
+            check(archive.length() > MIN_MODEL_BYTES) {
+                "Сервер вернул пустой или неполный архив Kat580 (${archive.length()} байт)"
+            }
+        } finally {
+            connection.disconnect()
+        }
+    }
+
     private fun resolveVoiceAssetId(): Long {
         val metadataConnection = (URL("$GITHUB_API/releases/tags/$RELEASE_TAG").openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000
@@ -270,8 +303,12 @@ class SpeechController(context: Context) {
         }
         try {
             metadataConnection.connect()
-            check(metadataConnection.responseCode in 200..299) {
-                "Не удалось найти голос Kat580: HTTP ${metadataConnection.responseCode}"
+            val status = metadataConnection.responseCode
+            if (status !in 200..299) {
+                val body = runCatching {
+                    metadataConnection.errorStream?.bufferedReader()?.use { it.readText() }
+                }.getOrNull()
+                error(formatVoiceHttpFailure("Поиск голоса Kat580", status, body))
             }
             val release = metadataConnection.inputStream.bufferedReader().use { JSONObject(it.readText()) }
             val assets = release.getJSONArray("assets")
@@ -380,6 +417,7 @@ class SpeechController(context: Context) {
         private const val MODEL_DIRECTORY = "tts/kat580"
         private const val MIN_MODEL_BYTES = 1_000_000L
         private const val GITHUB_API = "https://api.github.com/repos/Apokali4/Konspekt"
+        private const val GITHUB_RELEASES = "https://github.com/Apokali4/Konspekt/releases/download"
         private const val RELEASE_TAG = "latest-apk"
         private const val MODEL_ASSET_NAME = "kat580-medium.tar.bz2"
     }
