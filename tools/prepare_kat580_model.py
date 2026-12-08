@@ -24,7 +24,9 @@ def resolve_language(language_info: object) -> str:
     """Return the language label available in Piper's config schema."""
     if not isinstance(language_info, dict):
         raise ValueError("Kat580 language metadata is missing or invalid")
-    language = language_info.get("name_english") or language_info.get("code")
+    # Sherpa passes this value to Piper phonemize as the voice/language id.
+    # A display label such as "Russian" is not a valid eSpeak voice id.
+    language = language_info.get("code") or language_info.get("name_english")
     if not isinstance(language, str) or not language.strip():
         raise ValueError("Kat580 language metadata has neither name_english nor code")
     return language.strip()
