@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
+import java.nio.file.Files
 
 class SpeechTextTest {
     @Test
@@ -65,6 +67,38 @@ class SpeechTextTest {
     @Test
     fun excessiveNewlinesAreNormalizedAsActualLineBreaks() {
         assertEquals("Первая\n\nВторая", splitForSpeech("Первая\n\n\nВторая").single())
+    }
+
+
+    @Test
+    fun legacySpeechCleanupRemovesOnlyRetiredTtsData() {
+        val root = Files.createTempDirectory("konspekt-speech-cleanup").toFile()
+        try {
+            val filesDir = File(root, "files").apply { mkdirs() }
+            val cacheDir = File(root, "cache").apply { mkdirs() }
+            val legacyModel = File(filesDir, "tts/kat580/voice.onnx").apply {
+                parentFile?.mkdirs()
+                writeText("old model")
+            }
+            val legacyDmitri = File(filesDir, "tts/dmitri/voice.onnx").apply {
+                parentFile?.mkdirs()
+                writeText("old model")
+            }
+            val oldArchive = File(cacheDir, "kat580-medium.tar.bz2").apply { writeText("old archive") }
+            val unrelatedCache = File(cacheDir, "cover.jpg").apply { writeText("keep") }
+            val unrelatedFile = File(filesDir, "library.sqlite3").apply { writeText("keep") }
+
+            val removed = cleanupLegacySpeechData(filesDir, cacheDir)
+
+            assertEquals(listOf("files/tts", "cache/kat580-medium.tar.bz2"), removed)
+            assertFalse(legacyModel.exists())
+            assertFalse(legacyDmitri.exists())
+            assertFalse(oldArchive.exists())
+            assertTrue(unrelatedCache.exists())
+            assertTrue(unrelatedFile.exists())
+        } finally {
+            root.deleteRecursively()
+        }
     }
 
     @Test
