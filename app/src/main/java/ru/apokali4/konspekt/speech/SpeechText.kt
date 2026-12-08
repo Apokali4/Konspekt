@@ -28,7 +28,7 @@ fun buildGlossarySpeechText(term: String, definition: String): String =
 internal fun splitForSpeech(text: String, maxLength: Int = 1_200): List<String> {
     require(maxLength > 0) { "maxLength must be positive" }
     val normalized = text.replace(Regex("[\\t ]+"), " ")
-        .replace(Regex("\\n{3,}"), "\\n\\n").trim()
+        .replace(Regex("\n{3,}"), "\n\n").trim()
     if (normalized.isBlank()) return emptyList()
     if (normalized.length <= maxLength) return listOf(normalized)
     val chunks = mutableListOf<String>()
