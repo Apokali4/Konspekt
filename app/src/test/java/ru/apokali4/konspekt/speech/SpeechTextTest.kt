@@ -71,39 +71,40 @@ class SpeechTextTest {
 
 
     @Test
-    fun legacySpeechCleanupRemovesOnlyRetiredTtsData() {
+    fun legacySpeechCleanupRemovesKat580AndPreservesDmitriAndLibraryData() {
         val root = Files.createTempDirectory("konspekt-speech-cleanup").toFile()
         try {
             val filesDir = File(root, "files").apply { mkdirs() }
             val cacheDir = File(root, "cache").apply { mkdirs() }
-            val legacyModel = File(filesDir, "tts/kat580/voice.onnx").apply {
+            val retiredKat580 = File(filesDir, "tts/kat580/voice.onnx").apply {
                 parentFile?.mkdirs()
-                writeText("old model")
+                writeText("retired model")
             }
-            val legacyDmitri = File(filesDir, "tts/dmitri/voice.onnx").apply {
+            val stagingKat580 = File(filesDir, "tts/.kat580-staging/partial.onnx").apply {
                 parentFile?.mkdirs()
-                writeText("old model")
+                writeText("partial model")
             }
-            val staleEspeakData = File(filesDir, "espeak-ng-data/ru_dict").apply {
+            val activeDmitri = File(filesDir, "tts/dmitri/voice.onnx").apply {
                 parentFile?.mkdirs()
-                writeText("stale phoneme data")
+                writeText("active model")
             }
             val oldArchive = File(cacheDir, "kat580-medium.tar.bz2").apply { writeText("old archive") }
             val unrelatedCache = File(cacheDir, "cover.jpg").apply { writeText("keep") }
-            val unrelatedFile = File(filesDir, "library.sqlite3").apply { writeText("keep") }
+            val libraryDatabase = File(filesDir, "library.sqlite3").apply { writeText("keep") }
 
             val removed = cleanupLegacySpeechData(filesDir, cacheDir)
 
-            assertEquals(listOf("files/tts", "files/espeak-ng-data", "cache/kat580-medium.tar.bz2"), removed)
-            assertFalse(legacyModel.exists())
-            assertFalse(legacyDmitri.exists())
-            assertFalse(staleEspeakData.exists())
+            assertTrue(removed.contains("files/tts/kat580"))
+            assertTrue(removed.contains("files/tts/.kat580-staging"))
+            assertTrue(removed.contains("cache/kat580-medium.tar.bz2"))
+            assertFalse(retiredKat580.exists())
+            assertFalse(stagingKat580.exists())
             assertFalse(oldArchive.exists())
+            assertTrue(activeDmitri.exists())
             assertTrue(unrelatedCache.exists())
-            assertTrue(unrelatedFile.exists())
+            assertTrue(libraryDatabase.exists())
         } finally {
             root.deleteRecursively()
         }
     }
-
 }
