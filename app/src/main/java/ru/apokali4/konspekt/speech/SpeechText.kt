@@ -67,3 +67,9 @@ internal fun splitForSpeech(text: String, maxLength: Int = 1_200): List<String> 
     flushCurrent()
     return chunks
 }
+
+/** Keeps HTTP diagnostics short enough for an Android toast without losing the server reason. */
+internal fun formatVoiceHttpFailure(operation: String, status: Int, responseBody: String?): String {
+    val detail = responseBody.orEmpty().replace(Regex("\\s+"), " ").trim().take(180)
+    return if (detail.isBlank()) "$operation: HTTP $status" else "$operation: HTTP $status ($detail)"
+}
