@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.util.Log
+import android.widget.Toast
 import com.github.csukuangfj.piper.phonemize.piperPhonemizeInitialize
 import com.github.csukuangfj.piper.phonemize.piperPhonemizeText
 import com.k2fsa.sherpa.onnx.GenerationConfig
@@ -67,6 +68,8 @@ class SpeechController(context: Context) {
         val requestGeneration = generation
         activeIdState.value = id
         unavailableState.value = false
+        loadingState.value = true
+        Log.i(TAG, "Speech requested: id=$id, chars=${text.length}")
 
         speechJob = scope.launch {
             try {
@@ -76,23 +79,33 @@ class SpeechController(context: Context) {
                 }
 
                 val chunks = splitForSpeech(text)
+                check(chunks.isNotEmpty()) { "Нет текста для озвучки" }
+                Log.i(TAG, "Speech text prepared: ${chunks.size} chunk(s)")
                 for (chunk in chunks) {
                     if (requestGeneration != generation) break
                     val audio = engineMutex.withLock {
                         withContext(Dispatchers.Default) {
                             val engine = getOrCreateEngine()
-                            val language = engine.lang().ifBlank { "ru-ru" }
+                            val modelLanguage = engine.lang()
+                            val language = resolvePiperLanguage(modelLanguage)
+                            Log.i(TAG, "Piper language: model='$modelLanguage', selected='$language'")
                             val phonemes = piperPhonemizeText(chunk, language)
-                                ?: error("Piper не смог преобразовать русский текст в фонемы")
+                                ?: error("Piper не смог преобразовать русский текст в фонемы (язык: $language)")
                             val codepoints = try {
                                 Array(phonemes.numSentences) { index -> phonemes.getPhonemes(index) }
                             } finally {
                                 phonemes.close()
                             }
+                            check(codepoints.isNotEmpty() && codepoints.all { it.isNotEmpty() }) {
+                                "Piper вернул пустую последовательность фонем"
+                            }
                             engine.generateWithConfig(
                                 text = "",
                                 config = GenerationConfig(phonemeCodepoints = codepoints)
-                            )
+                            ).also { generated ->
+                                check(generated.samples.isNotEmpty()) { "Sherpa-ONNX не сгенерировал аудиосэмплы" }
+                                check(generated.sampleRate > 0) { "Sherpa-ONNX вернул неверную частоту аудио" }
+                            }
                         }
                     }
                     readyState.value = true
@@ -106,6 +119,8 @@ class SpeechController(context: Context) {
                 if (requestGeneration == generation) {
                     unavailableState.value = true
                     Log.e(TAG, "Offline speech failed", failure)
+                    val reason = failure.message?.takeIf { it.isNotBlank() } ?: failure.javaClass.simpleName
+                    Toast.makeText(appContext, "Не удалось запустить озвучку: $reason", Toast.LENGTH_LONG).show()
                 }
             } finally {
                 if (requestGeneration == generation) {
@@ -156,6 +171,7 @@ class SpeechController(context: Context) {
         val tokens = File(modelDir, "tokens.txt")
         check(tokens.isFile) { "В архиве голоса отсутствует tokens.txt" }
 
+        Log.i(TAG, "Initializing Sherpa-ONNX voice model: ${model.name}")
         return OfflineTts(
             config = OfflineTtsConfig(
                 model = OfflineTtsModelConfig(
@@ -202,6 +218,7 @@ class SpeechController(context: Context) {
             } finally {
                 connection.disconnect()
             }
+            Log.i(TAG, "Voice archive downloaded: ${archive.length()} bytes")
             check(sha256(archive) == MODEL_SHA256) { "Контрольная сумма голоса Дмитрий не совпала" }
 
             staging.deleteRecursively()

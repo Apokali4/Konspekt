@@ -18,6 +18,16 @@ fun buildQuizSpeechText(question: String, options: List<String>): String =
         }
     }
 
+/** Piper eSpeak expects the short voice id ("ru"), not locale tags ("ru_RU"). */
+internal fun resolvePiperLanguage(modelLanguage: String, fallback: String = "ru"): String {
+    val normalized = modelLanguage.trim().lowercase().replace('_', '-')
+    return when {
+        normalized.isBlank() -> fallback
+        normalized == "rus" || normalized == "ru" || normalized.startsWith("ru-") -> "ru"
+        else -> normalized
+    }
+}
+
 /** Splits long passages into bounded synthesis requests without dropping words. */
 internal fun splitForSpeech(text: String, maxLength: Int = 1_200): List<String> {
     require(maxLength > 0) { "maxLength must be positive" }

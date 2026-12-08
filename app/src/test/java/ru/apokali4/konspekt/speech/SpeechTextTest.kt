@@ -35,6 +35,19 @@ class SpeechTextTest {
     }
 
     @Test
+    fun russianLocaleIsMappedToPiperEspeakVoiceId() {
+        assertEquals("ru", resolvePiperLanguage("ru_RU"))
+        assertEquals("ru", resolvePiperLanguage("ru-ru"))
+        assertEquals("ru", resolvePiperLanguage("rus"))
+    }
+
+    @Test
+    fun missingModelLanguageFallsBackToRussianPiperVoice() {
+        assertEquals("ru", resolvePiperLanguage(""))
+        assertEquals("ru", resolvePiperLanguage("   "))
+    }
+
+    @Test
     fun longSpeechTextIsSplitWithoutDroppingWords() {
         val source = "слово ".repeat(600).trim()
         val chunks = splitForSpeech(source, maxLength = 100)

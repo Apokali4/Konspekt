@@ -616,17 +616,28 @@ private fun rememberSpeechController(): SpeechController {
 private fun SpeechButton(controller: SpeechController, id: String, text: String) {
     val isActive = controller.activeId == id
     IconButton(onClick = { controller.toggle(id, text) }) {
-        Icon(
-            imageVector = if (isActive) Icons.Filled.Stop else Icons.Filled.VolumeUp,
-            contentDescription = when {
-                isActive && controller.loading -> "Остановить загрузку голоса"
-                isActive -> "Остановить озвучку"
-                controller.unavailable -> "Повторить загрузку русского голоса"
-                !controller.ready -> "Скачать русский голос и озвучить"
-                else -> "Озвучить материал"
-            },
-            tint = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        if (isActive && controller.loading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = MaterialTheme.colorScheme.primary
+            )
+        } else {
+            Icon(
+                imageVector = if (isActive) Icons.Filled.Stop else Icons.Filled.VolumeUp,
+                contentDescription = when {
+                    isActive -> "Остановить озвучку"
+                    controller.unavailable -> "Повторить загрузку русского голоса"
+                    !controller.ready -> "Скачать русский голос и озвучить"
+                    else -> "Озвучить материал"
+                },
+                tint = when {
+                    controller.unavailable -> MaterialTheme.colorScheme.error
+                    isActive -> MaterialTheme.colorScheme.primary
+                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                }
+            )
+        }
     }
 }
 
