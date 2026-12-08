@@ -84,15 +84,20 @@ class SpeechTextTest {
                 parentFile?.mkdirs()
                 writeText("old model")
             }
+            val staleEspeakData = File(filesDir, "espeak-ng-data/ru_dict").apply {
+                parentFile?.mkdirs()
+                writeText("stale phoneme data")
+            }
             val oldArchive = File(cacheDir, "kat580-medium.tar.bz2").apply { writeText("old archive") }
             val unrelatedCache = File(cacheDir, "cover.jpg").apply { writeText("keep") }
             val unrelatedFile = File(filesDir, "library.sqlite3").apply { writeText("keep") }
 
             val removed = cleanupLegacySpeechData(filesDir, cacheDir)
 
-            assertEquals(listOf("files/tts", "cache/kat580-medium.tar.bz2"), removed)
+            assertEquals(listOf("files/tts", "files/espeak-ng-data", "cache/kat580-medium.tar.bz2"), removed)
             assertFalse(legacyModel.exists())
             assertFalse(legacyDmitri.exists())
+            assertFalse(staleEspeakData.exists())
             assertFalse(oldArchive.exists())
             assertTrue(unrelatedCache.exists())
             assertTrue(unrelatedFile.exists())
