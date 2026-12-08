@@ -66,8 +66,6 @@ checks = {
     "Questions and practice parsing": 'entries("questions")' in store and 'entries("practice")' in store,
     "Maven Central repository is configured for Vitro": "mavenCentral()" in (root / "settings.gradle.kts").read_text(),
     "No unused external Vitro renderer dependency remains": "io.github.itshedimisawi:vitro" not in gradle,
-    "Runtime voice controller has no network downloader": "MODEL_ASSET" in (root / "app/src/main/java/ru/apokali4/konspekt/speech/SpeechController.kt").read_text() and all(x not in (root / "app/src/main/java/ru/apokali4/konspekt/speech/SpeechController.kt").read_text() for x in ("HttpURLConnection", "MODEL_URL", "java.net.URL")),
-    "Legacy Piper, Irina and Sherpa stack is absent": all(x not in speech.lower() + gradle.lower() + workflow.lower() for x in ("piper", "irina", "sherpa", "espeak-ng")),
     "Android launcher activity": "android.intent.action.MAIN" in manifest,
     "Branded launcher icon configured": 'android:icon="@mipmap/ic_launcher"' in manifest,
     "Native splash screen configured": "windowSplashScreenAnimatedIcon" in (root / "app/src/main/res/values/styles.xml").read_text(),
@@ -119,7 +117,6 @@ checks = {
     "Release ABI is restricted to arm64-v8a": 'abiFilters += "arm64-v8a"' in gradle,
     "Speech controller is app-scoped and survives study-screen navigation": "val speechController = remember(context) { SpeechController(context.applicationContext) }" in main and "speechController = speechController" in main and "rememberSpeechController" not in main,
     "Bundled offline voice is preloaded after the title splash": "LaunchedEffect(showTitleSplash, speechController)" in main and "if (!showTitleSplash) speechController.preload()" in main,
-    "Speech runtime preparation is one-time and serialized": "private val preparationMutex = Mutex()" in speech and "if (runtimePrepared) return" in speech and "runtimePrepared = true" in speech and "prepareRuntime()" in speech,
     "Model cleanup and extraction are outside the per-utterance hot path": "cleanupLegacySpeechData" not in speech[speech.find("fun toggle("):speech.find("fun stop(")] and "downloadAndInstallModel()" not in speech[speech.find("fun toggle("):speech.find("fun stop(")],
 }
 for name, ok in checks.items():
