@@ -133,6 +133,10 @@ private enum class Page(val key: String, val title: String) {
 @Composable
 private fun KonspektApp() {
     val context = LocalContext.current
+    val speechController = remember(context) { SpeechController(context.applicationContext) }
+    DisposableEffect(speechController) {
+        onDispose { speechController.shutdown() }
+    }
     var startupError by remember { mutableStateOf<String?>(null) }
     var showTitleSplash by remember { mutableStateOf(true) }
     val store by produceState<LibraryStore?>(initialValue = null, showTitleSplash) {
@@ -151,6 +155,10 @@ private fun KonspektApp() {
     var startupStep by remember { mutableIntStateOf(0) }
     var startupComplete by remember { mutableStateOf(false) }
     val startupStartedAt = remember { android.os.SystemClock.elapsedRealtime() }
+
+    LaunchedEffect(showTitleSplash, speechController) {
+        if (!showTitleSplash) speechController.preload()
+    }
 
     LaunchedEffect(store) {
         val library = store ?: return@LaunchedEffect
@@ -318,6 +326,7 @@ private fun KonspektApp() {
                             when (page) {
                                 Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
                                 Page.STUDY -> StudyScreen(
+                                    speechController = speechController,
                                     material = selected ?: materials.firstOrNull(),
                                     store = store,
                                     kind = studyKind,
@@ -606,14 +615,6 @@ private fun MaterialTile(material: Material, onOpen: (Material) -> Unit) {
 }
 
 @Composable
-private fun rememberSpeechController(): SpeechController {
-    val context = LocalContext.current
-    val controller = remember(context) { SpeechController(context) }
-    DisposableEffect(controller) { onDispose { controller.shutdown() } }
-    return controller
-}
-
-@Composable
 private fun SpeechButton(controller: SpeechController, id: String, text: String) {
     val isActive = controller.activeId == id
     IconButton(onClick = { controller.toggle(id, text) }) {
@@ -644,6 +645,7 @@ private fun SpeechButton(controller: SpeechController, id: String, text: String)
 
 @Composable
 private fun StudyScreen(
+    speechController: SpeechController,
     material: Material?,
     store: LibraryStore?,
     kind: String,
@@ -651,8 +653,7 @@ private fun StudyScreen(
     onSearchChange: (String) -> Unit
 ) {
     if (material == null) { EmptyLibrary(); return }
-    val speech = rememberSpeechController()
-    LaunchedEffect(material.id, kind) { speech.stop() }
+    LaunchedEffect(material.id, kind) { speechController.stop() }
     var expandedQuestion by remember(material.id) { mutableStateOf<String?>(null) }
     val entries = material.questions
     var quizIndex by remember(material.id) { mutableIntStateOf(0) }
@@ -773,7 +774,7 @@ private fun StudyScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                SpeechButton(speech, "practice:${task.id}",
+                                SpeechButton(speechController, "practice:${task.id}",
                                     buildStudyEntrySpeechText(task.number, task.question, task.answer, task.recipe))
                             }
                             Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
@@ -809,7 +810,7 @@ private fun StudyScreen(
             }
             "Тест" -> QuizScreen(
                 modifier = Modifier.fillMaxSize().padding(top = 126.dp),
-                speechController = speech,
+                speechController = speechController,
                 questions = quiz, index = quizIndex, selected = quizSelected, correct = quizCorrect,
                 onAnswer = { answer ->
                     if (quizSelected == null) {
@@ -858,7 +859,7 @@ private fun StudyScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(lecture.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                    SpeechButton(speech, "lecture:${lecture.id}", buildLectureSpeechText(lecture.title, lecture.text))
+                                    SpeechButton(speechController, "lecture:${lecture.id}", buildLectureSpeechText(lecture.title, lecture.text))
                                     Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge)
                                 }
                                 if (expanded) {
@@ -889,7 +890,7 @@ private fun StudyScreen(
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Вопрос ${question.number}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.weight(1f))
-                                SpeechButton(speech, "question:${question.id}",
+                                SpeechButton(speechController, "question:${question.id}",
                                     buildStudyEntrySpeechText(question.number, question.question, question.answer, question.recipe))
                                 Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                             }
