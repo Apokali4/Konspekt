@@ -50,14 +50,19 @@ class SpeechController(context: Context) {
     @Volatile private var generation = 0L
 
     init {
-        runCatching {
-            cleanupLegacySpeechData(appContext.filesDir, appContext.cacheDir)
-        }.onSuccess { removed ->
-            if (removed.isNotEmpty()) {
-                Log.i(TAG, "Removed legacy speech data: " + removed.joinToString())
+        synchronized(legacyCleanupLock) {
+            if (!legacySpeechDataCleaned) {
+                runCatching {
+                    cleanupLegacySpeechData(appContext.filesDir, appContext.cacheDir)
+                }.onSuccess { removed ->
+                    legacySpeechDataCleaned = true
+                    if (removed.isNotEmpty()) {
+                        Log.i(TAG, "Removed legacy speech data: " + removed.joinToString())
+                    }
+                }.onFailure { failure ->
+                    Log.w(TAG, "Could not remove legacy speech data", failure)
+                }
             }
-        }.onFailure { failure ->
-            Log.w(TAG, "Could not remove legacy speech data", failure)
         }
     }
 
@@ -165,9 +170,12 @@ class SpeechController(context: Context) {
             synchronized(phonemizerInitializationLock) {
                 if (!processPhonemizerInitialized) {
                     Log.i(TAG, "Initializing Piper phonemizer")
-                    piperPhonemizeInitialize(appContext)
+                    val sampleRate = piperPhonemizeInitialize(appContext)
+                    check(sampleRate > 0) {
+                        "Piper не смог инициализировать espeak-ng-data (код: $sampleRate)"
+                    }
                     processPhonemizerInitialized = true
-                    Log.i(TAG, "Piper phonemizer initialized")
+                    Log.i(TAG, "Piper phonemizer initialized: sampleRate=$sampleRate")
                 }
             }
         }
@@ -245,8 +253,12 @@ class SpeechController(context: Context) {
         private const val TAG = "KonspektSpeech"
         private const val MODEL_ASSET_DIRECTORY = "tts/kat580"
         private val phonemizerInitializationLock = Any()
+        private val legacyCleanupLock = Any()
 
         @Volatile
         private var processPhonemizerInitialized = false
+
+        @Volatile
+        private var legacySpeechDataCleaned = false
     }
 }
