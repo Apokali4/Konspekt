@@ -219,19 +219,6 @@ class SpeechController(context: Context) {
         }
     }
 
-    private fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().buffered().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                digest.update(buffer, 0, count)
-            }
-        }
-        return digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
-    }
-
     companion object {
         private const val TAG = "KonspektSpeech"
         private const val MODEL_ASSET_DIRECTORY = "tts/kat580"
