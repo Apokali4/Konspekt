@@ -1,84 +1,313 @@
 package ru.apokali4.konspekt.speech
 
 import android.content.Context
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
-import java.util.Locale
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioTrack
+import android.util.Log
+import com.github.csukuangfj.piper.phonemize.piperPhonemizeInitialize
+import com.github.csukuangfj.piper.phonemize.piperPhonemizeText
+import com.k2fsa.sherpa.onnx.GenerationConfig
+import com.k2fsa.sherpa.onnx.OfflineTts
+import com.k2fsa.sherpa.onnx.OfflineTtsConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.apache.commons.compress.compressors.bzip2.BZip2CompressorInputStream
+import java.io.BufferedInputStream
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
 
-class SpeechController(context: Context) : TextToSpeech.OnInitListener {
-    private val engine = TextToSpeech(context.applicationContext, this)
-    var ready by androidx.compose.runtime.mutableStateOf(false)
-        private set
-    var activeId by androidx.compose.runtime.mutableStateOf<String?>(null)
-        private set
-    var unavailable by androidx.compose.runtime.mutableStateOf(false)
-        private set
+/**
+ * Offline Russian speech: Sherpa-ONNX VITS + Piper phonemizer.
+ * The voice archive is downloaded once into app-private storage; no cloud TTS
+ * service and no Android system voice pack are used.
+ */
+class SpeechController(context: Context) {
+    private val appContext = context.applicationContext
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val engineMutex = Mutex()
 
-    init {
-        engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-            override fun onStart(utteranceId: String?) = Unit
-            override fun onDone(utteranceId: String?) {
-                if (utteranceId?.endsWith(":last") == true && activeId != null) activeId = null
-            }
-            @Deprecated("Deprecated in Java")
-            override fun onError(utteranceId: String?) { activeId = null }
-            override fun onError(utteranceId: String?, errorCode: Int) { activeId = null }
-        })
-    }
+    private val readyState = androidx.compose.runtime.mutableStateOf(false)
+    private val activeIdState = androidx.compose.runtime.mutableStateOf<String?>(null)
+    private val loadingState = androidx.compose.runtime.mutableStateOf(false)
+    private val unavailableState = androidx.compose.runtime.mutableStateOf(false)
 
-    override fun onInit(status: Int) {
-        if (status != TextToSpeech.SUCCESS) {
-            unavailable = true
-            return
-        }
-        val languageStatus = engine.setLanguage(Locale.forLanguageTag("ru-RU"))
-        ready = languageStatus != TextToSpeech.LANG_MISSING_DATA &&
-            languageStatus != TextToSpeech.LANG_NOT_SUPPORTED
-        unavailable = !ready
-        engine.setSpeechRate(0.94f)
-        engine.setPitch(1.0f)
-    }
+    val ready: Boolean get() = readyState.value
+    val activeId: String? get() = activeIdState.value
+    val loading: Boolean get() = loadingState.value
+    val unavailable: Boolean get() = unavailableState.value
+
+    @Volatile private var tts: OfflineTts? = null
+    @Volatile private var activeTrack: AudioTrack? = null
+    private var phonemizerInitialized = false
+    private var speechJob: Job? = null
+    @Volatile private var generation = 0L
 
     fun toggle(id: String, text: String) {
-        if (!ready || text.isBlank()) return
-        if (activeId == id) { stop(); return }
-        engine.stop()
-        activeId = id
-        val chunks = splitForSpeech(text)
-        chunks.forEachIndexed { index, chunk ->
-            val utteranceId = if (index == chunks.lastIndex) "$id:last" else "$id:$index"
-            val queueMode = if (index == 0) TextToSpeech.QUEUE_FLUSH else TextToSpeech.QUEUE_ADD
-            if (engine.speak(chunk, queueMode, null, utteranceId) == TextToSpeech.ERROR) activeId = null
+        if (text.isBlank()) return
+        if (activeIdState.value == id) {
+            stop()
+            return
+        }
+
+        stop()
+        val requestGeneration = generation
+        activeIdState.value = id
+        unavailableState.value = false
+
+        speechJob = scope.launch {
+            try {
+                if (!isModelComplete()) {
+                    loadingState.value = true
+                    withContext(Dispatchers.IO) { downloadAndInstallModel() }
+                }
+
+                val chunks = splitForSpeech(text)
+                for (chunk in chunks) {
+                    if (requestGeneration != generation) break
+                    val audio = engineMutex.withLock {
+                        withContext(Dispatchers.Default) {
+                            val engine = getOrCreateEngine()
+                            val language = engine.lang().ifBlank { "ru-ru" }
+                            val phonemes = piperPhonemizeText(chunk, language)
+                                ?: error("Piper не смог преобразовать русский текст в фонемы")
+                            val codepoints = try {
+                                Array(phonemes.numSentences) { index -> phonemes.getPhonemes(index) }
+                            } finally {
+                                phonemes.close()
+                            }
+                            engine.generateWithConfig(
+                                text = "",
+                                config = GenerationConfig(phonemeCodepoints = codepoints)
+                            )
+                        }
+                    }
+                    readyState.value = true
+                    loadingState.value = false
+                    if (requestGeneration != generation) break
+                    playSamples(audio.samples, audio.sampleRate, requestGeneration)
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Throwable) {
+                if (requestGeneration == generation) {
+                    unavailableState.value = true
+                    Log.e(TAG, "Offline speech failed", failure)
+                }
+            } finally {
+                if (requestGeneration == generation) {
+                    activeIdState.value = null
+                    loadingState.value = false
+                }
+            }
         }
     }
 
-    fun stop() { engine.stop(); activeId = null }
-    fun shutdown() { stop(); engine.shutdown() }
+    fun stop() {
+        generation += 1
+        speechJob?.cancel()
+        speechJob = null
+        activeIdState.value = null
+        loadingState.value = false
+        val track = activeTrack
+        activeTrack = null
+        if (track != null) {
+            runCatching { track.pause() }
+            runCatching { track.flush() }
+            runCatching { track.release() }
+        }
+    }
 
-    private fun splitForSpeech(text: String, maxLength: Int = 3000): List<String> {
-        val normalized = text.replace(Regex("[\\t ]+"), " ")
-            .replace(Regex("\\n{3,}"), "\\n\\n").trim()
-        if (normalized.length <= maxLength) return listOf(normalized)
-        val sentences = normalized.split(Regex("(?<=[.!?;])\\s+"))
-        val chunks = mutableListOf<String>()
-        var current = StringBuilder()
-        for (sentence in sentences) {
-            var remaining = sentence
-            while (remaining.length > maxLength) {
-                if (current.isNotEmpty()) { chunks += current.toString(); current = StringBuilder() }
-                val splitAt = remaining.lastIndexOf(' ', maxLength).takeIf { it > 0 } ?: maxLength
-                chunks += remaining.substring(0, splitAt).trim()
-                remaining = remaining.substring(splitAt).trim()
-            }
-            if (current.isNotEmpty() && current.length + remaining.length + 1 > maxLength) {
-                chunks += current.toString(); current = StringBuilder()
-            }
-            if (remaining.isNotBlank()) {
-                if (current.isNotEmpty()) current.append(' ')
-                current.append(remaining)
+    fun shutdown() {
+        stop()
+        scope.cancel()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            engineMutex.withLock {
+                runCatching { tts?.release() }
+                tts = null
             }
         }
-        if (current.isNotEmpty()) chunks += current.toString()
-        return chunks
+    }
+
+    private fun getOrCreateEngine(): OfflineTts {
+        tts?.let { return it }
+        if (!phonemizerInitialized) {
+            piperPhonemizeInitialize(appContext)
+            phonemizerInitialized = true
+        }
+
+        val modelDir = File(appContext.filesDir, MODEL_DIRECTORY)
+        val model = modelDir.listFiles()
+            ?.firstOrNull { it.isFile && it.extension.equals("onnx", ignoreCase = true) && !it.name.startsWith("._") }
+            ?: error("Файл голосовой модели Дмитрий не найден")
+        val tokens = File(modelDir, "tokens.txt")
+        check(tokens.isFile) { "В архиве голоса отсутствует tokens.txt" }
+
+        return OfflineTts(
+            config = OfflineTtsConfig(
+                model = OfflineTtsModelConfig(
+                    vits = OfflineTtsVitsModelConfig(
+                        model = model.absolutePath,
+                        tokens = tokens.absolutePath
+                    ),
+                    numThreads = 2,
+                    provider = "cpu"
+                )
+            )
+        ).also { tts = it }
+    }
+
+    private fun isModelComplete(): Boolean {
+        val dir = File(appContext.filesDir, MODEL_DIRECTORY)
+        return dir.listFiles()?.any {
+            it.isFile && it.extension.equals("onnx", ignoreCase = true) &&
+                !it.name.startsWith("._") && it.length() > MIN_MODEL_BYTES
+        } == true && File(dir, "tokens.txt").let { it.isFile && it.length() > 100L }
+    }
+
+    private fun downloadAndInstallModel() {
+        val archive = File(appContext.cacheDir, "dmitri-int8.tar.bz2")
+        val root = File(appContext.filesDir, "tts")
+        val staging = File(root, ".dmitri-staging")
+        val target = File(root, "dmitri")
+        root.mkdirs()
+        try {
+            val connection = (URL(MODEL_URL).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 20_000
+                readTimeout = 120_000
+                instanceFollowRedirects = true
+                requestMethod = "GET"
+            }
+            try {
+                connection.connect()
+                check(connection.responseCode in 200..299) {
+                    "Не удалось скачать голос Дмитрий: HTTP ${connection.responseCode}"
+                }
+                connection.inputStream.use { input ->
+                    archive.outputStream().buffered().use { output -> input.copyTo(output) }
+                }
+            } finally {
+                connection.disconnect()
+            }
+
+            staging.deleteRecursively()
+            staging.mkdirs()
+            extractModelArchive(archive, staging)
+            check(staging.listFiles()?.any {
+                it.isFile && it.extension.equals("onnx", ignoreCase = true) &&
+                    !it.name.startsWith("._") && it.length() > MIN_MODEL_BYTES
+            } == true) { "В архиве Дмитрий нет корректной ONNX-модели" }
+            check(File(staging, "tokens.txt").let { it.isFile && it.length() > 100L }) {
+                "В архиве Дмитрий отсутствует tokens.txt"
+            }
+
+            val backup = File(root, ".dmitri-old")
+            backup.deleteRecursively()
+            if (target.exists()) check(target.renameTo(backup)) { "Не удалось сохранить прежнюю модель" }
+            if (!staging.renameTo(target)) {
+                if (backup.exists()) backup.renameTo(target)
+                error("Не удалось установить голосовую модель")
+            }
+            backup.deleteRecursively()
+        } finally {
+            archive.delete()
+            staging.deleteRecursively()
+        }
+    }
+
+    private fun extractModelArchive(archive: File, target: File) {
+        val canonicalTarget = target.canonicalFile
+        BZip2CompressorInputStream(BufferedInputStream(archive.inputStream())).use { bzip ->
+            TarArchiveInputStream(bzip).use { tar ->
+                var entry = tar.nextEntry
+                while (entry != null) {
+                    val relative = entry.name.substringAfter('/', "")
+                    if (relative.isNotBlank() && !relative.startsWith("espeak-ng-data/")) {
+                        val output = File(target, relative)
+                        val canonicalOutput = output.canonicalFile
+                        check(
+                            canonicalOutput.path == canonicalTarget.path ||
+                                canonicalOutput.path.startsWith(canonicalTarget.path + File.separator)
+                        ) { "Недопустимый путь в архиве голосовой модели" }
+
+                        if (entry.isDirectory) {
+                            output.mkdirs()
+                        } else if (entry.isFile && !entry.isSymbolicLink && !entry.isLink) {
+                            output.parentFile?.mkdirs()
+                            output.outputStream().buffered().use { tar.copyTo(it) }
+                        }
+                    }
+                    entry = tar.nextEntry
+                }
+            }
+        }
+    }
+
+    private fun playSamples(samples: FloatArray, sampleRate: Int, requestGeneration: Long) {
+        if (samples.isEmpty() || requestGeneration != generation) return
+        val minimumBuffer = AudioTrack.getMinBufferSize(
+            sampleRate,
+            AudioFormat.CHANNEL_OUT_MONO,
+            AudioFormat.ENCODING_PCM_FLOAT
+        ).coerceAtLeast(8_192)
+        val track = AudioTrack.Builder()
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+            .setAudioFormat(
+                AudioFormat.Builder()
+                    .setSampleRate(sampleRate)
+                    .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                    .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
+                    .build()
+            )
+            .setBufferSizeInBytes(minimumBuffer)
+            .setTransferMode(AudioTrack.MODE_STREAM)
+            .build()
+
+        check(track.state == AudioTrack.STATE_INITIALIZED) { "Не удалось открыть аудиовыход" }
+        activeTrack = track
+        try {
+            track.play()
+            var offset = 0
+            while (offset < samples.size && requestGeneration == generation) {
+                val count = minOf(4_096, samples.size - offset)
+                val written = track.write(samples, offset, count, AudioTrack.WRITE_BLOCKING)
+                check(written > 0) { "Аудиовыход вернул ошибку: $written" }
+                offset += written
+            }
+            while (requestGeneration == generation && track.playbackHeadPosition.toLong() < offset.toLong()) {
+                Thread.sleep(20)
+            }
+        } finally {
+            if (activeTrack === track) activeTrack = null
+            runCatching { track.pause() }
+            runCatching { track.flush() }
+            runCatching { track.release() }
+        }
+    }
+
+    companion object {
+        private const val TAG = "KonspektSpeech"
+        private const val MODEL_DIRECTORY = "tts/dmitri"
+        private const val MIN_MODEL_BYTES = 1_000_000L
+        private const val MODEL_URL =
+            "https://github.com/AndyShaman/BYDMate/releases/download/tts-voices-v2/vits-piper-ru_RU-dmitri-medium-int8.tar.bz2"
     }
 }
