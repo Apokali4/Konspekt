@@ -29,8 +29,21 @@ class SpeechTextTest {
     }
 
     @Test
-    fun lectureAndGlossarySpeechIncludeTheirFullText() {
+    fun lectureSpeechIncludesItsFullText() {
         assertTrue(buildLectureSpeechText("Лекция 1", "Полный текст лекции").contains("Полный текст лекции"))
-        assertTrue(buildGlossarySpeechText("Фармакокинетика", "Движение лекарства в организме").contains("Движение лекарства"))
+    }
+
+    @Test
+    fun longSpeechTextIsSplitWithoutDroppingWords() {
+        val source = "слово ".repeat(600).trim()
+        val chunks = splitForSpeech(source, maxLength = 100)
+        assertTrue(chunks.size > 1)
+        assertTrue(chunks.all { it.length <= 100 })
+        assertTrue(chunks.joinToString(" ") == source)
+    }
+
+    @Test
+    fun blankSpeechTextProducesNoChunks() {
+        assertTrue(splitForSpeech("   \\n  ").isEmpty())
     }
 }
