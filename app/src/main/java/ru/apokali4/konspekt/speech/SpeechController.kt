@@ -221,7 +221,7 @@ class SpeechController(context: Context) {
             }
             backup.deleteRecursively()
             File(root, "dmitri").deleteRecursively()
-            Log.i(TAG, "Bundled Kat580 model installed offline: ${modelFile.length()} bytes")
+            Log.i(TAG, "Bundled Kat580 model installed offline: ${File(target, modelFile.name).length()} bytes")
         } finally {
             staging.deleteRecursively()
         }
