@@ -46,7 +46,6 @@ class SpeechController(context: Context) {
 
     @Volatile private var tts: OfflineTts? = null
     @Volatile private var activeTrack: AudioTrack? = null
-    private var phonemizerInitialized = false
     private var speechJob: Job? = null
     @Volatile private var generation = 0L
 
@@ -160,11 +159,15 @@ class SpeechController(context: Context) {
 
     private fun getOrCreateEngine(): OfflineTts {
         tts?.let { return it }
-        if (!phonemizerInitialized) {
-            Log.i(TAG, "Initializing Piper phonemizer")
-            piperPhonemizeInitialize(appContext)
-            phonemizerInitialized = true
-            Log.i(TAG, "Piper phonemizer initialized")
+        if (!processPhonemizerInitialized) {
+            synchronized(phonemizerInitializationLock) {
+                if (!processPhonemizerInitialized) {
+                    Log.i(TAG, "Initializing Piper phonemizer")
+                    piperPhonemizeInitialize(appContext)
+                    processPhonemizerInitialized = true
+                    Log.i(TAG, "Piper phonemizer initialized")
+                }
+            }
         }
 
         val modelAsset = "$MODEL_ASSET_DIRECTORY/ru_RU-kat580-medium.onnx"
@@ -239,5 +242,9 @@ class SpeechController(context: Context) {
     companion object {
         private const val TAG = "KonspektSpeech"
         private const val MODEL_ASSET_DIRECTORY = "tts/kat580"
+        private val phonemizerInitializationLock = Any()
+
+        @Volatile
+        private var processPhonemizerInitialized = false
     }
 }
