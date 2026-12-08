@@ -24,7 +24,7 @@ from typing import Iterable
 
 API_URL = "https://tts.api.cloud.yandex.net/speech/v1/tts:synthesize"
 DEFAULT_VOICE = "jane"
-MAX_TEXT_CHARS = 4_300
+MAX_TEXT_CHARS = 2_000
 RETRIES = 5
 
 
@@ -81,14 +81,13 @@ def synthesize(text: str, token: str, folder_id: str, voice: str) -> bytes:
         "lang": "ru-RU",
         "voice": voice,
         "format": "oggopus",
-        "sampleRateHertz": "48000",
+        "folderId": folder_id,
     }).encode("utf-8")
     request = urllib.request.Request(
         API_URL,
         data=form,
         headers={
             "Authorization": f"Bearer {token}",
-            "x-folder-id": folder_id,
             "Content-Type": "application/x-www-form-urlencoded",
             "User-Agent": "Konspekt-Offline-Audio/1.0",
         },
