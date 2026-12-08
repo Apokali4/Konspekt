@@ -51,9 +51,6 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
-      - name: Download and verify bundled Irina voice model
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/app/src/main/assets"
           curl -fL --retry 3 --retry-delay 2 \
             https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ru_RU-irina-medium.tar.bz2 \
             -o "$GITHUB_WORKSPACE/app/src/main/assets/irina-medium.tar.bz2"
@@ -73,9 +70,6 @@ jobs:
           cd "$VERIFY_DIR"
           python3 verify_native_project.py
 
-      - name: Download and verify Sherpa-ONNX Android runtime
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/app/libs"
           curl -fL --retry 3 --retry-delay 2 \
             https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar \
             -o "$GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar"
@@ -126,17 +120,11 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
-      - name: Download and verify Sherpa-ONNX Android runtime
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/app/libs"
           curl -fL --retry 3 --retry-delay 2 \
             https://github.com/k2-fsa/sherpa-onnx/releases/download/v2.0.3/sherpa-onnx-2.0.3.aar \
             -o "$GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar"
           echo "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50  $GITHUB_WORKSPACE/app/libs/sherpa-onnx-2.0.3.aar" | sha256sum --check -
 
-      - name: Download and verify bundled Irina voice model
-        run: |
-          mkdir -p "$GITHUB_WORKSPACE/app/src/main/assets"
           curl -fL --retry 3 --retry-delay 2 \
             https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-ru_RU-irina-medium.tar.bz2 \
             -o "$GITHUB_WORKSPACE/app/src/main/assets/irina-medium.tar.bz2"
@@ -154,11 +142,7 @@ jobs:
           APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print -quit)"
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --verbose "$APK"
-          unzip -l "$APK" | grep -q 'assets/irina-medium.tar.bz2'
-          unzip -l "$APK" | grep -q 'assets/espeak-ng-data/ru_dict'
-          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libpiper-phonemize-jni.so'
-          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libonnxruntime.so'
-          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libsherpa-onnx-jni.so'
+          ! unzip -l "$APK" | grep -Eiq 'irina|piper|sherpa|espeak-ng'
           ZIPALIGN="$(find "$SDK_ROOT/build-tools" -type f -name zipalign -print -quit)"
           test -x "$ZIPALIGN"
           "$ZIPALIGN" -c -v 4 "$APK"
@@ -171,7 +155,6 @@ jobs:
           git tag -f latest-apk "$GITHUB_SHA"
           git push --force origin refs/tags/latest-apk
           gh release delete-asset latest-apk app-debug.apk --yes || true
-          gh release delete-asset latest-apk kat580-medium.tar.bz2 --yes || true
 
       - name: Publish APK as rolling GitHub release
         uses: softprops/action-gh-release@v2
