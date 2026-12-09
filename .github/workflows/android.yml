@@ -76,7 +76,7 @@ jobs:
             echo "Waiting for Android framework to finish booting..."
             BOOTED=0
             for attempt in $(seq 1 120); do
-              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" = "1" ] && adb shell cmd package list packages >/dev/null 2>&1; then
+              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && adb shell cmd package list packages >/dev/null 2>&1; then
                 BOOTED=1
                 break
               fi
