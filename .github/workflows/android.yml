@@ -70,7 +70,32 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           emulator-boot-timeout: 600
           disable-animations: true
-          script: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:connectedDebugAndroidTest --stacktrace --no-daemon
+          script: |
+            set -euo pipefail
+            adb wait-for-device
+            echo "Waiting for Android framework to finish booting..."
+            BOOTED=0
+            for attempt in $(seq 1 120); do
+              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\\r')" = "1" ] && adb shell cmd package list packages >/dev/null 2>&1; then
+                BOOTED=1
+                break
+              fi
+              sleep 5
+            done
+            if [ "$BOOTED" -ne 1 ]; then
+              echo "::error::Android emulator never became ready; refusing to treat an unexecuted instrumentation test as a pass."
+              adb logcat -d -t 300 || true
+              exit 1
+            fi
+            PROJECT_DIR="$GITHUB_WORKSPACE"
+            ./gradlew -p "$PROJECT_DIR" :app:connectedDebugAndroidTest --stacktrace --no-daemon
+            REPORT_DIR="app/build/outputs/androidTest-results/connected/debug"
+            if ! grep -R -q "bundledOnnxPipelineProducesFiniteAudioOnAndroid" "$REPORT_DIR"; then
+              echo "::error::Mat-TTS Android instrumentation test did not produce a passing test report."
+              find app/build -path '*androidTest*' -type f -maxdepth 8 -print || true
+              exit 1
+            fi
+            echo "Verified Mat-TTS Android instrumentation test report."
   release:
     name: Build, verify and publish optimized release APK
     permissions: { contents: write }
