@@ -236,27 +236,24 @@ internal class MatTtsEngine(private val dir: File) : AutoCloseable {
         SpeechDiagnostics.mark("onnx_encoder_start ids=[1,${tokenIds.size}] lengths=[1] cond=[1,${cond.size}]")
         // ONNX Runtime's ByteBuffer overload requires native-order direct buffers.
         // Heap-backed LongBuffer/FloatBuffer inputs can crash native execution on Android.
-        val idsBuffer = ByteBuffer.allocateDirect(tokenIds.size * Long.SIZE_BYTES)
-            .order(ByteOrder.nativeOrder()).apply {
-                asLongBuffer().put(tokenIds)
-                rewind()
-            }
-        val lengthsBuffer = ByteBuffer.allocateDirect(Long.SIZE_BYTES)
-            .order(ByteOrder.nativeOrder()).apply {
-                asLongBuffer().put(tokenIds.size.toLong())
-                rewind()
-            }
-        val condBuffer = ByteBuffer.allocateDirect(cond.size * Float.SIZE_BYTES)
-            .order(ByteOrder.nativeOrder()).apply {
-                asFloatBuffer().put(cond)
-                rewind()
-            }
+        // Pass typed DIRECT buffers to the typed ONNX Runtime overloads. Heap buffers
+        // (LongBuffer.wrap / FloatBuffer.wrap) are unsafe for native Android execution.
+        val idsBytes = ByteBuffer.allocateDirect(tokenIds.size * Long.SIZE_BYTES).order(ByteOrder.nativeOrder())
+        val lengthsBytes = ByteBuffer.allocateDirect(Long.SIZE_BYTES).order(ByteOrder.nativeOrder())
+        val condBytes = ByteBuffer.allocateDirect(cond.size * Float.SIZE_BYTES).order(ByteOrder.nativeOrder())
+        val idsBuffer = idsBytes.asLongBuffer().apply { put(tokenIds) }
+        val lengthsBuffer = lengthsBytes.asLongBuffer().apply { put(tokenIds.size.toLong()) }
+        val condBuffer = condBytes.asFloatBuffer().apply { put(cond) }
         check(idsBuffer.isDirect && lengthsBuffer.isDirect && condBuffer.isDirect)
-        val encoded = run(encoder, mapOf(
-            "ids" to OnnxTensor.createTensor(env, idsBuffer, longArrayOf(1L, tokenIds.size.toLong()), ai.onnxruntime.OnnxJavaType.INT64),
-            "lengths" to OnnxTensor.createTensor(env, lengthsBuffer, longArrayOf(1L), ai.onnxruntime.OnnxJavaType.INT64),
-            "cond" to OnnxTensor.createTensor(env, condBuffer, longArrayOf(1L, cond.size.toLong()), ai.onnxruntime.OnnxJavaType.FLOAT)
-        ), listOf("mu", "duration"))
+        SpeechDiagnostics.mark("onnx_encoder_buffers_ready ids=" + idsBuffer.capacity() + " cond=" + condBuffer.capacity())
+        val inputTensors = mapOf(
+            "ids" to OnnxTensor.createTensor(env, idsBuffer, longArrayOf(1L, tokenIds.size.toLong())),
+            "lengths" to OnnxTensor.createTensor(env, lengthsBuffer, longArrayOf(1L)),
+            "cond" to OnnxTensor.createTensor(env, condBuffer, longArrayOf(1L, cond.size.toLong()))
+        )
+        SpeechDiagnostics.mark("onnx_encoder_tensors_ready")
+        SpeechDiagnostics.mark("onnx_encoder_run_start")
+        val encoded = run(encoder, inputTensors, listOf("mu", "duration"))
         SpeechDiagnostics.mark("onnx_encoder_done")
         val muX = encoded[0]
         val logDuration = encoded[1]
