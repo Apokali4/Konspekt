@@ -241,10 +241,13 @@ internal class MatTtsEngine(private val dir: File) : AutoCloseable {
         val idsBytes = ByteBuffer.allocateDirect(tokenIds.size * Long.SIZE_BYTES).order(ByteOrder.nativeOrder())
         val lengthsBytes = ByteBuffer.allocateDirect(Long.SIZE_BYTES).order(ByteOrder.nativeOrder())
         val condBytes = ByteBuffer.allocateDirect(cond.size * Float.SIZE_BYTES).order(ByteOrder.nativeOrder())
-        val idsBuffer = idsBytes.asLongBuffer().apply { put(tokenIds) }
-        val lengthsBuffer = lengthsBytes.asLongBuffer().apply { put(tokenIds.size.toLong()) }
-        val condBuffer = condBytes.asFloatBuffer().apply { put(cond) }
+        val idsBuffer = idsBytes.asLongBuffer().apply { put(tokenIds); flip() }
+        val lengthsBuffer = lengthsBytes.asLongBuffer().apply { put(tokenIds.size.toLong()); flip() }
+        val condBuffer = condBytes.asFloatBuffer().apply { put(cond); flip() }
         check(idsBuffer.isDirect && lengthsBuffer.isDirect && condBuffer.isDirect)
+        check(idsBuffer.remaining() == tokenIds.size)
+        check(lengthsBuffer.remaining() == 1)
+        check(condBuffer.remaining() == cond.size)
         SpeechDiagnostics.mark("onnx_encoder_buffers_ready ids=" + idsBuffer.capacity() + " cond=" + condBuffer.capacity())
         val inputTensors = mapOf(
             "ids" to OnnxTensor.createTensor(env, idsBuffer, longArrayOf(1L, tokenIds.size.toLong())),
