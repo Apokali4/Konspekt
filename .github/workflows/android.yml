@@ -71,7 +71,7 @@ jobs:
           emulator-boot-timeout: 600
           disable-animations: true
           script: |
-            set -euo pipefail
+            set -eu
             adb wait-for-device
             echo "Waiting for Android framework to finish booting..."
             BOOTED=0
