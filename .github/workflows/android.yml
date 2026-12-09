@@ -1,4 +1,5 @@
 name: Build Android APK
+# Emulator runner executes its script with POSIX sh.
 on:
   workflow_dispatch:
   push:
