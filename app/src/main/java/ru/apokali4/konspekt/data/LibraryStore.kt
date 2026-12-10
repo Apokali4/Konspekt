@@ -86,23 +86,35 @@ fun createStudySessionRecord(
     return StudySessionRecord(materialId, mode, total, correct.coerceIn(0, total), durationSeconds)
 }
 
-internal fun attachBundledPediatricsTheory(course: JSONObject, theoryContent: String): JSONObject {
-    val theory = JSONObject(theoryContent)
-    require(theory.optString("title") == "Сестринское дело в педиатрии") {
-        "Теоретический материал относится к другому курсу"
+internal fun attachBundledPediatricsTheory(course: JSONObject, docxBytes: ByteArray): JSONObject {
+    val sourceText = extractBundledDocxEntryText(docxBytes)
+    require(sourceText.isNotBlank()) { "В DOCX-конспекте педиатрии не найден текст" }
+    val sections = mutableListOf<JSONObject>()
+    var title = ""
+    val body = StringBuilder()
+    fun flushSection() {
+        val text = body.toString().trim()
+        if (title.isNotBlank() && text.isNotBlank()) {
+            sections += JSONObject().put("id", "theory-" + sections.size)
+                .put("title", title).put("text", text)
+        }
+        body.clear()
     }
-    val lectures = theory.optJSONArray("lectures")
-        ?: error("В теоретическом материале нет разделов")
-    require(lectures.length() >= 15) {
-        "Теоретический материал неполный: найдено " + lectures.length() + " разделов"
-    }
-    for (i in 0 until lectures.length()) {
-        val lecture = lectures.getJSONObject(i)
-        require(lecture.optString("title").isNotBlank() && lecture.optString("text").isNotBlank()) {
-            "Пустой теоретический раздел №" + (i + 1)
+    for (line in sourceText.lines()) {
+        val match = Regex("^(\\d{1,2})\\.\\s+(.+)$").matchEntire(line.trim())
+        if (match != null && match.groupValues[1].toIntOrNull() in 1..20) {
+            flushSection()
+            title = line.trim()
+        } else if (title.isNotBlank()) {
+            if (body.isNotEmpty()) body.append('\n')
+            body.append(line.trim())
         }
     }
-    course.put("lectures", lectures)
+    flushSection()
+    require(sections.size >= 15) {
+        "В DOCX-конспекте найдено только " + sections.size + " теоретических разделов"
+    }
+    course.put("lectures", org.json.JSONArray().apply { sections.forEach { put(it) } })
     return course
 }
 
@@ -338,8 +350,8 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
         val compressed = Base64.decode(encoded, Base64.DEFAULT)
         val content = GZIPInputStream(ByteArrayInputStream(compressed)).bufferedReader(Charsets.UTF_8).use { it.readText() }
         val validated = validateBundledPediatricsContent(content)
-        val theoryContent = app.assets.open("pediatrics-theory.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val json = attachBundledPediatricsTheory(validated, theoryContent)
+        val theoryDocx = app.assets.open("Конспект_Сестринское_дело_в_педиатрии.docx").use { it.readBytes() }
+        val json = attachBundledPediatricsTheory(validated, theoryDocx)
         val mergedContent = json.toString()
         val db = writableDatabase
         val now = java.time.Instant.now().toString()
