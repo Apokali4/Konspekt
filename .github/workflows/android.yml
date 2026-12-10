@@ -26,77 +26,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: '9.6.0' }
-      - name: Download Mat-TTS v1 offline models
-        run: |
-          set -euo pipefail
-          DEST="app/src/main/assets/mattts/onnx"
-          mkdir -p "$DEST"
-          BASE="https://huggingface.co/matreek/mat-tts-v1/resolve/main"
-          for FILE in encoder_int8.onnx flow_int8.onnx vocos.onnx voice.json stress.tsv; do
-            curl --fail --location --retry 4 --retry-all-errors "$BASE/onnx/$FILE" -o "$DEST/$FILE"
-            test -s "$DEST/$FILE"
-          done
-          cat > app/src/main/assets/mattts/LICENSE.txt <<'MODEL_LICENSE_NOTICE'
-          Mat-TTS v1 model by matreek.
-          License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0).
-          License text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
-          Model source: https://huggingface.co/matreek/mat-tts-v1
-          Use, redistribution and adaptations must comply with the non-commercial, attribution and share-alike terms.
-          MODEL_LICENSE_NOTICE
-      - name: Validate Mat-TTS reference inference
-        run: |
-          python3 -m pip install --user --disable-pip-version-check numpy onnxruntime soundfile huggingface_hub
-          python3 tools/validate_mat_tts_reference.py
-      - name: Verify source and bundled models
-        run: |
-          python3 verify_native_project.py
-          test -s app/src/main/assets/mattts/onnx/encoder_int8.onnx
-          test -s app/src/main/assets/mattts/onnx/flow_int8.onnx
-          test -s app/src/main/assets/mattts/onnx/vocos.onnx
+      - name: Verify source
+        run: python3 verify_native_project.py
       - name: Compile debug and release
         run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
       - name: Android lint
         run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:lintRelease --stacktrace --no-daemon
       - name: Unit tests
         run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:testDebugUnitTest --stacktrace --no-daemon
-      - name: Android ONNX end-to-end instrumentation test
-        uses: reactivecircus/android-emulator-runner@v2
-        env:
-          ANDROID_I_WANT_MY_TCG: "yes"
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          emulator-boot-timeout: 600
-          disable-animations: true
-          script: |
-            set -eu
-            adb wait-for-device
-            echo "Waiting for Android framework to finish booting..."
-            BOOTED=0
-            for attempt in $(seq 1 120); do
-              if [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ] && adb shell cmd package list packages >/dev/null 2>&1; then
-                BOOTED=1
-                break
-              fi
-              sleep 5
-            done
-            if [ "$BOOTED" -ne 1 ]; then
-              echo "::error::Android emulator never became ready; refusing to treat an unexecuted instrumentation test as a pass."
-              adb logcat -d -t 300 || true
-              exit 1
-            fi
-            PROJECT_DIR="$GITHUB_WORKSPACE"
-            ./gradlew -p "$PROJECT_DIR" :app:connectedDebugAndroidTest --stacktrace --no-daemon
-            REPORT_DIR="app/build/outputs/androidTest-results/connected/debug"
-            if ! grep -R -q "bundledOnnxPipelineProducesFiniteAudioOnAndroid" "$REPORT_DIR"; then
-              echo "::error::Mat-TTS Android instrumentation test did not produce a passing test report."
-              find app/build -path '*androidTest*' -type f -maxdepth 8 -print || true
-              exit 1
-            fi
-            echo "Verified Mat-TTS Android instrumentation test report."
   release:
     name: Build, verify and publish optimized release APK
     permissions: { contents: write }
@@ -111,35 +48,14 @@ jobs:
         with: { sdk-version: '37.1', build-tools-version: '37.0.0' }
       - uses: gradle/actions/setup-gradle@v6
         with: { gradle-version: '9.6.0' }
-      - name: Download Mat-TTS v1 offline models
-        run: |
-          set -euo pipefail
-          DEST="app/src/main/assets/mattts/onnx"
-          mkdir -p "$DEST"
-          BASE="https://huggingface.co/matreek/mat-tts-v1/resolve/main"
-          for FILE in encoder_int8.onnx flow_int8.onnx vocos.onnx voice.json stress.tsv; do
-            curl --fail --location --retry 4 --retry-all-errors "$BASE/onnx/$FILE" -o "$DEST/$FILE"
-            test -s "$DEST/$FILE"
-          done
-          cat > app/src/main/assets/mattts/LICENSE.txt <<'MODEL_LICENSE_NOTICE'
-          Mat-TTS v1 model by matreek.
-          License: Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0).
-          License text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
-          Model source: https://huggingface.co/matreek/mat-tts-v1
-          Use, redistribution and adaptations must comply with the non-commercial, attribution and share-alike terms.
-          MODEL_LICENSE_NOTICE
       - name: Build optimized release APK
         run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:assembleRelease --stacktrace --no-daemon
-      - name: Verify APK, Mat-TTS assets and signature
+      - name: Verify APK and signature
         run: |
           set -euo pipefail
           APK="app/build/outputs/apk/release/app-release.apk"
           test -s "$APK"
-          for MODEL in encoder_int8.onnx flow_int8.onnx vocos.onnx voice.json stress.tsv; do
-            unzip -l "$APK" | grep -q "assets/mattts/onnx/$MODEL"
-          done
-          unzip -l "$APK" | grep -q 'assets/mattts/LICENSE.txt'
-          ! unzip -l "$APK" | grep -Eiq 'irina|piper|sherpa|espeak-ng'
+          ! unzip -l "$APK" | grep -Eiq 'onnxruntime|piper|sherpa|espeak|mattts|speechcontroller'
           SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT}}"
           APKSIGNER="$(find "$SDK_ROOT/build-tools" -type f -name apksigner -print -quit)"
           "$APKSIGNER" verify --verbose "$APK"
