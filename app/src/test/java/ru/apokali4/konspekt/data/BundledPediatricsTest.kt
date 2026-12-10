@@ -3,6 +3,9 @@ package ru.apokali4.konspekt.data
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class BundledPediatricsTest {
     private fun validCourse(): String {
@@ -63,5 +66,35 @@ class BundledPediatricsTest {
         validateBundledPediatricsContent(
             """{"title":"Сестринское дело в педиатрии","questions":[],"practice":[$topics],"glossary":{},"sourceText":"Текст"}"""
         )
+    }
+
+    @Test
+    fun bundledPediatricsAddsTheorySectionsExtractedFromDocx() {
+        val xml = buildString {
+            append("<w:document><w:body>")
+            for (i in 1..15) {
+                append("<w:p><w:r><w:t>").append(i).append(". Раздел ").append(i)
+                    .append("</w:t></w:r></w:p>")
+                append("<w:p><w:r><w:t>Текст теоретического раздела ").append(i)
+                    .append("</w:t></w:r></w:p>")
+            }
+            append("</w:body></w:document>")
+        }
+        val bytes = ByteArrayOutputStream().also { output ->
+            ZipOutputStream(output).use { zip ->
+                zip.putNextEntry(ZipEntry("word/document.xml"))
+                zip.write(xml.toByteArray(Charsets.UTF_8))
+                zip.closeEntry()
+            }
+        }.toByteArray()
+
+        val merged = attachBundledPediatricsTheory(
+            org.json.JSONObject(validCourse()),
+            bytes
+        )
+
+        assertEquals(15, merged.getJSONArray("lectures").length())
+        assertEquals("1. Раздел 1", merged.getJSONArray("lectures").getJSONObject(0).getString("title"))
+        assertTrue(merged.getJSONArray("lectures").getJSONObject(0).getString("text").contains("Текст теоретического раздела 1"))
     }
 }
