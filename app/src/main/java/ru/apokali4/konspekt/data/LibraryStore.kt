@@ -102,7 +102,7 @@ internal fun attachBundledPediatricsTheory(course: JSONObject, docxBytes: ByteAr
     }
     for (line in sourceText.lines()) {
         val match = Regex("^(\\d{1,2})\\.\\s+(.+)$").matchEntire(line.trim())
-        if (match != null && match.groupValues[1].toIntOrNull() in 1..20) {
+        if (match != null && match.groupValues[1].toIntOrNull()?.let { it in 1..20 } == true) {
             flushSection()
             title = line.trim()
         } else if (title.isNotBlank()) {
