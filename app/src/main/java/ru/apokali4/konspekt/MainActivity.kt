@@ -810,7 +810,8 @@ private fun StudyScreen(
                     quizSeed++; quizIndex = 0; quizSelected = null; quizCorrect = 0
                     quizSessionSaved = false
                     quizStartedAt = android.os.SystemClock.elapsedRealtime()
-                }
+                },
+                modeTitle = "Тест"
             )
             else -> LazyColumn(
                 Modifier.fillMaxSize(),
