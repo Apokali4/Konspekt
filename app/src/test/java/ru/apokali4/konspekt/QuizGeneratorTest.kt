@@ -17,6 +17,39 @@ class QuizGeneratorTest {
         StudyEntry("questions_$number", number.toString(), "Question $number", "Полный конспект ответа $number", options = options, correctAnswer = options.first())
     }
 
+
+    @Test
+    fun createsOneFourOptionTestFromEachPracticalTaskSummary() {
+        val practice = (1..5).map { number ->
+            StudyEntry(
+                id = "practice_$number",
+                number = number.toString(),
+                question = "Практическое задание $number",
+                answer = "Полный алгоритм $number. ★ Запомни: Ключевой ориентир для задания $number."
+            )
+        }
+
+        val quiz = QuizGenerator.createFromPractice(practice, Random(19))
+
+        assertEquals(practice.size, quiz.size)
+        quiz.forEach { item ->
+            assertTrue(item.source.question.startsWith("Выберите верное выполнение практического задания:"))
+            assertEquals(4, item.options.size)
+            assertEquals(4, item.options.distinct().size)
+            assertEquals(1, item.options.count { it == item.correctAnswer })
+            assertTrue(item.correctAnswer.contains(item.source.number))
+            assertTrue(item.source.answer.startsWith("Полный алгоритм"))
+        }
+    }
+
+    @Test
+    fun doesNotCreatePracticeTestsWhenSourceHasNoRememberSummary() {
+        val practice = (1..4).map { number ->
+            StudyEntry("p$number", number.toString(), "Задание $number", "Только алгоритм без краткого итога.")
+        }
+        assertTrue(QuizGenerator.createFromPractice(practice, Random(3)).isEmpty())
+    }
+
     @Test
     fun createsFourAuthoredOptionsWithExactlyOneCorrectAnswer() {
         val quiz = QuizGenerator.create(entries, random = Random(23))
