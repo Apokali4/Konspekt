@@ -69,13 +69,13 @@ class BundledPediatricsTest {
     }
 
     @Test
-    fun bundledPediatricsAddsTheorySectionsExtractedFromDocx() {
+    fun separatePediatricsNotesAreExtractedWithoutModifyingThirtyEightTopicCourse() {
         val xml = buildString {
             append("<w:document><w:body>")
             for (i in 1..15) {
                 append("<w:p><w:r><w:t>").append(i).append(". Раздел ").append(i)
                     .append("</w:t></w:r></w:p>")
-                append("<w:p><w:r><w:t>Текст теоретического раздела ").append(i)
+                append("<w:p><w:r><w:t>Текст отдельного конспекта ").append(i)
                     .append("</w:t></w:r></w:p>")
             }
             append("</w:body></w:document>")
@@ -88,13 +88,14 @@ class BundledPediatricsTest {
             }
         }.toByteArray()
 
-        val merged = attachBundledPediatricsTheory(
-            org.json.JSONObject(validCourse()),
-            bytes
-        )
+        val lectures = extractBundledPediatricsTheory(bytes)
+        val oldCourse = validateBundledPediatricsContent(validCourse())
 
-        assertEquals(15, merged.getJSONArray("lectures").length())
-        assertEquals("1. Раздел 1", merged.getJSONArray("lectures").getJSONObject(0).getString("title"))
-        assertTrue(merged.getJSONArray("lectures").getJSONObject(0).getString("text").contains("Текст теоретического раздела 1"))
+        assertEquals(15, lectures.length())
+        assertEquals("1. Раздел 1", lectures.getJSONObject(0).getString("title"))
+        assertTrue(lectures.getJSONObject(0).getString("text").contains("Текст отдельного конспекта 1"))
+        assertEquals(38, oldCourse.getJSONArray("practice").length())
+        assertEquals(0, oldCourse.getJSONArray("questions").length())
+        assertTrue(!oldCourse.has("lectures"))
     }
 }
