@@ -78,7 +78,12 @@ android {
 }
 
 tasks.configureEach {
-    if (name.startsWith("merge") && name.endsWith("Assets")) {
+    // Both asset merging and the release lint model read the generated assets.
+    // Wire the producer task explicitly so Gradle 9 can validate task ordering.
+    if (
+        (name.startsWith("merge") && name.endsWith("Assets")) ||
+        name.contains("Lint", ignoreCase = true)
+    ) {
         dependsOn(extractPediatricsAssets)
     }
 }
