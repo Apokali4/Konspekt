@@ -10,6 +10,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID
 import java.util.zip.ZipInputStream
+import java.util.zip.GZIPInputStream
+import android.util.Base64
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
 import com.tom_roush.pdfbox.pdmodel.PDDocument
 import com.tom_roush.pdfbox.text.PDFTextStripper
@@ -54,7 +56,7 @@ data class Material(
     val questions: List<StudyEntry>, val practice: List<StudyEntry>, val glossary: Map<String, String>,
     val sourceText: String, val lectures: List<StudyLecture> = emptyList()
 )
-data class StudyEntry(val id: String, val number: String, val question: String, val answer: String, val recipe: String = "", val illustration: String = "", val options: List<String> = emptyList(), val correctAnswer: String = "")
+data class StudyEntry(val id: String, val number: String, val question: String, val answer: String, val recipe: String = "", val illustration: String = "", val options: List<String> = emptyList(), val correctAnswer: String = "", val visualSteps: List<String> = emptyList())
 
 fun studyEntryId(section: String, number: String, index: Int): String {
     require(section.isNotBlank()) { "Section must not be blank" }
@@ -82,6 +84,23 @@ fun createStudySessionRecord(
     require(total >= 0) { "Total questions must not be negative" }
     require(durationSeconds >= 0) { "Duration must not be negative" }
     return StudySessionRecord(materialId, mode, total, correct.coerceIn(0, total), durationSeconds)
+}
+
+internal fun validateBundledPediatricsContent(content: String): JSONObject {
+    val json = JSONObject(content)
+    require(json.optString("title") == "Сестринское дело в педиатрии") { "Неверное название встроенного курса педиатрии" }
+    val practice = json.optJSONArray("practice") ?: error("Во встроенном курсе педиатрии нет массива practice")
+    require(practice.length() == 38) { "Курс педиатрии должен содержать 38 тем, найдено: ${practice.length()}" }
+    require(json.optString("sourceText").isNotBlank()) { "В курсе педиатрии отсутствует пояснение к материалу" }
+    for (i in 0 until practice.length()) {
+        val item = practice.getJSONObject(i)
+        require(item.optString("n") == (i + 1).toString()) { "Нарушена нумерация темы педиатрии №${i + 1}" }
+        require(item.optString("q").isNotBlank() && item.optString("a").isNotBlank()) { "Пустая тема педиатрии №${i + 1}" }
+        val steps = item.optJSONArray("visualSteps") ?: error("У темы №${i + 1} нет наглядной схемы")
+        require(steps.length() >= 3) { "В наглядной схеме темы №${i + 1} меньше трёх этапов" }
+        for (step in 0 until steps.length()) require(steps.optString(step).isNotBlank()) { "Пустой этап схемы в теме №${i + 1}" }
+    }
+    return json
 }
 
 class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite3", null, 1) {
@@ -154,6 +173,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
     init {
         ensureBundledPharmacology()
         ensureBundledChildrenHealth()
+        ensureBundledPediatrics()
     }
 
     @Synchronized
@@ -286,6 +306,25 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
         } finally {
             db.endTransaction()
         }
+    }
+
+    @Synchronized
+    private fun ensureBundledPediatrics() {
+        val asset = runCatching { app.assets.open("pediatrics.json.gz.b64") }.getOrNull() ?: return
+        val encoded = asset.bufferedReader(Charsets.UTF_8).use { it.readText().trim() }
+        val compressed = Base64.decode(encoded, Base64.DEFAULT)
+        val content = GZIPInputStream(ByteArrayInputStream(compressed)).bufferedReader(Charsets.UTF_8).use { it.readText() }
+        validateBundledPediatricsContent(content)
+        val db = writableDatabase
+        val now = java.time.Instant.now().toString()
+        db.execSQL(
+            "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text) VALUES(?,?,?,?,?,?,?)",
+            arrayOf("bundled-pediatrics-nursing", "pediatrics.json", "Сестринское дело в педиатрии", "Сестринское дело в педиатрии", now, content, json.optString("sourceText"))
+        )
+        db.execSQL(
+            "UPDATE materials SET filename=?, title=?, course=?, content_json=?, source_text=? WHERE id=?",
+            arrayOf("pediatrics.json", "Сестринское дело в педиатрии", "Сестринское дело в педиатрии", content, json.optString("sourceText"), "bundled-pediatrics-nursing")
+        )
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -452,7 +491,9 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
                         val number = item.optString("n", (i + 1).toString())
                         val optionsJson = item.optJSONArray("options")
                         val options = if (optionsJson == null) emptyList() else (0 until optionsJson.length()).map { optionsJson.optString(it) }
-                        add(StudyEntry(studyEntryId(key, number, i), number, item.optString("q"), item.optString("a"), item.optString("rx"), if (key == "questions") pharmacologyIllustrations[number].orEmpty() else "", options, item.optString("correctAnswer")))
+                        val visualJson = item.optJSONArray("visualSteps")
+                        val visualSteps = if (visualJson == null) emptyList() else (0 until visualJson.length()).map { visualJson.optString(it) }
+                        add(StudyEntry(studyEntryId(key, number, i), number, item.optString("q"), item.optString("a"), item.optString("rx"), if (key == "questions") pharmacologyIllustrations[number].orEmpty() else item.optString("illustration"), options, item.optString("correctAnswer"), visualSteps))
                     }
                 }
                 val glossaryJson = json.optJSONObject("glossary") ?: JSONObject()
