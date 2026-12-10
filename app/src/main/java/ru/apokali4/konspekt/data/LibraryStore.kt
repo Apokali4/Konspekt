@@ -314,7 +314,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
         val encoded = asset.bufferedReader(Charsets.UTF_8).use { it.readText().trim() }
         val compressed = Base64.decode(encoded, Base64.DEFAULT)
         val content = GZIPInputStream(ByteArrayInputStream(compressed)).bufferedReader(Charsets.UTF_8).use { it.readText() }
-        validateBundledPediatricsContent(content)
+        val json = validateBundledPediatricsContent(content)
         val db = writableDatabase
         val now = java.time.Instant.now().toString()
         db.execSQL(
