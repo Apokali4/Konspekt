@@ -61,7 +61,7 @@ checks = {
     "Every bundled question has a non-empty answer": all(str(x.get("q", "")).strip() and str(x.get("a", "")).strip() for x in questions),
     "Every question has four unique authored options and one correct answer": all(len(x.get("options", [])) == 4 and len(set(x.get("options", []))) == 4 and all(str(v).strip() for v in x.get("options", [])) and x.get("correctAnswer") in x.get("options", []) for x in questions),
     "Original question numbering preserved": len({str(x.get("n", "")) for x in questions}) == 70,
-    "Bundled pharmacology and children-health materials are seeded during store construction": re.search(r"init\s*\{\s*ensureBundledPharmacology\(\)\s*ensureBundledChildrenHealth\(\)\s*ensureBundledPediatrics\(\)\s*\}", store) is not None and '"bundled-pharmacology"' in store and '"bundled-children-health"' in store and '"bundled-pediatrics-nursing"' in store,
+    "Bundled pharmacology, children-health and both pediatrics materials are seeded during store construction": re.search(r"init\s*\{\s*ensureBundledPharmacology\(\)\s*ensureBundledChildrenHealth\(\)\s*ensureBundledPediatrics\(\)\s*ensureBundledPediatricsTheory\(\)\s*\}", store) is not None and '"bundled-pharmacology"' in store and '"bundled-children-health"' in store and '"bundled-pediatrics-nursing"' in store,
     "Seed does not overwrite existing user material": "INSERT OR IGNORE INTO materials" in store,
     "Legacy SQLite import retained": "fun importDatabase(uri: Uri)" in store and "validateLegacyDatabase" in store,
     "No APK import feature": "importStudyApk" not in main + store and "StudyApkParser" not in main + store,
