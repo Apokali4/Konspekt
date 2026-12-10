@@ -100,7 +100,7 @@ checks = {
     "Release assembly is gated behind dependency resolution and unit tests": all(x in workflow for x in ("  preflight:", "  release:", "    needs: preflight", ":app:compileDebugKotlin :app:compileReleaseKotlin", ":app:testDebugUnitTest", ":app:assembleRelease")),
     "AGP 9.4.1 uses the compatible Kotlin Compose compiler 2.5.0": 'id("com.android.application") version "9.4.1"' in root_build and 'id("org.jetbrains.kotlin.plugin.compose") version "2.5.0"' in root_build,
     "CI uses Gradle 9.6.0 and JDK 21": "gradle-version: '9.6.0'" in workflow and "java-version: '21'" in workflow,
-    "Legacy SQLite import is reachable from Settings": all(x in main for x in ("val importDatabaseFile =", "library.importDatabase(uri)", "onImportDatabase = { importDatabaseFile.launch(arrayOf(\"*/*\")) }", "onImportDatabase: () -> Unit", "Перенести базу из старой версии")),
+    "Legacy database migration is not exposed in Settings": all(x not in main for x in ("val importDatabaseFile =", "onImportDatabase", "Перенести базу из старой версии")),
     "Startup failures are shown instead of leaving the splash screen stuck": "startupError" in main and "Не удалось запустить приложение" in main,
     "All mapped question illustrations exist": bool(illustration_assets) and not missing_illustrations,
     "All Android XML resources are well formed": not xml_errors,
