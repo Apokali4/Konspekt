@@ -86,23 +86,26 @@ fun createStudySessionRecord(
     return StudySessionRecord(materialId, mode, total, correct.coerceIn(0, total), durationSeconds)
 }
 
-internal fun attachBundledPediatricsTheory(course: JSONObject, docxBytes: ByteArray): JSONObject {
+internal fun extractBundledPediatricsTheory(docxBytes: ByteArray): org.json.JSONArray {
     val sourceText = extractBundledDocxEntryText(docxBytes)
-    require(sourceText.isNotBlank()) { "В DOCX-конспекте педиатрии не найден текст" }
-    val sections = mutableListOf<JSONObject>()
+    require(sourceText.isNotBlank()) { "В отдельном DOCX-конспекте педиатрии не найден текст" }
+    val sections = org.json.JSONArray()
     var title = ""
     val body = StringBuilder()
     fun flushSection() {
         val text = body.toString().trim()
         if (title.isNotBlank() && text.isNotBlank()) {
-            sections += JSONObject().put("id", "theory-" + sections.size)
-                .put("title", title).put("text", text)
+            sections.put(JSONObject()
+                .put("id", "pediatrics-notes-" + sections.length())
+                .put("title", title)
+                .put("text", text))
         }
         body.clear()
     }
     for (line in sourceText.lines()) {
         val match = Regex("^(\\d{1,2})\\.\\s+(.+)$").matchEntire(line.trim())
-        if (match != null && match.groupValues[1].toIntOrNull()?.let { it in 1..20 } == true) {
+        val number = match?.groupValues?.get(1)?.toIntOrNull()
+        if (number != null && number in 1..20) {
             flushSection()
             title = line.trim()
         } else if (title.isNotBlank()) {
@@ -111,11 +114,10 @@ internal fun attachBundledPediatricsTheory(course: JSONObject, docxBytes: ByteAr
         }
     }
     flushSection()
-    require(sections.size >= 15) {
-        "В DOCX-конспекте найдено только " + sections.size + " теоретических разделов"
+    require(sections.length() >= 15) {
+        "В отдельном DOCX-конспекте найдено только " + sections.length() + " разделов"
     }
-    course.put("lectures", org.json.JSONArray().apply { sections.forEach { put(it) } })
-    return course
+    return sections
 }
 
 internal fun validateBundledPediatricsContent(content: String): JSONObject {
@@ -209,6 +211,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
         ensureBundledPharmacology()
         ensureBundledChildrenHealth()
         ensureBundledPediatrics()
+        ensureBundledPediatricsTheory()
     }
 
     @Synchronized
@@ -350,8 +353,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
         val compressed = Base64.decode(encoded, Base64.DEFAULT)
         val content = GZIPInputStream(ByteArrayInputStream(compressed)).bufferedReader(Charsets.UTF_8).use { it.readText() }
         val validated = validateBundledPediatricsContent(content)
-        val theoryDocx = app.assets.open("Конспект_Сестринское_дело_в_педиатрии.docx").use { it.readBytes() }
-        val json = attachBundledPediatricsTheory(validated, theoryDocx)
+        val json = validated
         val mergedContent = json.toString()
         val db = writableDatabase
         val now = java.time.Instant.now().toString()
@@ -362,6 +364,35 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
         db.execSQL(
             "UPDATE materials SET filename=?, title=?, course=?, content_json=?, source_text=? WHERE id=?",
             arrayOf("pediatrics.json", "Сестринское дело в педиатрии", "Сестринское дело в педиатрии", mergedContent, json.optString("sourceText"), "bundled-pediatrics-nursing")
+        )
+    }
+
+    @Synchronized
+    private fun ensureBundledPediatricsTheory() {
+        val docx = runCatching { app.assets.open("Конспект_Сестринское_дело_в_педиатрии.docx") }.getOrNull() ?: return
+        val docxBytes = docx.use { it.readBytes() }
+        val lectures = extractBundledPediatricsTheory(docxBytes)
+        val payload = JSONObject()
+            .put("title", "Педиатрия — экзаменационный конспект")
+            .put("questions", org.json.JSONArray())
+            .put("practice", org.json.JSONArray())
+            .put("glossary", JSONObject())
+            .put("lectures", lectures)
+            .put("sourceText", "Отдельный экзаменационный конспект из DOCX")
+            .toString()
+        val db = writableDatabase
+        val now = java.time.Instant.now().toString()
+        db.execSQL(
+            "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text) VALUES(?,?,?,?,?,?,?)",
+            arrayOf("bundled-pediatrics-exam-notes", "Конспект_Сестринское_дело_в_педиатрии.docx",
+                "Педиатрия — экзаменационный конспект", "Педиатрия — экзаменационный конспект",
+                now, payload, "Отдельный экзаменационный конспект из DOCX")
+        )
+        db.execSQL(
+            "UPDATE materials SET filename=?, title=?, course=?, content_json=?, source_text=? WHERE id=?",
+            arrayOf("Конспект_Сестринское_дело_в_педиатрии.docx",
+                "Педиатрия — экзаменационный конспект", "Педиатрия — экзаменационный конспект",
+                payload, "Отдельный экзаменационный конспект из DOCX", "bundled-pediatrics-exam-notes")
         )
     }
 
