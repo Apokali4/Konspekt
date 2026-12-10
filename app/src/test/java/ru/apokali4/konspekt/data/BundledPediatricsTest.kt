@@ -7,7 +7,8 @@ import org.junit.Test
 class BundledPediatricsTest {
     private fun validCourse(): String {
         val topics = (1..38).joinToString(",") { n ->
-            """{"n":"$n","q":"Тема $n","a":"Полный текст темы $n","illustration":"pediatrics-%02d.webp".format(n),"visualSteps":["Этап 1","Этап 2","Этап 3"]}"""
+            val illustration = "pediatrics-%02d.webp".format(n)
+            """{"n":"$n","q":"Тема $n","a":"Полный текст темы $n","illustration":"$illustration","visualSteps":["Этап 1","Этап 2","Этап 3"]}"""
         }
         return """{"title":"Сестринское дело в педиатрии","questions":[],"practice":[$topics],"glossary":{},"sourceText":"Материал по исходному конспекту"}"""
     }
@@ -34,7 +35,8 @@ class BundledPediatricsTest {
     @Test(expected = IllegalArgumentException::class)
     fun bundledPediatricsCourseRejectsEmptyTopicBody() {
         val topics = (1..38).joinToString(",") { n ->
-            """{"n":"$n","q":"Тема $n","a":"","illustration":"pediatrics-%02d.webp".format(n),"visualSteps":["Этап 1","Этап 2","Этап 3"]}"""
+            val illustration = "pediatrics-%02d.webp".format(n)
+            """{"n":"$n","q":"Тема $n","a":"","illustration":"$illustration","visualSteps":["Этап 1","Этап 2","Этап 3"]}"""
         }
         validateBundledPediatricsContent(
             """{"title":"Сестринское дело в педиатрии","questions":[],"practice":[$topics],"glossary":{},"sourceText":"Текст"}"""
@@ -44,7 +46,8 @@ class BundledPediatricsTest {
     @Test(expected = IllegalArgumentException::class)
     fun bundledPediatricsCourseRejectsMissingVisualSteps() {
         val topics = (1..38).joinToString(",") { n ->
-            """{"n":"$n","q":"Тема $n","a":"Текст","illustration":"pediatrics-%02d.webp".format(n),"visualSteps":[]}"""
+            val illustration = "pediatrics-%02d.webp".format(n)
+            """{"n":"$n","q":"Тема $n","a":"Текст","illustration":"$illustration","visualSteps":[]}"""
         }
         validateBundledPediatricsContent(
             """{"title":"Сестринское дело в педиатрии","questions":[],"practice":[$topics],"glossary":{},"sourceText":"Текст"}"""
