@@ -2,6 +2,50 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+// Expand the uploaded course archive during the build so the app receives the
+// validated JSON payload and all 38 illustrations as ordinary offline assets.
+val pediatricsArchive = layout.projectDirectory.file("src/main/assets/Konspekt-pediatrics-course-upload.zip")
+val generatedPediatricsAssets = layout.buildDirectory.dir("generated/pediatricsAssets")
+
+val extractPediatricsAssets by tasks.registering {
+    inputs.file(pediatricsArchive)
+    outputs.dir(generatedPediatricsAssets)
+    doLast {
+        val archiveFile = pediatricsArchive.asFile
+        require(archiveFile.isFile) { "Не найден архив курса педиатрии: ${archiveFile.path}" }
+        val outputRoot = generatedPediatricsAssets.get().asFile
+        outputRoot.deleteRecursively()
+        outputRoot.mkdirs()
+        val prefix = "pediatrics-github-upload/app/src/main/assets/"
+        java.util.zip.ZipFile(archiveFile).use { zip ->
+            val entries = zip.entries()
+            while (entries.hasMoreElements()) {
+                val entry = entries.nextElement()
+                if (entry.isDirectory || !entry.name.startsWith(prefix)) continue
+                val relativePath = entry.name.removePrefix(prefix)
+                val output = java.io.File(outputRoot, relativePath)
+                require(output.canonicalPath.startsWith(outputRoot.canonicalPath + java.io.File.separator)) {
+                    "Недопустимый путь в архиве курса педиатрии: ${entry.name}"
+                }
+                output.parentFile?.mkdirs()
+                zip.getInputStream(entry).use { input ->
+                    output.outputStream().use { target -> input.copyTo(target) }
+                }
+            }
+        }
+        require(java.io.File(outputRoot, "pediatrics.json.gz.b64").isFile) {
+            "В архиве отсутствует pediatrics.json.gz.b64"
+        }
+        val illustrationDir = java.io.File(outputRoot, "pediatrics-illustrations")
+        val illustrationCount = illustrationDir.listFiles()?.count {
+            it.isFile && it.name.matches(Regex("pediatrics-\\d{2}\\.webp"))
+        } ?: 0
+        require(illustrationCount == 38) {
+            "В архиве должно быть 38 иллюстраций педиатрии, найдено: $illustrationCount"
+        }
+    }
+}
+
 android {
     namespace = "ru.apokali4.konspekt"
     compileSdk { version = release(37) { minorApiLevel = 1 } }
@@ -27,7 +71,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures { compose = true; buildConfig = true }
+    sourceSets.getByName("main").assets.srcDir(generatedPediatricsAssets)
 }
+
+tasks.configureEach {
+    if (name.startsWith("merge") && name.endsWith("Assets")) {
+        dependsOn(extractPediatricsAssets)
+    }
+}
+
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(composeBom)
