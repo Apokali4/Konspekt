@@ -1,3 +1,6 @@
+import java.io.File
+import java.util.zip.ZipFile
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -17,14 +20,14 @@ val extractPediatricsAssets by tasks.registering {
         outputRoot.deleteRecursively()
         outputRoot.mkdirs()
         val prefix = "pediatrics-github-upload/app/src/main/assets/"
-        java.util.zip.ZipFile(archiveFile).use { zip ->
+        ZipFile(archiveFile).use { zip ->
             val entries = zip.entries()
             while (entries.hasMoreElements()) {
                 val entry = entries.nextElement()
                 if (entry.isDirectory || !entry.name.startsWith(prefix)) continue
                 val relativePath = entry.name.removePrefix(prefix)
-                val output = java.io.File(outputRoot, relativePath)
-                require(output.canonicalPath.startsWith(outputRoot.canonicalPath + java.io.File.separator)) {
+                val output = File(outputRoot, relativePath)
+                require(output.canonicalPath.startsWith(outputRoot.canonicalPath + File.separator)) {
                     "Недопустимый путь в архиве курса педиатрии: ${entry.name}"
                 }
                 output.parentFile?.mkdirs()
@@ -33,10 +36,10 @@ val extractPediatricsAssets by tasks.registering {
                 }
             }
         }
-        require(java.io.File(outputRoot, "pediatrics.json.gz.b64").isFile) {
+        require(File(outputRoot, "pediatrics.json.gz.b64").isFile) {
             "В архиве отсутствует pediatrics.json.gz.b64"
         }
-        val illustrationDir = java.io.File(outputRoot, "pediatrics-illustrations")
+        val illustrationDir = File(outputRoot, "pediatrics-illustrations")
         val illustrationCount = illustrationDir.listFiles()?.count {
             it.isFile && it.name.matches(Regex("pediatrics-\\d{2}\\.webp"))
         } ?: 0
