@@ -9,11 +9,9 @@ plugins {
 // validated JSON payload and all 38 illustrations as ordinary offline assets.
 val pediatricsArchive = layout.projectDirectory.file("src/main/assets/Konspekt-pediatrics-course-upload.zip")
 val generatedPediatricsAssets = layout.buildDirectory.dir("generated/pediatricsAssets")
-val pediatricsTheoryDocx = rootProject.file("Конспект_Сестринское_дело_в_педиатрии.docx")
 
 val extractPediatricsAssets by tasks.registering {
     inputs.file(pediatricsArchive)
-    inputs.file(pediatricsTheoryDocx)
     outputs.dir(generatedPediatricsAssets)
     doLast {
         val archiveFile = pediatricsArchive.asFile
@@ -21,10 +19,6 @@ val extractPediatricsAssets by tasks.registering {
         val outputRoot = generatedPediatricsAssets.get().asFile
         outputRoot.deleteRecursively()
         outputRoot.mkdirs()
-        require(pediatricsTheoryDocx.isFile) {
-            "Не найден DOCX-конспект педиатрии: ${pediatricsTheoryDocx.path}"
-        }
-        pediatricsTheoryDocx.copyTo(File(outputRoot, "Конспект_Сестринское_дело_в_педиатрии.docx"), overwrite = true)
         val prefix = "pediatrics-github-upload/app/src/main/assets/"
         ZipFile(archiveFile).use { zip ->
             val entries = zip.entries()
@@ -63,8 +57,8 @@ android {
         minSdk = 31
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 20003
-        versionName = "2.0.5"
+        versionCode = 20004
+        versionName = "2.0.6"
     }
     buildTypes {
         getByName("release") {
