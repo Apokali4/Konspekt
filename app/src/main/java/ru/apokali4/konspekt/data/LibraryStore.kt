@@ -96,6 +96,9 @@ internal fun validateBundledPediatricsContent(content: String): JSONObject {
         val item = practice.getJSONObject(i)
         require(item.optString("n") == (i + 1).toString()) { "Нарушена нумерация темы педиатрии №${i + 1}" }
         require(item.optString("q").isNotBlank() && item.optString("a").isNotBlank()) { "Пустая тема педиатрии №${i + 1}" }
+        require(item.optString("illustration") == "pediatrics-%02d.webp".format(i + 1)) {
+            "У темы №${i + 1} отсутствует или неверно названа иллюстрация"
+        }
         val steps = item.optJSONArray("visualSteps") ?: error("У темы №${i + 1} нет наглядной схемы")
         require(steps.length() >= 3) { "В наглядной схеме темы №${i + 1} меньше трёх этапов" }
         for (step in 0 until steps.length()) require(steps.optString(step).isNotBlank()) { "Пустой этап схемы в теме №${i + 1}" }
