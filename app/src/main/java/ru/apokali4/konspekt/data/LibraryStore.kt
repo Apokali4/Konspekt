@@ -86,6 +86,26 @@ fun createStudySessionRecord(
     return StudySessionRecord(materialId, mode, total, correct.coerceIn(0, total), durationSeconds)
 }
 
+internal fun attachBundledPediatricsTheory(course: JSONObject, theoryContent: String): JSONObject {
+    val theory = JSONObject(theoryContent)
+    require(theory.optString("title") == "Сестринское дело в педиатрии") {
+        "Теоретический материал относится к другому курсу"
+    }
+    val lectures = theory.optJSONArray("lectures")
+        ?: error("В теоретическом материале нет разделов")
+    require(lectures.length() >= 15) {
+        "Теоретический материал неполный: найдено " + lectures.length() + " разделов"
+    }
+    for (i in 0 until lectures.length()) {
+        val lecture = lectures.getJSONObject(i)
+        require(lecture.optString("title").isNotBlank() && lecture.optString("text").isNotBlank()) {
+            "Пустой теоретический раздел №" + (i + 1)
+        }
+    }
+    course.put("lectures", lectures)
+    return course
+}
+
 internal fun validateBundledPediatricsContent(content: String): JSONObject {
     val json = JSONObject(content)
     require(json.optString("title") == "Сестринское дело в педиатрии") { "Неверное название встроенного курса педиатрии" }
@@ -317,16 +337,19 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
         val encoded = asset.bufferedReader(Charsets.UTF_8).use { it.readText().trim() }
         val compressed = Base64.decode(encoded, Base64.DEFAULT)
         val content = GZIPInputStream(ByteArrayInputStream(compressed)).bufferedReader(Charsets.UTF_8).use { it.readText() }
-        val json = validateBundledPediatricsContent(content)
+        val validated = validateBundledPediatricsContent(content)
+        val theoryContent = app.assets.open("pediatrics-theory.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val json = attachBundledPediatricsTheory(validated, theoryContent)
+        val mergedContent = json.toString()
         val db = writableDatabase
         val now = java.time.Instant.now().toString()
         db.execSQL(
             "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text) VALUES(?,?,?,?,?,?,?)",
-            arrayOf("bundled-pediatrics-nursing", "pediatrics.json", "Сестринское дело в педиатрии", "Сестринское дело в педиатрии", now, content, json.optString("sourceText"))
+            arrayOf("bundled-pediatrics-nursing", "pediatrics.json", "Сестринское дело в педиатрии", "Сестринское дело в педиатрии", now, mergedContent, json.optString("sourceText"))
         )
         db.execSQL(
             "UPDATE materials SET filename=?, title=?, course=?, content_json=?, source_text=? WHERE id=?",
-            arrayOf("pediatrics.json", "Сестринское дело в педиатрии", "Сестринское дело в педиатрии", content, json.optString("sourceText"), "bundled-pediatrics-nursing")
+            arrayOf("pediatrics.json", "Сестринское дело в педиатрии", "Сестринское дело в педиатрии", mergedContent, json.optString("sourceText"), "bundled-pediatrics-nursing")
         )
     }
 
