@@ -732,6 +732,7 @@ private fun StudyScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
+                            if (task.visualSteps.isNotEmpty()) PediatricsFlowVisual(task.visualSteps)
                             Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                             if (task.recipe.isNotBlank()) {
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -962,6 +963,34 @@ private fun QuizScreen(
                         Text("Следующий вопрос…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PediatricsFlowVisual(steps: List<String>) {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp)
+    ) {
+        Text("Наглядная последовательность", style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+        steps.forEachIndexed { index, step ->
+            Row(
+                Modifier.fillMaxWidth().padding(start = 2.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
+                    Text((index + 1).toString(), color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                }
+                Text(step, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface)
+            }
+            if (index != steps.lastIndex) {
+                HorizontalDivider(Modifier.padding(start = 38.dp), color = MaterialTheme.colorScheme.outlineVariant)
             }
         }
     }
