@@ -11,7 +11,7 @@ android {
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         versionCode = 20003
-        versionName = "2.0.4-mattts"
+        versionName = "2.0.5"
     }
     buildTypes {
         getByName("release") {
@@ -39,7 +39,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
-    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.23.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test:runner:1.6.2")

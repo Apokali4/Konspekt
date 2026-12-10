@@ -23,8 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.Stop
 import androidx.compose.runtime.*
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -63,10 +61,6 @@ import kotlin.random.Random
 import ru.apokali4.konspekt.data.LibraryStore
 import ru.apokali4.konspekt.data.Material
 import ru.apokali4.konspekt.data.StudyEntry
-import ru.apokali4.konspekt.speech.SpeechController
-import ru.apokali4.konspekt.speech.buildStudyEntrySpeechText
-import ru.apokali4.konspekt.speech.buildLectureSpeechText
-import ru.apokali4.konspekt.speech.buildQuizSpeechText
 import ru.apokali4.konspekt.glass.GlassBackdrop
 import ru.apokali4.konspekt.glass.GlassQuality
 import ru.apokali4.konspekt.glass.GlassStyle
@@ -105,12 +99,6 @@ private fun LiquidGlassSceneHost(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ru.apokali4.konspekt.speech.SpeechDiagnostics.initialize(applicationContext)
-        val previous = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
-            ru.apokali4.konspekt.speech.SpeechDiagnostics.recordFailure("uncaught thread=${thread.name}", error)
-            previous?.uncaughtException(thread, error)
-        }
         enableEdgeToEdge()
         setContent { KonspektApp() }
     }
@@ -139,10 +127,6 @@ private enum class Page(val key: String, val title: String) {
 @Composable
 private fun KonspektApp() {
     val context = LocalContext.current
-    val speechController = remember(context) { SpeechController(context.applicationContext) }
-    DisposableEffect(speechController) {
-        onDispose { speechController.shutdown() }
-    }
     var startupError by remember { mutableStateOf<String?>(null) }
     var showTitleSplash by remember { mutableStateOf(true) }
     val store by produceState<LibraryStore?>(initialValue = null, showTitleSplash) {
@@ -162,9 +146,6 @@ private fun KonspektApp() {
     var startupComplete by remember { mutableStateOf(false) }
     val startupStartedAt = remember { android.os.SystemClock.elapsedRealtime() }
 
-    LaunchedEffect(showTitleSplash, speechController) {
-        if (!showTitleSplash) speechController.preload()
-    }
 
     LaunchedEffect(store) {
         val library = store ?: return@LaunchedEffect
@@ -332,7 +313,6 @@ private fun KonspektApp() {
                             when (page) {
                                 Page.HOME -> HomeScreen(materials, onOpen = { selected = it; page = Page.STUDY })
                                 Page.STUDY -> StudyScreen(
-                                    speechController = speechController,
                                     material = selected ?: materials.firstOrNull(),
                                     store = store,
                                     kind = studyKind,
@@ -344,11 +324,6 @@ private fun KonspektApp() {
                                     onThemeModeChange = { themeMode = it; preferences.edit().putString("theme_mode", it).apply() },
                                     onAddFile = { importFile.launch(arrayOf("*/*")) },
                                     onImportDatabase = { importDatabaseFile.launch(arrayOf("*/*")) },
-                                    onCopySpeechLog = {
-                                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Konspekt speech crash log", ru.apokali4.konspekt.speech.SpeechDiagnostics.report()))
-                                        android.widget.Toast.makeText(context, "Журнал скопирован", android.widget.Toast.LENGTH_SHORT).show()
-                                    }
                                 )
                             }
                         }
@@ -626,37 +601,7 @@ private fun MaterialTile(material: Material, onOpen: (Material) -> Unit) {
 }
 
 @Composable
-private fun SpeechButton(controller: SpeechController, id: String, text: String) {
-    val isActive = controller.activeId == id
-    IconButton(onClick = { controller.toggle(id, text) }) {
-        if (isActive && controller.loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = MaterialTheme.colorScheme.primary
-            )
-        } else {
-            Icon(
-                imageVector = if (isActive) Icons.Filled.Stop else Icons.Filled.VolumeUp,
-                contentDescription = when {
-                    isActive -> "Остановить озвучку"
-                    controller.unavailable -> "Повторить загрузку русского голоса"
-                    !controller.ready -> "Скачать русский голос и озвучить"
-                    else -> "Озвучить материал"
-                },
-                tint = when {
-                    controller.unavailable -> MaterialTheme.colorScheme.error
-                    isActive -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                }
-            )
-        }
-    }
-}
-
-@Composable
 private fun StudyScreen(
-    speechController: SpeechController,
     material: Material?,
     store: LibraryStore?,
     kind: String,
@@ -664,7 +609,6 @@ private fun StudyScreen(
     onSearchChange: (String) -> Unit
 ) {
     if (material == null) { EmptyLibrary(); return }
-    LaunchedEffect(material.id, kind) { speechController.stop() }
     var expandedQuestion by remember(material.id) { mutableStateOf<String?>(null) }
     val entries = material.questions
     var quizIndex by remember(material.id) { mutableIntStateOf(0) }
@@ -787,8 +731,6 @@ private fun StudyScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
-                                SpeechButton(speechController, "practice:${task.id}",
-                                    buildStudyEntrySpeechText(task.number, task.question, task.answer, task.recipe))
                             }
                             Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                             if (task.recipe.isNotBlank()) {
@@ -823,7 +765,6 @@ private fun StudyScreen(
             }
             "Тест" -> QuizScreen(
                 modifier = Modifier.fillMaxSize().padding(top = 126.dp),
-                speechController = speechController,
                 questions = quiz, index = quizIndex, selected = quizSelected, correct = quizCorrect,
                 onAnswer = { answer ->
                     if (quizSelected == null) {
@@ -872,7 +813,6 @@ private fun StudyScreen(
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(lecture.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-                                    SpeechButton(speechController, "lecture:${lecture.id}", buildLectureSpeechText(lecture.title, lecture.text))
                                     Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge)
                                 }
                                 if (expanded) {
@@ -903,8 +843,6 @@ private fun StudyScreen(
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Вопрос ${question.number}", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                                 Spacer(Modifier.weight(1f))
-                                SpeechButton(speechController, "question:${question.id}",
-                                    buildStudyEntrySpeechText(question.number, question.question, question.answer, question.recipe))
                                 Text(if (expanded) "−" else "+", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
                             }
                             Text(question.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
@@ -926,7 +864,6 @@ private fun StudyScreen(
 @Composable
 private fun QuizScreen(
     modifier: Modifier = Modifier,
-    speechController: SpeechController? = null,
     questions: List<QuizQuestion>,
     index: Int,
     selected: String?,
@@ -981,10 +918,6 @@ private fun QuizScreen(
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.SemiBold
                         )
-                        if (speechController != null) {
-                            SpeechButton(speechController, "quiz:${item.source.id}",
-                                buildQuizSpeechText(item.source.question, item.options))
-                        }
                     }
                     item.options.forEachIndexed { optionIndex, option ->
                         val isCorrect = option == item.correctAnswer
@@ -1064,7 +997,6 @@ private fun SettingsScreen(
     onThemeModeChange: (String) -> Unit,
     onAddFile: () -> Unit,
     onImportDatabase: () -> Unit,
-    onCopySpeechLog: () -> Unit
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 22.dp, bottom = 132.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
@@ -1083,11 +1015,6 @@ private fun SettingsScreen(
                     )
                 }
             }
-        }
-        item {
-            Text("Диагностика озвучки", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-            Text("После вылета открой этот раздел и скопируй журнал.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-            OutlinedButton(onClick = onCopySpeechLog, modifier = Modifier.fillMaxWidth()) { Text("Скопировать журнал сбоя") }
         }
         item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Добавляй конспекты и учебные материалы. Каждый файл появится отдельной карточкой в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
