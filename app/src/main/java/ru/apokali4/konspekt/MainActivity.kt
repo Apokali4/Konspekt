@@ -553,7 +553,7 @@ private fun GlassSegmentedControl(
 
 @Composable
 private fun HomeScreen(materials: List<Material>, onOpen: (Material) -> Unit) {
-    LazyColumn(contentPadding = PaddingValues(top = 28.dp, bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    LazyColumn(contentPadding = PaddingValues(top = 28.dp, bottom = 148.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
         item {
             Text("Твоя учебная библиотека", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(8.dp))
@@ -591,9 +591,14 @@ private fun SummaryPanel(count: Int) {
 private fun MaterialTile(material: Material, onOpen: (Material) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         UltraGlassSurface(modifier = Modifier.fillMaxWidth()) {
+            val testCount = if (material.questions.isEmpty() && material.practice.isNotEmpty()) {
+                QuizGenerator.createFromPractice(material.practice).size
+            } else {
+                QuizGenerator.create(material.questions).size
+            }
             Column(Modifier.padding(18.dp)) {
                 Text(material.title, style = MaterialTheme.typography.titleMedium)
-                Text("${material.questions.size} вопросов · ${material.practice.size} заданий · ${material.glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${material.questions.size} вопросов · ${material.practice.size} заданий · ${testCount} тестов · ${material.glossary.size} терминов", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Button(onClick = { onOpen(material) }, modifier = Modifier.fillMaxWidth()) { Text("Открыть материал") }
@@ -618,7 +623,13 @@ private fun StudyScreen(
     var quizSessionSaved by remember(material.id) { mutableStateOf(false) }
     var quizStartedAt by remember(material.id) { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
     val scope = rememberCoroutineScope()
-    val quiz = remember(material.id, entries, quizSeed) { QuizGenerator.create(entries, random = Random(quizSeed)) }
+    val quiz = remember(material.id, entries, material.practice, quizSeed) {
+        if (entries.isEmpty() && material.practice.isNotEmpty()) {
+            QuizGenerator.createFromPractice(material.practice, random = Random(quizSeed))
+        } else {
+            QuizGenerator.create(entries, random = Random(quizSeed))
+        }
+    }
     LaunchedEffect(kind) {
         expandedQuestion = null
         quizIndex = 0
@@ -873,7 +884,7 @@ private fun QuizScreen(
     onAnswer: (String) -> Unit,
     onNext: () -> Unit,
     onRestart: () -> Unit,
-    autoAdvance: Boolean = true,
+    autoAdvance: Boolean = false,
     modeTitle: String = "Вопрос",
     finishTitle: String = "Тест завершён",
     nextLabel: String = "Следующий вопрос",
@@ -893,7 +904,6 @@ private fun QuizScreen(
         }
         return
     }
-    LaunchedEffect(selected, index, autoAdvance) { if (autoAdvance && selected != null) { delay(700); onNext() } }
     val item = questions[index]
     LazyColumn(
         modifier = modifier.fillMaxWidth(),
@@ -956,12 +966,19 @@ private fun QuizScreen(
                             Text("✕ Неверно", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
                         }
                     }
-                    if (selected != null && !autoAdvance) {
+                    if (selected != null) {
+                        val isAnswerCorrect = selected == item.correctAnswer
+                        Text(
+                            if (isAnswerCorrect) "Ответ верный" else "Ответ неверный. Правильный вариант отмечен выше.",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isAnswerCorrect) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                        )
+                        Text("Разбор практического задания", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(item.source.answer, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                         Button(onClick = onNext, modifier = Modifier.fillMaxWidth()) {
-                            Text(if (index + 1 == questions.size) "Завершить карточки" else nextLabel)
+                            Text(if (index + 1 == questions.size) "Завершить тест" else "Дальше")
                         }
-                    } else if (selected != null) {
-                        Text("Следующий вопрос…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
