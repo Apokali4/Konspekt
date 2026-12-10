@@ -86,40 +86,6 @@ fun createStudySessionRecord(
     return StudySessionRecord(materialId, mode, total, correct.coerceIn(0, total), durationSeconds)
 }
 
-internal fun extractBundledPediatricsTheory(docxBytes: ByteArray): org.json.JSONArray {
-    val sourceText = extractBundledDocxEntryText(docxBytes)
-    require(sourceText.isNotBlank()) { "В отдельном DOCX-конспекте педиатрии не найден текст" }
-    val sections = org.json.JSONArray()
-    var title = ""
-    val body = StringBuilder()
-    fun flushSection() {
-        val text = body.toString().trim()
-        if (title.isNotBlank() && text.isNotBlank()) {
-            sections.put(JSONObject()
-                .put("id", "pediatrics-notes-" + sections.length())
-                .put("title", title)
-                .put("text", text))
-        }
-        body.clear()
-    }
-    for (line in sourceText.lines()) {
-        val match = Regex("^(\\d{1,2})\\.\\s+(.+)$").matchEntire(line.trim())
-        val number = match?.groupValues?.get(1)?.toIntOrNull()
-        if (number != null && number in 1..20) {
-            flushSection()
-            title = line.trim()
-        } else if (title.isNotBlank()) {
-            if (body.isNotEmpty()) body.append('\n')
-            body.append(line.trim())
-        }
-    }
-    flushSection()
-    require(sections.length() >= 15) {
-        "В отдельном DOCX-конспекте найдено только " + sections.length() + " разделов"
-    }
-    return sections
-}
-
 internal fun validateBundledPediatricsContent(content: String): JSONObject {
     val json = JSONObject(content)
     require(json.optString("title") == "Сестринское дело в педиатрии") { "Неверное название встроенного курса педиатрии" }
@@ -211,7 +177,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
         ensureBundledPharmacology()
         ensureBundledChildrenHealth()
         ensureBundledPediatrics()
-        ensureBundledPediatricsTheory()
+        removeBundledPediatricsExamNotes()
     }
 
     @Synchronized
@@ -368,32 +334,10 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
     }
 
     @Synchronized
-    private fun ensureBundledPediatricsTheory() {
-        val docx = runCatching { app.assets.open("Конспект_Сестринское_дело_в_педиатрии.docx") }.getOrNull() ?: return
-        val docxBytes = docx.use { it.readBytes() }
-        val lectures = extractBundledPediatricsTheory(docxBytes)
-        val payload = JSONObject()
-            .put("title", "Педиатрия — экзаменационный конспект")
-            .put("questions", org.json.JSONArray())
-            .put("practice", org.json.JSONArray())
-            .put("glossary", JSONObject())
-            .put("lectures", lectures)
-            .put("sourceText", "Отдельный экзаменационный конспект из DOCX")
-            .toString()
-        val db = writableDatabase
-        val now = java.time.Instant.now().toString()
-        db.execSQL(
-            "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text) VALUES(?,?,?,?,?,?,?)",
-            arrayOf("bundled-pediatrics-exam-notes", "Конспект_Сестринское_дело_в_педиатрии.docx",
-                "Педиатрия — экзаменационный конспект", "Педиатрия — экзаменационный конспект",
-                now, payload, "Отдельный экзаменационный конспект из DOCX")
-        )
-        db.execSQL(
-            "UPDATE materials SET filename=?, title=?, course=?, content_json=?, source_text=? WHERE id=?",
-            arrayOf("Конспект_Сестринское_дело_в_педиатрии.docx",
-                "Педиатрия — экзаменационный конспект", "Педиатрия — экзаменационный конспект",
-                payload, "Отдельный экзаменационный конспект из DOCX", "bundled-pediatrics-exam-notes")
-        )
+    private fun removeBundledPediatricsExamNotes() {
+        // Remove the mistaken bundled DOCX course from existing installations.
+        // User-created materials and the original 38-topic pediatrics course stay untouched.
+        writableDatabase.delete("materials", "id = ?", arrayOf("bundled-pediatrics-exam-notes"))
     }
 
     override fun onCreate(db: SQLiteDatabase) {
