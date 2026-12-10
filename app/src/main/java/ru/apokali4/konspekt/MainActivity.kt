@@ -884,7 +884,6 @@ private fun QuizScreen(
     onAnswer: (String) -> Unit,
     onNext: () -> Unit,
     onRestart: () -> Unit,
-    autoAdvance: Boolean = false,
     modeTitle: String = "Вопрос",
     finishTitle: String = "Тест завершён",
     nextLabel: String = "Следующий вопрос",
