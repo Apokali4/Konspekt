@@ -732,6 +732,7 @@ private fun StudyScreen(
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                             }
+                            if (task.illustration.isNotBlank()) QuestionIllustration(task.illustration)
                             if (task.visualSteps.isNotEmpty()) PediatricsFlowVisual(task.visualSteps)
                             Text(task.answer, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                             if (task.recipe.isNotBlank()) {
@@ -1002,7 +1003,12 @@ private fun QuestionIllustration(assetName: String) {
     val bitmap by produceState<Bitmap?>(initialValue = null, assetName) {
         value = withContext(Dispatchers.IO) {
             IllustrationBitmapCache.get(assetName) ?: runCatching {
-                context.assets.open("servier-assets/$assetName").use { stream ->
+                val assetPath = if (assetName.startsWith("pediatrics-")) {
+                    "pediatrics-illustrations/$assetName"
+                } else {
+                    "servier-assets/$assetName"
+                }
+                context.assets.open(assetPath).use { stream ->
                     BitmapFactory.decodeStream(stream)?.also { IllustrationBitmapCache.put(assetName, it) }
                 }
             }.getOrNull()
