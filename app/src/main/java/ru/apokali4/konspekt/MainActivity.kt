@@ -203,24 +203,6 @@ private fun KonspektApp() {
         }
     }
 
-    val importDatabaseFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
-            scope.launch {
-                runCatching {
-                    val library = checkNotNull(store) { "Библиотека ещё загружается" }
-                    val count = withContext(Dispatchers.IO) { library.importDatabase(uri) }
-                    val updatedMaterials = withContext(Dispatchers.IO) { library.all() }
-                    updatedMaterials to count
-                }.onSuccess { (updatedMaterials, count) ->
-                    materials = updatedMaterials
-                    importMessage = "База перенесена. Материалов: $count"
-                }.onFailure {
-                    importMessage = it.message ?: "Не удалось перенести базу"
-                }
-            }
-        }
-    }
-
     if (showTitleSplash) {
         TitleSplashScreen(isDark = darkTheme, onFinished = { showTitleSplash = false })
         return
@@ -323,7 +305,6 @@ private fun KonspektApp() {
                                     message = importMessage, themeMode = themeMode,
                                     onThemeModeChange = { themeMode = it; preferences.edit().putString("theme_mode", it).apply() },
                                     onAddFile = { importFile.launch(arrayOf("*/*")) },
-                                    onImportDatabase = { importDatabaseFile.launch(arrayOf("*/*")) },
                                 )
                             }
                         }
@@ -1048,7 +1029,6 @@ private fun SettingsScreen(
     themeMode: String,
     onThemeModeChange: (String) -> Unit,
     onAddFile: () -> Unit,
-    onImportDatabase: () -> Unit,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 22.dp, bottom = 132.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
@@ -1071,11 +1051,6 @@ private fun SettingsScreen(
         item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Добавляй конспекты и учебные материалы. Каждый файл появится отдельной карточкой в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item { Button(onClick = onAddFile, modifier = Modifier.fillMaxWidth()) { Text("＋  Добавить файл") } }
-        item {
-            Button(onClick = onImportDatabase, modifier = Modifier.fillMaxWidth()) {
-                Text("Перенести базу из старой версии")
-            }
-        }
         if (message.isNotBlank()) item { Text(message, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("О приложении", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item {
