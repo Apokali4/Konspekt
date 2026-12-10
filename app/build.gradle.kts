@@ -74,7 +74,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
     buildFeatures { compose = true; buildConfig = true }
-    sourceSets.getByName("main").assets.srcDir(generatedPediatricsAssets)
+    sourceSets.getByName("main").assets.srcDir(generatedPediatricsAssets.get().asFile)
 }
 
 tasks.configureEach {
