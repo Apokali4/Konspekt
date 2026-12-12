@@ -175,6 +175,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
 
     init {
         ensureBundledPharmacology()
+        ensureBundledPharmacologyExam()
         ensureBundledChildrenHealth()
         ensureBundledPediatrics()
         removeBundledPediatricsExamNotes()
@@ -235,6 +236,55 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
         db.execSQL(
             "UPDATE materials SET content_json = ? WHERE id = ?",
             arrayOf(content, "bundled-pharmacology")
+        )
+    }
+
+    @Synchronized
+    private fun ensureBundledPharmacologyExam() {
+        val content = app.assets.open("pharmacology_exam.json").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        val json = JSONObject(content)
+        require(json.optString("courseId") == "bundled-pharmacology-exam") {
+            "Неверный идентификатор нового курса фармакологии"
+        }
+        val questions = json.optJSONArray("questions")
+            ?: error("В новом курсе фармакологии отсутствует массив questions")
+        val lectures = json.optJSONArray("lectures")
+            ?: error("В новом курсе фармакологии отсутствует массив lectures")
+        require(questions.length() == 812) {
+            "Новый курс фармакологии должен содержать 812 вопросов, найдено: ${questions.length()}"
+        }
+        require(lectures.length() == 70) {
+            "Новый курс фармакологии должен содержать 70 тематических конспектов, найдено: ${lectures.length()}"
+        }
+        for (i in 0 until lectures.length()) {
+            val item = lectures.getJSONObject(i)
+            require(item.optString("title").isNotBlank() && item.optString("text").isNotBlank()) {
+                "Пустая тема конспекта фармакологии №${i + 1}"
+            }
+        }
+        for (i in 0 until questions.length()) {
+            val item = questions.getJSONObject(i)
+            val options = item.optJSONArray("options")
+                ?: error("У вопроса фармакологии №${i + 1} отсутствуют варианты ответа")
+            val values = (0 until options.length()).map { options.optString(it).trim() }
+            val correct = item.optString("correctAnswer").trim()
+            require(item.optString("q").isNotBlank() && item.optString("a").isNotBlank() &&
+                values.size == 4 && values.all { it.isNotBlank() } && values.distinct().size == 4 &&
+                correct.isNotBlank() && correct in values) {
+                "Некорректные варианты ответа в вопросе фармакологии №${i + 1}"
+            }
+        }
+        val db = writableDatabase
+        val now = java.time.Instant.now().toString()
+        val title = "Фармакология · новый курс"
+        db.execSQL(
+            "INSERT OR IGNORE INTO materials(id,filename,title,course,created_at,content_json,source_text) VALUES(?,?,?,?,?,?,?)",
+            arrayOf("bundled-pharmacology-exam", "pharmacology_exam.json", title, title, now, json.toString(), json.optString("sourceText"))
+        )
+        // Refresh only this bundled course; the legacy pharmacology course and user progress remain untouched.
+        db.execSQL(
+            "UPDATE materials SET filename=?, title=?, course=?, content_json=?, source_text=? WHERE id=?",
+            arrayOf("pharmacology_exam.json", title, title, json.toString(), json.optString("sourceText"), "bundled-pharmacology-exam")
         )
     }
 
@@ -451,6 +501,7 @@ class LibraryStore(context: Context) : SQLiteOpenHelper(context, "library.sqlite
             try {
                 if (!temp.renameTo(target)) error("Не удалось заменить локальную базу")
                 ensureBundledPharmacology()
+                ensureBundledPharmacologyExam()
                 ensureBundledChildrenHealth()
                 val importedCount = all().size
                 backup.delete()

@@ -130,4 +130,32 @@ class QuizGeneratorTest {
         }
         assertTrue(QuizGenerator.create(invalid, random = Random(9)).none { it.source.id == "questions_1" })
     }
+
+    @Test
+    fun createsCompleteFourChoiceTestFromLargePharmacologyBank() {
+        val bank = (1..812).map { number ->
+            val options = listOf(
+                "Верный фармакологический ответ $number.",
+                "Правдоподобный отвлекающий вариант A для вопроса $number.",
+                "Правдоподобный отвлекающий вариант B для вопроса $number.",
+                "Правдоподобный отвлекающий вариант C для вопроса $number."
+            )
+            StudyEntry(
+                id = "pharmacology_$number",
+                number = number.toString(),
+                question = "Тема фармакологии $number. Какое утверждение верно?",
+                answer = "Подробное объяснение ответа $number.",
+                options = options,
+                correctAnswer = options.first()
+            )
+        }
+        val quiz = QuizGenerator.create(bank, random = Random(812))
+        assertEquals(812, quiz.size)
+        quiz.forEach { item ->
+            assertEquals(4, item.options.size)
+            assertEquals(4, item.options.distinct().size)
+            assertEquals(1, item.options.count { it == item.correctAnswer })
+            assertTrue(item.source.answer.isNotBlank())
+        }
+    }
 }

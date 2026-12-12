@@ -9,6 +9,7 @@ quiz = (root / "app/src/main/java/ru/apokali4/konspekt/QuizGenerator.kt").read_t
 quiz_tests = (root / "app/src/test/java/ru/apokali4/konspekt/QuizGeneratorTest.kt").read_text()
 store = (root / "app/src/main/java/ru/apokali4/konspekt/data/LibraryStore.kt").read_text()
 asset = root / "app/src/main/assets/pharmacology.json"
+exam_asset = root / "app/src/main/assets/pharmacology_exam.json"
 gradle = (root / "app/build.gradle.kts").read_text()
 manifest = (root / "app/src/main/AndroidManifest.xml").read_text()
 root_build = (root / "build.gradle.kts").read_text()
@@ -25,6 +26,7 @@ for xml_file in xml_files:
         xml_errors.append(f"{xml_file}: {failure}")
 
 course = json.loads(asset.read_text(encoding="utf-8")) if asset.exists() else {}
+exam_course = json.loads(exam_asset.read_text(encoding="utf-8")) if exam_asset.exists() else {}
 questions = course.get("questions", [])
 glossary = course.get("glossary", {})
 workflow = (root / ".github/workflows/android.yml").read_text()
@@ -38,6 +40,12 @@ checks = {
     "No WebView wrapper": "WebView" not in main and "android.webkit" not in main,
     "SQLite local materials": "CREATE TABLE IF NOT EXISTS materials" in store,
     "Bundled pharmacology asset exists": asset.is_file(),
+    "Separate pharmacology exam asset exists": exam_asset.is_file(),
+    "New pharmacology course contains all 812 source questions": len(exam_course.get("questions", [])) == 812,
+    "New pharmacology course contains all 70 source topics": len(exam_course.get("lectures", [])) == 70,
+    "Every new pharmacology test has four unique options and one correct answer": all(len(x.get("options", [])) == 4 and len(set(x.get("options", []))) == 4 and all(str(v).strip() for v in x.get("options", [])) and x.get("correctAnswer") in x.get("options", []) for x in exam_course.get("questions", [])),
+    "New pharmacology tests have specific prompts, no generic placeholder stems": all(str(x.get("q", "")).strip() and not any(t in x.get("q", "") for t in ("Какое свойство или особенность группы", "Какая характеристика указана в конспекте для")) for x in exam_course.get("questions", [])),
+    "New pharmacology topics retain their full source text": all(str(x.get("title", "")).strip() and str(x.get("text", "")).strip() for x in exam_course.get("lectures", [])),
     "Exactly 70 bundled questions": len(questions) == 70,
     "All 37 practice tasks restored": len(course.get("practice", [])) == 37,
     "Practice tab and its task screen remain available": '"Практика" to "Практика"' in main and '"Практика" -> LazyColumn' in main and "items(material.practice" in main,
@@ -81,7 +89,7 @@ checks = {
     "Animated Compose startup screen is implemented": "StartupSplashScreen(step = startupStep, isDark = darkTheme)" in main and "rememberInfiniteTransition" in (root / "app/src/main/java/ru/apokali4/konspekt/StartupSplashScreen.kt").read_text(),
     "SQLite helper and bundled seeders initialize off the main thread": "withContext(Dispatchers.IO) { LibraryStore(context.applicationContext) }" in main and re.search(r"init\s*\{\s*ensureBundledPharmacology\(\)\s*ensureBundledChildrenHealth\(\)\s*ensureBundledPediatrics\(\)\s*removeBundledPediatricsExamNotes\(\)\s*\}", store) is not None,
     "Imported text files are visible in the study screen": "material.sourceText.isNotBlank()" in main and "SelectionContainer" in main and "material.sourceText" in main,
-    "Imported database backup is retained until validation and seeding finish": store.find("backup.delete()", store.find("if (!temp.renameTo(target))")) > store.find("ensureBundledPharmacology()", store.find("if (!temp.renameTo(target))")) and "catch (failure: Throwable)" in store and "backup.copyTo(target, overwrite = true)" in store,
+    "Imported database backup is retained until validation and seeding finish": store.find("backup.delete()", store.find("if (!temp.renameTo(target))")) > store.find("ensureBundledPharmacologyExam()", store.find("if (!temp.renameTo(target))")) and "catch (failure: Throwable)" in store and "backup.copyTo(target, overwrite = true)" in store,
     "Library loads off the main thread before the home screen": "withContext(Dispatchers.IO) { library.all() }" in main and "startupComplete = true" in main,
     "Splash remains visible for at least four seconds": "minimumSplashDuration = 4_000L" in main and "startupStartedAt" in main,
     "Library loading stage has a visible two-and-a-half-second hold": "delay(2_500)" in main,
