@@ -541,7 +541,7 @@ private fun HomeScreen(materials: List<Material>, onOpen: (Material) -> Unit) {
             Text("Все материалы и конспекты в одном месте.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         item { Text("Мои материалы", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
-        items(materials.sortedBy { when (it.id) { "bundled-pharmacology" -> 0; "bundled-children-health" -> 1; else -> 2 } }, key = { it.id }) { MaterialTile(it, onOpen) }
+        items(materials.sortedBy { when (it.id) { "bundled-pharmacology" -> 0; "bundled-pharmacology-exam" -> 1; "bundled-children-health" -> 2; else -> 3 } }, key = { it.id }) { MaterialTile(it, onOpen) }
         if (materials.isEmpty()) item { EmptyLibrary() }
     }
 }
