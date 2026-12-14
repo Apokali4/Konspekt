@@ -99,6 +99,7 @@ private fun LiquidGlassSceneHost(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ru.apokali4.konspekt.diagnostics.AppDiagnostics.install(applicationContext)
         enableEdgeToEdge()
         setContent { KonspektApp() }
     }
@@ -305,6 +306,11 @@ private fun KonspektApp() {
                                     message = importMessage, themeMode = themeMode,
                                     onThemeModeChange = { themeMode = it; preferences.edit().putString("theme_mode", it).apply() },
                                     onAddFile = { importFile.launch(arrayOf("*/*")) },
+                                    onCopyLogs = {
+                                        val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                                        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Konspekt diagnostic logs", ru.apokali4.konspekt.diagnostics.AppDiagnostics.report()))
+                                        android.widget.Toast.makeText(context, "Диагностические логи скопированы", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
                                 )
                             }
                         }
@@ -1029,6 +1035,7 @@ private fun SettingsScreen(
     themeMode: String,
     onThemeModeChange: (String) -> Unit,
     onAddFile: () -> Unit,
+    onCopyLogs: () -> Unit,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 22.dp, bottom = 132.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item { Text("Настройки", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface) }
@@ -1047,6 +1054,11 @@ private fun SettingsScreen(
                     )
                 }
             }
+        }
+        item {
+            Text("Диагностика", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Text("Журнал запуска и ошибок приложения. После сбоя открой настройки и скопируй его.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            OutlinedButton(onClick = onCopyLogs, modifier = Modifier.fillMaxWidth()) { Text("Скопировать диагностические логи") }
         }
         item { Text("Библиотека материалов", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
         item { Text("Добавляй конспекты и учебные материалы. Каждый файл появится отдельной карточкой в библиотеке.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
