@@ -138,6 +138,7 @@ private fun KonspektApp() {
             throw failure
         } catch (failure: Exception) {
             startupError = failure.message ?: "Не удалось создать локальную базу"
+            ru.apokali4.konspekt.diagnostics.AppDiagnostics.log("STARTUP_ERROR", failure.stackTraceToString())
             null
         }
     }
@@ -157,6 +158,7 @@ private fun KonspektApp() {
             throw failure
         } catch (failure: Exception) {
             startupError = failure.message ?: "Не удалось прочитать локальную базу"
+            ru.apokali4.konspekt.diagnostics.AppDiagnostics.log("DATABASE_READ_ERROR", failure.stackTraceToString())
             return@LaunchedEffect
         }
         materials = loadedMaterials
