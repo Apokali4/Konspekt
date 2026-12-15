@@ -40,10 +40,45 @@ jobs:
         run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:lintRelease --stacktrace --no-daemon
       - name: Unit tests
         run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:testDebugUnitTest --stacktrace --no-daemon
+  emulator-test:
+    name: Launch app and test navigation on Android emulator
+    permissions: { contents: read }
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up JDK 21
+        uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: '21' }
+      - name: Set up Android SDK
+        uses: amyu/setup-android@v6.0
+        with: { sdk-version: '37.1', build-tools-version: '37.0.0' }
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: '9.6.0' }
+      - name: Run instrumentation tests on Android 15 emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-daemon
+      - name: Upload emulator test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-emulator-test-reports
+          path: |
+            app/build/reports/androidTests/connected/**
+            app/build/outputs/androidTest-results/connected/**
+          if-no-files-found: ignore
   release:
     name: Build, verify and publish optimized release APK
     permissions: { contents: write }
-    needs: preflight
+    needs: [preflight, emulator-test]
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
