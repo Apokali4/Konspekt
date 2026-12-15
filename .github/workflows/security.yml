@@ -32,7 +32,9 @@ jobs:
         uses: github/codeql-action/init@v4
         with:
           languages: java-kotlin
-          build-mode: autobuild
+          # Kotlin 2.5.0 is newer than the version supported by CodeQL's autobuilder.
+          # Buildless extraction avoids invoking the unsupported Kotlin compiler.
+          build-mode: none
       - name: Analyze
         uses: github/codeql-action/analyze@v4
         with:
