@@ -4,6 +4,12 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    # Documentation and agent-instruction edits do not require an Android build.
+    paths-ignore:
+      - 'AGENTS.md'
+      - '.github/agents/**'
+      - '.github/workflows/security.yml'
+      - '.github/workflows/dependency-review.yml'
 permissions:
   contents: read
 concurrency:
@@ -29,7 +35,7 @@ jobs:
       - name: Verify source
         run: python3 verify_native_project.py
       - name: Compile debug and release
-        run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:compileDebugKotlin :app:compileReleaseKotlin --refresh-dependencies --stacktrace --no-daemon
+        run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:compileDebugKotlin :app:compileReleaseKotlin --stacktrace --no-daemon
       - name: Android lint
         run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:lintRelease --stacktrace --no-daemon
       - name: Unit tests
