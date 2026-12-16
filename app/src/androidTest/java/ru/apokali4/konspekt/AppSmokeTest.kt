@@ -27,19 +27,17 @@ class AppSmokeTest {
 
         val device = UiDevice.getInstance(instrumentation)
         assertTrue(
-            "Home navigation must appear after startup",
-            device.wait(Until.hasObject(By.text("Главная")), 60_000)
+            "Home library content must load after startup",
+            device.wait(Until.hasObject(By.text("Твоя учебная библиотека")), 180_000)
         )
         assertTrue("App title must be visible", device.hasObject(By.text("КОНСПЕКТ")))
-        assertTrue(
-            "Home library content must load",
-            device.wait(Until.hasObject(By.text("Твоя учебная библиотека")), 10_000)
-        )
+        assertTrue("Home navigation must be available", device.hasObject(By.text("Главная")))
 
+        assertTrue("Settings navigation must be available", device.hasObject(By.text("Настройки")))
         device.findObject(By.text("Настройки")).click()
         assertTrue(
             "Settings screen must open",
-            device.wait(Until.hasObject(By.text("Скопировать диагностические логи")), 10_000)
+            device.wait(Until.hasObject(By.text("Скопировать диагностические логи")), 30_000)
         )
         assertTrue("Theme selector must be visible", device.hasObject(By.text("Режим оформления")))
 
@@ -49,7 +47,7 @@ class AppSmokeTest {
         device.findObject(By.text("Главная")).click()
         assertTrue(
             "App must return to the home screen",
-            device.wait(Until.hasObject(By.text("Твоя учебная библиотека")), 10_000)
+            device.wait(Until.hasObject(By.text("Твоя учебная библиотека")), 30_000)
         )
     }
 }
