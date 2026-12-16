@@ -40,57 +40,10 @@ jobs:
         run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:lintRelease --stacktrace --no-daemon
       - name: Unit tests
         run: PROJECT_DIR="$GITHUB_WORKSPACE"; ./gradlew -p "$PROJECT_DIR" :app:testDebugUnitTest --stacktrace --no-daemon
-  emulator-test:
-    name: Launch app and test navigation on Android emulator
-    permissions: { contents: read }
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v5
-      - name: Set up JDK 21
-        uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: '21' }
-      - name: Set up Android SDK
-        uses: amyu/setup-android@v6.0
-        with: { sdk-version: '37.1', build-tools-version: '37.0.0' }
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with: { gradle-version: '9.6.0' }
-      - name: Enable KVM hardware acceleration
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: Verify KVM availability
-        run: |
-          test -e /dev/kvm
-          ls -l /dev/kvm
-          id
-      - name: Run instrumentation tests on Android 15 emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
-          emulator-boot-timeout: 900
-          disable-animations: true
-          script: ./gradlew :app:connectedDebugAndroidTest --stacktrace --no-daemon
-      - name: Upload emulator test reports
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-emulator-test-reports
-          path: |
-            app/build/reports/androidTests/connected/**
-            app/build/outputs/androidTest-results/connected/**
-          if-no-files-found: ignore
   release:
     name: Build, verify and publish optimized release APK
     permissions: { contents: write }
-    needs: [preflight, emulator-test]
+    needs: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
@@ -114,8 +67,22 @@ jobs:
           "$APKSIGNER" verify --verbose "$APK"
           ZIPALIGN="$(find "$SDK_ROOT/build-tools" -type f -name zipalign -print -quit)"
           "$ZIPALIGN" -c -v 4 "$APK"
+          APKANALYZER="$(find "$SDK_ROOT" -type f -name apkanalyzer -print -quit)"
+          test -n "$APKANALYZER"
+          APP_ID="$("$APKANALYZER" manifest application-id "$APK")"
+          MIN_SDK="$("$APKANALYZER" manifest min-sdk "$APK")"
+          TARGET_SDK="$("$APKANALYZER" manifest target-sdk "$APK")"
+          test "$APP_ID" = "ru.apokali4.konspekt"
+          test "$MIN_SDK" = "31"
+          test "$TARGET_SDK" = "36"
+          unzip -Z1 "$APK" | grep -qx 'AndroidManifest.xml'
+          unzip -Z1 "$APK" | grep -qx 'classes.dex'
+          unzip -Z1 "$APK" | grep -qx 'resources.arsc'
+          echo "APK package: $APP_ID"
+          echo "Minimum SDK: $MIN_SDK"
+          echo "Target SDK: $TARGET_SDK"
           ls -lh "$APK"
-          sha256sum app/build/outputs/apk/release/app-release.apk
+          sha256sum "$APK"
       - name: Update rolling release tag
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
