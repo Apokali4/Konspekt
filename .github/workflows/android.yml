@@ -82,7 +82,7 @@ jobs:
           echo "Minimum SDK: $MIN_SDK"
           echo "Target SDK: $TARGET_SDK"
           ls -lh "$APK"
-          sha256sum "$APK"
+          sha256sum app/build/outputs/apk/release/app-release.apk
       - name: Update rolling release tag
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
